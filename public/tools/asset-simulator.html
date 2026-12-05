@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.png">
+<title>資産推移シミュレーター</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#20382e;font:16px/1.65 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:32px 24px}a{color:#466154}h1{font-size:clamp(1.7rem,4vw,2.7rem);letter-spacing:-.04em;margin:20px 0}h2{font-size:1.1rem;margin:0 0 16px}
+.layout{display:grid;grid-template-columns:minmax(300px,4fr) minmax(0,6fr);gap:18px;align-items:start}section{background:white;border:1px solid #d4ddd6;border-radius:16px;padding:24px}.pair,.row{display:grid;gap:12px;align-items:end}.pair{grid-template-columns:3fr 2fr}.row{grid-template-columns:1fr 1fr 1.6fr;border-top:1px solid #dce2dc;padding:14px 0}
+label,small{font-size:.85rem}input{display:block;width:100%;font:inherit;padding:8px;border:1px solid #a3b2a9;border-radius:6px;color:inherit}button{font:inherit;background:#edf3ed;color:#234e39;border:0;border-radius:6px;padding:8px 12px;cursor:pointer}button:disabled{opacity:.4}button:focus-visible,input:focus-visible{outline:3px solid #479575}
+h3{font-size:1rem;margin:22px 0 8px}.period{grid-column:1/-1;font-weight:600}.row{row-gap:4px}.row button{grid-column:1/-1;justify-self:end}.remove{font-size:.85rem;padding:10px 6px}.total{font-size:clamp(1.7rem,4vw,2.6rem);font-weight:700;letter-spacing:-.03em;overflow-wrap:anywhere}.values{display:flex;gap:24px;flex-wrap:wrap}.values span{display:block;font-weight:600}.chart{width:100%;height:auto;display:block}.legend{font-size:.85rem;display:flex;gap:18px}.legend span:before{content:"";display:inline-block;width:20px;border-top:3px solid #20765b;vertical-align:middle;margin-right:5px}.legend span+span:before{border-top:2px dashed #8a6749}details{margin-top:16px}summary{cursor:pointer}table{width:100%;font-size:.88rem;border-collapse:collapse}th,td{padding:5px;text-align:right;border-bottom:1px solid #ddd}#error{color:#933526}
+@media(max-width:740px){main{padding:16px}.layout{grid-template-columns:1fr}section{padding:18px}}
+.plot{position:relative}.tip{position:absolute;top:0;pointer-events:none;background:#20382e;color:white;padding:6px 10px;border-radius:6px;white-space:pre-line;font-size:.8rem;line-height:1.5;max-width:100%}
+.money-field{position:relative;min-width:0}.money-field input{appearance:textfield;padding-right:30px}.money-field input::-webkit-inner-spin-button,.money-field input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.money-arrows{position:absolute;right:2px;bottom:2px;height:40px;display:grid;width:26px}.money-arrows button{font-size:11px;line-height:1;padding:0;width:100%;border-radius:3px;grid-column:auto}
+.age-field{display:block;max-width:13rem;margin-top:12px}.age-hint{grid-column:1/-1;color:#466154}
+</style>
+<main>
+<a href="/tools/">← ツール一覧</a>
+<h1>資産推移シミュレーター</h1>
+<div class="layout"><section><h2>運用条件</h2>
+<div class="pair"><label>初期投資額（万円）<input id="initial" type="number" min="0" step="0.0001" required value="100"></label>
+<label>想定年利（%）<input id="rate" type="number" min="-100" max="100" step="any" required value="3"></label></div>
+<label class="age-field">現在の年齢（歳・任意）<input id="age" type="number" min="0" step="1" placeholder="例：35"></label>
+<h3>期間ごとの積立・取り崩し</h3>
+<small>月2万5千円の積立は「2.5」、月5千円の取り崩しは「-0.5」と入力します。積立と取り崩しは同じ年にも指定できます。</small>
+<div id="periods"></div>
+<h3>期間を追加</h3>
+<form id="draft"></form><p id="draft-error" role="status"></p>
+<template id="template"><div class="row">
+<label>開始（年目）<input class="start" type="number" min="1" max="100" required></label>
+<label>終了（年目）<input class="end" type="number" min="1" max="100" required></label>
+<label>月額（万円）<input class="amount" type="number" step="0.0001" required></label>
+<small class="age-hint" hidden></small>
+<button type="button">削除</button></div></template>
+</section><section><h2 id="heading">試算結果</h2><p id="error" role="status" hidden></p><div id="result">
+<div class="total" id="balance"></div><div class="values"><div><small>投入した元本</small><span id="principal"></span></div><div><small>取り崩し累計</small><span id="withdrawn"></span></div><div><small>運用損益</small><span id="gain"></span></div></div>
+<p id="shortfall" hidden></p><h3>資産の推移</h3><div class="legend"><span>資産額</span><span>投入した元本</span></div><div class="plot"><svg class="chart" viewBox="0 0 480 215" role="img" aria-label="各年末の資産額と元本の推移。数値は下の年別の内訳に掲載"></svg><div class="tip" hidden></div></div>
+<details><summary>年別の内訳</summary><table><thead><tr><th>経過年</th><th>元本（万円）</th><th>取崩累計（万円）</th><th>資産額（万円）</th></tr></thead><tbody></tbody></table></details></div>
+<p><small>想定年利を月利に換算し、毎月末に運用益を反映してから積立額を加え、残高の範囲で取り崩します。税金・手数料は含みません。</small></p></section></div></main>
+<script>
+const find = selector => document.querySelector(selector);
+const periods = find('#periods');
+const yenPerMan = 10000;
+const moneyFormat = new Intl.NumberFormat('ja-JP', {maximumFractionDigits:4});
+function formatWholeMan(yen) {
+  const rounded = Math.round(Math.abs(yen) / yenPerMan);
+  return (yen < 0 && rounded ? -rounded : rounded).toLocaleString('ja-JP');
+}
+function formatMan(yen) {
+  return moneyFormat.format((Math.round(yen) || 0) / yenPerMan);
+}
+function attachMoneyArrows(input) {
+  const label = input.closest('label');
+  const field = document.createElement('div');
+  field.className = 'money-field';
+  label.replaceWith(field);
+  field.append(label);
+  function adjust(direction) {
+    const current = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : 0;
+    const next = (Math.round(current * yenPerMan) + direction * yenPerMan) / yenPerMan;
+    input.value = input.min === '' ? next : Math.max(Number(input.min), next);
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+  }
+  input.addEventListener('keydown', event => {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      adjust(event.key === 'ArrowUp' ? 1 : -1);
+    }
+  });
+  const arrows = document.createElement('div');
+  arrows.className = 'money-arrows';
+  for (const direction of [1,-1]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = direction > 0 ? '▴' : '▾';
+    button.setAttribute('aria-label', label.textContent + (direction > 0 ? 'を1万円増やす' : 'を1万円減らす'));
+    button.onclick = () => adjust(direction);
+    arrows.append(button);
+  }
+  field.append(arrows);
+}
+attachMoneyArrows(find('#initial'));
+function makeRow(start, end, amount) {
+  const row = find('#template').content.firstElementChild.cloneNode(true);
+  row.querySelector('.start').value = start;
+  row.querySelector('.end').value = end;
+  row.querySelector('.amount').value = amount;
+  attachMoneyArrows(row.querySelector('.amount'));
+  return row;
+}
+function readRange(row) {
+  return {
+    start: row.querySelector('.start').valueAsNumber,
+    end: row.querySelector('.end').valueAsNumber,
+    amount: row.querySelector('.amount').valueAsNumber
+  };
+}
+function addPeriod(start, end, amount) {
+  const row = makeRow(start, end, amount);
+  row.querySelector(':scope > button').onclick = () => { row.remove(); update(); };
+  const next = Array.from(periods.children).find(other => readRange(other).start > start);
+  periods.insertBefore(row, next || null);
+}
+function rangeError(plan) {
+  for (const [i,range] of plan.entries()) {
+    if (range.start > range.end) return '終了年は開始年と同じ年か、それ以降を指定してください。';
+    const overlap = plan.slice(0,i).find(other =>
+      (other.amount < 0) === (range.amount < 0) &&
+      other.start <= range.end && range.start <= other.end);
+    if (overlap) return Math.max(overlap.start, range.start)+'年目に同じ種類の期間が重なっています。';
+  }
+  return '';
+}
+function chart(points, endYears) {
+  const peak = Math.max(...points.map(p => Math.max(p.balance,p.principal)));
+  const halfRange = Math.max(1, peak / (2 * yenPerMan));
+  const magnitude = 10 ** Math.floor(Math.log10(halfRange));
+  const step = Math.ceil(halfRange / magnitude * 2) * magnitude / 2;
+  const tickStep = Math.ceil(step);
+  const max = 2 * tickStep * yenPerMan;
+  const labels = [0, tickStep, 2 * tickStep].map(value => value.toLocaleString('ja-JP'));
+  const plotLeft = Math.max(44, labels[2].length * 10 + 14);
+  const plotWidth = 464 - plotLeft;
+  const x = i => plotLeft + plotWidth*i/(points.length-1);
+  const y = value => 178 - 150*value/max;
+  const path = key => points.map((p,i) => x(i)+','+y(p[key])).join(' ');
+  const grid = labels.map((label,i) => {
+    const height = y(i * tickStep * yenPerMan);
+    return '<path d="M'+plotLeft+' '+height+' h'+plotWidth+'" stroke="#dce2dc"/><text x="'+(plotLeft-6)+'" y="'+(height+4)+'" text-anchor="end">'+label+'</text>';
+  }).join('');
+  const years = [0, ...new Set(endYears)].sort((a,b) => a-b);
+  const rowEnds = [];
+  const yearTicks = years.map(year => {
+    const label = year === 0 ? '開始時' : year+'年';
+    const width = year === 0 ? 42 : String(year).length * 9 + 15;
+    const center = Math.min(x(year), 478 - width/2);
+    const left = center - width/2;
+    let row = rowEnds.findIndex(right => right + 4 <= left);
+    if (row < 0) row = rowEnds.length;
+    rowEnds[row] = center + width/2;
+    const baseline = 200 + row * 18;
+    return '<g class="year-tick"><path d="M'+x(year)+' 28 V178" stroke="#dce2dc" stroke-dasharray="3 4"/>'+
+      '<path d="M'+x(year)+' 178 V'+(baseline-14)+'" stroke="#a3b2a9"/>'+
+      '<text x="'+center+'" y="'+baseline+'" text-anchor="middle">'+label+'</text></g>';
+  }).join('');
+  const svg = find('.chart');
+  svg.setAttribute('viewBox','0 0 480 '+(215 + 18*(rowEnds.length-1)));
+  svg.innerHTML = '<g fill="#526459" font-size="13"><text x="8" y="15">万円</text>'+grid+yearTicks+'</g><polyline fill="none" stroke="#20765b" stroke-width="3" points="'+path('balance')+'"/><polyline fill="none" stroke="#8a6749" stroke-width="2" stroke-dasharray="5 4" points="'+path('principal')+'"/>';
+  const tip = find('.tip');
+  tip.hidden = true;
+  svg.insertAdjacentHTML('beforeend','<g visibility="hidden" pointer-events="none"><line y1="28" y2="178" stroke="#58736a" stroke-dasharray="3 3"/><circle r="4" fill="#20765b"/></g>');
+  const marker = svg.lastElementChild;
+  function inspect(event) {
+    const bounds = svg.getBoundingClientRect();
+    const position = (event.clientX - bounds.left) / bounds.width * 480;
+    const year = Math.max(0,Math.min(points.length-1,Math.round((position-plotLeft)/plotWidth*(points.length-1))));
+    const point = points[year];
+    marker.setAttribute('visibility','visible');
+    marker.setAttribute('transform','translate('+x(year)+' 0)');
+    marker.lastElementChild.setAttribute('cy',y(point.balance));
+    tip.textContent = [year ? year+'年目の年末' : '開始時',
+      '資産額　'+formatWholeMan(point.balance)+' 万円',
+      '投入した元本　'+formatMan(point.principal)+' 万円',
+      '取り崩し累計　'+formatMan(point.withdrawn)+' 万円'].join('\n');
+    tip.hidden = false;
+    const anchor = x(year)/480*bounds.width;
+    const left = anchor + 10 + tip.offsetWidth <= bounds.width ? anchor + 10 : anchor - tip.offsetWidth - 10;
+    tip.style.left = Math.max(0,left)+'px';
+  }
+  svg.onpointermove = inspect;
+  svg.onpointerdown = inspect;
+  svg.onpointerleave = () => { tip.hidden = true; marker.setAttribute('visibility','hidden'); };
+
+}
+function updateAgeHints() {
+  const age = find('#age').valueAsNumber;
+  for (const row of document.querySelectorAll('.row')) {
+    const hint = row.querySelector('.age-hint');
+    const {start,end} = readRange(row);
+    hint.hidden = !Number.isSafeInteger(age + 100) || age < 0 ||
+      !Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end > 100 || start > end;
+    const firstAge = age + start - 1;
+    const lastAge = age + end - 1;
+    hint.textContent = hint.hidden ? '' : firstAge === lastAge ? firstAge+'歳の間' : firstAge+'歳から'+lastAge+'歳まで';
+  }
+}
+function update() {
+  updateAgeHints();
+  const plan = Array.from(periods.children, row => {
+    const range = readRange(row);
+    return {...range, amount: Math.round(range.amount * yenPerMan)};
+  });
+  let error = rangeError(plan);
+  if (!plan.length) error = '試算する期間を追加してください。';
+  if (find('.pair input:invalid, #periods input:invalid')) {
+    error = '初期投資額は0万円以上、金額は小数第4位まで、開始・終了年は1〜100の整数、年利は−100〜100%で入力してください。';
+  }
+  find('#draft-error').textContent = '';
+  find('#error').hidden = !error;
+  find('#result').hidden = Boolean(error);
+  if (error) {
+    find('#heading').textContent = '試算結果';
+    find('#error').textContent = error;
+    return;
+  }
+  const elapsed = Math.max(...plan.map(range => range.end));
+  const factor = (1 + find('#rate').valueAsNumber/100)**(1/12);
+  let principal = Math.round(find('#initial').valueAsNumber * yenPerMan);
+  let balance = principal;
+  let withdrawn = 0;
+  let shortfall = 0;
+  let firstShortfall = '';
+  const points = [{principal,balance,withdrawn}];
+  for (let year = 1; year <= elapsed; year++) {
+    const active = plan.filter(range => range.start <= year && year <= range.end);
+    const deposit = active.find(range => range.amount > 0)?.amount ?? 0;
+    const requested = -(active.find(range => range.amount < 0)?.amount ?? 0);
+    for (let month = 1; month <= 12; month++) {
+      balance = balance*factor + deposit;
+      principal += deposit;
+      const paid = Math.min(requested,balance);
+      balance -= paid;
+      withdrawn += paid;
+      shortfall += requested-paid;
+      if (requested-paid >= 0.5 && !firstShortfall) firstShortfall = year+'年目の'+month+'か月目';
+    }
+    points.push({principal,balance,withdrawn});
+  }
+  if (points.some(p => !Number.isSafeInteger(Math.round(Math.max(p.balance,p.principal,p.withdrawn)))) ||
+      !Number.isSafeInteger(Math.round(shortfall))) {
+    find('#result').hidden = true;
+    find('#error').hidden = false;
+    find('#error').textContent = '円単位で計算できる範囲を超えています。金額・年数・年利を小さくしてください。';
+    find('#heading').textContent = '試算結果';
+    return;
+  }
+  find('#heading').textContent = elapsed+'年後の資産額';
+  find('#balance').textContent = formatWholeMan(balance)+' 万円';
+  find('#principal').textContent = formatMan(principal)+' 万円';
+  find('#withdrawn').textContent = formatMan(withdrawn)+' 万円';
+  find('#shortfall').hidden = Math.round(shortfall) === 0;
+  find('#shortfall').textContent = (firstShortfall ? firstShortfall+'から残高が不足し、' : '')+
+    '予定額のうち計'+formatMan(shortfall)+'万円を取り崩せません。';
+  find('#gain').textContent = formatWholeMan(balance-principal+withdrawn)+' 万円';
+  chart(points, plan.map(range => range.end));
+  find('tbody').innerHTML = points.map((p,i) => '<tr><td>'+i+'年</td><td>'+formatMan(p.principal)+'</td><td>'+formatMan(p.withdrawn)+'</td><td>'+formatWholeMan(p.balance)+'</td></tr>').join('');
+}
+addPeriod(1,5,3);
+addPeriod(6,15,5);
+const draft = find('#draft');
+const draftRow = makeRow(16,20,5);
+const add = draftRow.querySelector(':scope > button');
+add.type = 'submit';
+add.textContent = '＋ この期間を追加';
+draft.append(draftRow);
+draft.onsubmit = event => {
+  event.preventDefault();
+  const range = readRange(draftRow);
+  const error = rangeError([...Array.from(periods.children, readRange), range]);
+  if (error) {
+    find('#draft-error').textContent = error;
+    return;
+  }
+  addPeriod(range.start, range.end, range.amount);
+  const next = range.end < 100 ? range.end + 1 : '';
+  draftRow.querySelector('.start').value = next;
+  draftRow.querySelector('.end').value = next;
+  update();
+};
+document.addEventListener('input', event => {
+  if (event.target.id === 'age') {
+    updateAgeHints();
+  } else if (draft.contains(event.target)) {
+    updateAgeHints();
+    find('#draft-error').textContent = '';
+  } else update();
+});
+update();
+</script>
+</html>
