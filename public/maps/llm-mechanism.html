@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM の仕組み</title>
+<meta name="description" content="大規模言語モデル(LLM)が文章を生成する仕組みを、トークン化・Transformer・事前学習・事後学習・生成の順に図で説明する解説ページ。次のトークンを 1 つずつ選ぶ様子をボタンで試せる。各主張に原典の論文リンクと、どこまで確認したかを添えている。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ecebe7);--mute:light-dark(#55554f,#a9a8a2);--plane:light-dark(#e6e6e2,#2a2a28);--rule:light-dark(#111111,#5a5a55);--hi:#ffe600;--hiInk:#111111}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hanken Grotesk","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.inner{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;font-weight:700}
+h2{font-size:clamp(22px,2.6vw,28px);line-height:1.25;margin:0 0 10px;font-weight:700}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit;text-underline-offset:3px}
+.lead{font-size:17px;max-width:78ch}
+.top{border-top:6px solid var(--rule)}
+.nav{display:flex;gap:18px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:14px;white-space:nowrap}
+.nav a{flex:none;text-decoration:none}
+.nav a:hover{text-decoration:underline}
+@media(min-width:900px){.nav{position:sticky;top:0;background:var(--bg);z-index:2}}
+.machine{background:var(--plane);padding:clamp(16px,2.5vw,28px);margin-top:18px}
+.stations{display:grid;grid-template-columns:minmax(0,1.1fr) 28px minmax(0,1fr) 28px minmax(0,1.2fr);align-items:stretch;gap:8px}
+.st{background:var(--bg);border:1px solid var(--rule);padding:14px;display:flex;flex-direction:column;gap:8px}
+.st h4{margin:0;font-size:14px;font-weight:700}
+.st small{color:var(--mute);font-size:13px;line-height:1.5}
+.arrow{display:grid;place-items:center;font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--rule);padding:2px 9px;font-size:15px;background:var(--bg);white-space:nowrap}
+.chip.new{background:var(--hi);color:var(--hiInk);border-color:#111}
+.ids{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tf svg{width:100%;height:auto;display:block;color:var(--ink)}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.2em;align-items:center;gap:8px;font-size:15px}
+.bar{height:18px;background:var(--plane);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .4s}
+.row.pick .bar i{background:var(--hi);outline:1px solid #111}
+.row b{font-weight:500;white-space:nowrap}
+.row span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.loop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.note{font-size:13px;color:var(--mute)}
+.conc{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px;margin-top:18px}
+.conc div{border-top:2px solid var(--rule);padding-top:8px}
+.conc b{display:block;font-size:15px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,4vw,48px);align-items:start;border-top:1px solid var(--rule)}
+.step figure{margin:0;background:var(--plane);padding:16px}
+.step figure svg{width:100%;height:auto;display:block;color:var(--ink)}
+figcaption{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.5}
+.tag{display:inline-block;font-size:13px;padding:0 6px;border:1px solid var(--rule);margin-left:4px;white-space:nowrap}
+.tag.ok{background:var(--ink);color:var(--bg)}
+ul{padding-left:1.2em;margin:0 0 12px}
+li{margin-bottom:6px;max-width:68ch}
+.cmp{display:grid;gap:8px;margin-top:10px}
+.cmp .row{grid-template-columns:7em minmax(0,1fr) 4em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700}
+@media(max-width:860px){.stations{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg);height:24px}}
+@media(max-width:600px){.step{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<!-- ブログの埋め込み枠は .wrap の下端で iframe の高さを決めるので、ページ全体を 1 つの .wrap で包む -->
+<div class="wrap">
+<nav class="nav" aria-label="節">
+<a href="#overview">全体</a><a href="#tok">トークン化</a><a href="#attn">Transformer</a><a href="#pre">事前学習</a><a href="#post">事後学習</a><a href="#gen">生成</a><a href="#inside">内部の理解</a><a href="#src">原典と確認範囲</a>
+</nav>
+
+<section class="band top" id="overview"><div class="inner">
+<h1>LLM の仕組み</h1>
+<p class="lead">LLM(大規模言語モデル)は、文章をトークンという単位に分け、次に来るトークンの確率を Transformer というニューラルネットで計算します。確率から 1 つ選んで末尾に足し、また計算する、を繰り返して文章を書きます。下の図はその 1 周です。ボタンで 1 トークンずつ進められます。</p>
+
+<div class="machine" aria-label="次のトークンを 1 つずつ選ぶ仕組み">
+<div class="stations">
+ <div class="st">
+  <h4>1. 文章をトークン列にする</h4>
+  <div class="chips" id="ctx"></div>
+  <div class="ids" id="ids"></div>
+  <small>各トークンは番号(ID)に変換されて計算に入ります</small>
+ </div>
+ <div class="arrow" aria-hidden="true">→</div>
+ <div class="st tf">
+  <h4>2. Transformer で計算する</h4>
+  <svg viewBox="0 0 220 120" role="img" aria-label="同じ形の層が積み重なり、各層で attention が前のトークンを参照する">
+   <g fill="none" stroke="currentColor" stroke-width="1.2">
+    <rect x="20" y="8" width="180" height="24"/><rect x="20" y="40" width="180" height="24"/><rect x="20" y="72" width="180" height="24"/>
+   </g>
+   <g font-size="11" fill="currentColor" text-anchor="middle">
+    <text x="110" y="24">層 N(attention + 全結合)</text>
+    <text x="110" y="56">…</text>
+    <text x="110" y="88">層 1(attention + 全結合)</text>
+    <text x="110" y="114">入力: トークン列</text>
+   </g>
+  </svg>
+  <small>何十層もの同じ形の層を通り、最後に語彙の全トークンについて確率を出します</small>
+ </div>
+ <div class="arrow" aria-hidden="true">→</div>
+ <div class="st">
+  <h4>3. 次のトークンの確率</h4>
+  <div class="rows" id="probs"></div>
+  <small>最も確率の高いもの(黄色)を選んで、左の列の末尾に足します</small>
+ </div>
+</div>
+<div class="loop">
+ <button class="go" id="next" type="button">1 トークン選んで足す</button>
+ <button id="reset" type="button">最初に戻す</button>
+ <span class="note" id="state"></span>
+</div>
+<p class="note" style="margin-top:8px">確率の数値とトークンの区切り・ID は説明用の例です。実際のモデルは語彙の数万種類すべてに確率を出し、選び方も最大値だけでなく確率に従った抽選などがあります。</p>
+</div>
+
+<div class="conc">
+ <div><b>仕組みとして確立していること</b>トークン化、attention による計算、次トークン予測での事前学習、人や AI の評価を使う事後学習。それぞれ原典の論文があります。</div>
+ <div><b>まだ部分的にしか分かっていないこと</b>学習後のモデルの内部で、能力がどう実装されているか。小さいモデルでは一部の仕組みを特定できていますが、大きいモデルの証拠は間接的です。</div>
+</div>
+</div></section>
+
+<section class="band step" id="tok"><div>
+<h2>1. トークン化: 文章をよく出る断片に分ける</h2>
+<p>LLM は文字列を直接は扱わず、単語より細かい「サブワード」の列に分けます。よく使われる BPE(byte pair encoding)は、データ中で隣り合って多く出る文字の組を 1 つの単位にまとめる操作を繰り返して語彙を作ります。<span class="tag ok">アブストラクトで確認</span></p>
+<p>このため、辞書にない単語も、知っている断片の組み合わせで表せます。元の論文は翻訳でこの方法を使い、未知語の扱いを改善しました(<a href="https://arxiv.org/abs/1508.07909">Sennrich et al. 2015</a>)。</p>
+</div>
+<figure>
+<svg viewBox="0 0 420 200" role="img" aria-label="頻出する文字の組をまとめる操作を繰り返すと、断片が長くなる">
+ <g font-size="13" fill="currentColor">
+  <text x="0" y="22">はじめ</text><text x="0" y="82">結合 1 回</text><text x="0" y="142">結合 2 回</text>
+ </g>
+ <g fill="none" stroke="currentColor">
+  <rect x="90" y="6" width="36" height="26"/><rect x="130" y="6" width="36" height="26"/><rect x="170" y="6" width="36" height="26"/><rect x="210" y="6" width="36" height="26"/><rect x="250" y="6" width="36" height="26"/><rect x="290" y="6" width="36" height="26"/>
+  <rect x="90" y="66" width="76" height="26"/><rect x="170" y="66" width="36" height="26"/><rect x="210" y="66" width="76" height="26"/><rect x="290" y="66" width="36" height="26"/>
+  <rect x="90" y="126" width="76" height="26"/><rect x="170" y="126" width="36" height="26"/>
+ </g>
+ <rect x="210" y="66" width="76" height="26" fill="#ffe600" stroke="#111"/>
+ <rect x="210" y="126" width="116" height="26" fill="#ffe600" stroke="#111"/>
+ <g font-size="14" fill="currentColor" text-anchor="middle">
+  <text x="108" y="24">l</text><text x="148" y="24">o</text><text x="188" y="24">w</text><text x="228" y="24">e</text><text x="268" y="24">s</text><text x="308" y="24">t</text>
+  <text x="128" y="84">lo</text><text x="188" y="84">w</text><text x="308" y="84">t</text>
+  <text x="128" y="144">lo</text><text x="188" y="144">w</text>
+ </g>
+ <g font-size="14" fill="#111" text-anchor="middle"><text x="248" y="84">es</text><text x="268" y="144">est</text></g>
+ <text x="90" y="186" font-size="12" fill="currentColor">黄色: その回に新しくできた単位(例は模式)</text>
+</svg>
+<figcaption>頻出する組を 1 単位にまとめるたびに、語彙に長い断片が増えます。</figcaption>
+</figure></section>
+
+<section class="band step" id="attn"><div>
+<h2>2. Transformer: 前のトークンを重み付きで参照して計算する</h2>
+<p>Transformer は attention だけで作ったネットワークで、それまで主流だった再帰構造(RNN)や畳み込みを使いません(<a href="https://arxiv.org/abs/1706.03762">Vaswani et al. 2017</a>)。<span class="tag ok">アブストラクトで確認</span></p>
+<p>attention では、各トークンが文中のほかのトークンをどれだけ参照するかを重みとして計算し、参照先の情報を重みに応じて混ぜます。文章を生成するモデルでは、自分より後ろのトークンは参照できないようにします(右図の空白の三角形)。<span class="tag">一般知識・原典の本文は未確認</span></p>
+<p>元の論文は翻訳用の入力側(encoder)と出力側(decoder)の組でした。今の LLM の多くは出力側の形を使っています。<span class="tag">一般知識・原典は未確認</span></p>
+</div>
+<figure>
+<div class="fig" style="min-height:0"><svg id="att" viewBox="0 0 360 260" role="img" aria-label="各行のトークンが、自分と前のトークンだけを参照する重みの表"></svg></div>
+<figcaption>行のトークンが列のトークンをどれだけ参照するか(濃いほど強い)。右上は参照できない範囲です。重みは説明用の例です。</figcaption>
+</figure></section>
+
+<section class="band step" id="pre"><div>
+<h2>3. 事前学習: 大量の文章で次のトークンを当てる</h2>
+<p>文章の続きを当てる学習を大量のデータで行います。1750 億パラメータの GPT-3 は、追加の学習をせず、プロンプトに例を数個並べるだけで新しい課題を解けました。この性質を in-context learning と呼びます(<a href="https://arxiv.org/abs/2005.14165">Brown et al. 2020</a>)。<span class="tag ok">アブストラクトで確認</span></p>
+<p>誤差(loss)は、モデルの大きさ・データ量・計算量のそれぞれのべき乗則に従って下がります(<a href="https://arxiv.org/abs/2001.08361">Kaplan et al. 2020</a>)。べき乗則なので、両方を対数で目盛ると直線になります。<span class="tag ok">アブストラクトで確認</span></p>
+<p>その後の Chinchilla の研究は、計算量が同じならモデルの大きさとデータ量を同じ割合で増やすべきだと結論しました。モデルを 2 倍にするならデータも 2 倍にします(<a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. 2022</a>)。<span class="tag ok">アブストラクトで確認</span></p>
+</div>
+<figure>
+<h3 style="margin-top:0">同じ計算量で、小さいモデルに多くのデータを与えた方が上回った</h3>
+<div class="cmp">
+ <div class="row"><b>Gopher</b><div class="bar"><i style="width:100%"></i></div><span>280B</span></div>
+ <div class="row pick"><b>Chinchilla</b><div class="bar"><i style="width:25%"></i></div><span>70B</span></div>
+</div>
+<p class="note" style="margin:6px 0 14px">パラメータ数</p>
+<div class="cmp">
+ <div class="row"><b>Gopher</b><div class="bar"><i style="width:25%"></i></div><span>1×</span></div>
+ <div class="row pick"><b>Chinchilla</b><div class="bar"><i style="width:100%"></i></div><span>4×</span></div>
+</div>
+<p class="note" style="margin:6px 0 0">学習データ量(Gopher を 1 とした比)</p>
+<figcaption>Chinchilla はパラメータ数が 4 分の 1 で、評価した課題すべてで Gopher を上回りました。MMLU という試験問題の集まりでは 67.5% で、Gopher より 7 ポイント以上高い値です。</figcaption>
+</figure></section>
+
+<section class="band step" id="post"><div>
+<h2>4. 事後学習: 評価を使って、指示に従う応答に寄せる</h2>
+<p>事前学習だけのモデルは文章の続きを書くだけです。指示に従う応答を出させるために、応答の評価を使った追加の学習をします。</p>
+<h3>RLHF(人の評価による強化学習)</h3>
+<p>人が複数の応答に順位を付け、その順位を予測する評価モデル(報酬モデル)を作り、評価が高くなるように元のモデルを強化学習で更新します。この方法で作った 13 億パラメータの InstructGPT の出力は、1750 億パラメータの GPT-3 より人に好まれました。ただし評価は OpenAI 自身のプロンプト分布でのものです(<a href="https://arxiv.org/abs/2203.02155">Ouyang et al. 2022</a>)。<span class="tag ok">アブストラクトで確認</span></p>
+<h3>Constitutional AI(RLAIF)</h3>
+<p>人が書くのは原則のリストだけで、2 つの応答のどちらがよいかは AI が原則に照らして判断します(<a href="https://arxiv.org/abs/2212.08073">Bai et al. 2022</a>)。<span class="tag ok">アブストラクトで確認</span></p>
+<h3>推論の強化</h3>
+<p>正誤を確かめられる問題で強化学習を行うと、人が書いた推論の手順を使わなくても推論能力が伸びた、という報告があります(<a href="https://arxiv.org/abs/2501.12948">DeepSeek-AI 2025</a>)。<span class="tag ok">アブストラクトで確認</span></p>
+</div>
+<figure>
+<svg viewBox="0 0 400 300" role="img" aria-label="RLHF と Constitutional AI の違いは、応答を比べるのが人か AI かの一点">
+ <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+ <g font-size="12" fill="currentColor"><text x="0" y="16" font-weight="700">RLHF</text><text x="0" y="166" font-weight="700">Constitutional AI</text></g>
+ <g fill="none" stroke="currentColor" stroke-width="1.2">
+  <rect x="0" y="28" width="110" height="44"/><rect x="290" y="28" width="110" height="44"/><rect x="290" y="96" width="110" height="44"/>
+  <rect x="0" y="178" width="110" height="44"/><rect x="290" y="178" width="110" height="44"/><rect x="290" y="246" width="110" height="44"/>
+ </g>
+ <rect x="145" y="28" width="110" height="44" fill="#ffe600" stroke="#111"/>
+ <rect x="145" y="178" width="110" height="44" fill="#ffe600" stroke="#111"/>
+ <g stroke="currentColor" fill="none" marker-end="url(#ar)">
+  <line x1="110" y1="50" x2="143" y2="50"/><line x1="255" y1="50" x2="288" y2="50"/><line x1="345" y1="72" x2="345" y2="94"/><path d="M290 118H55V74"/>
+  <line x1="110" y1="200" x2="143" y2="200"/><line x1="255" y1="200" x2="288" y2="200"/><line x1="345" y1="222" x2="345" y2="244"/><path d="M290 268H55V224"/>
+ </g>
+ <g font-size="12" text-anchor="middle" fill="currentColor">
+  <text x="55" y="47">モデルが</text><text x="55" y="63">応答を複数出す</text>
+  <text x="345" y="54">報酬モデル</text><text x="345" y="122">強化学習</text>
+  <text x="55" y="197">モデルが</text><text x="55" y="213">応答を複数出す</text>
+  <text x="345" y="204">報酬モデル</text><text x="345" y="272">強化学習</text>
+  <text x="172" y="114" font-size="11">モデルを更新</text><text x="172" y="264" font-size="11">モデルを更新</text>
+ </g>
+ <g font-size="12" text-anchor="middle" fill="#111">
+  <text x="200" y="47">人が</text><text x="200" y="63">順位を付ける</text>
+  <text x="200" y="197">AI が原則に</text><text x="200" y="213">照らして比べる</text>
+ </g>
+</svg>
+<figcaption>2 つの手法の違いは黄色の箱、つまり応答を比べるのが人か AI かです。前後の流れは同じです。</figcaption>
+</figure></section>
+
+<section class="band step" id="gen"><div>
+<h2>5. 生成: 1 トークンずつ足して繰り返す</h2>
+<p>モデルは 1 回の計算で次の 1 トークン分の確率しか出しません。1 つ選んで入力の末尾に足し、全体をもう一度計算する、を終わりの記号が出るまで繰り返します。冒頭の図のボタンがこの 1 周です。<span class="tag">一般知識・原典は未確認</span></p>
+<p>このため、長い応答ほど計算の回数が増えます。また、どのトークンを選ぶかを確率に従って抽選する場合、同じ質問でも応答が毎回変わります。</p>
+</div>
+<figure>
+<svg viewBox="0 0 400 150" role="img" aria-label="選んだトークンを末尾に足して、もう一度モデルに入れるループ">
+ <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+ <g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="0" y="40" width="120" height="44"/><rect x="150" y="40" width="100" height="44"/></g>
+ <rect x="280" y="40" width="120" height="44" fill="#ffe600" stroke="#111"/>
+ <g stroke="currentColor" fill="none" marker-end="url(#ar2)"><line x1="120" y1="62" x2="148" y2="62"/><line x1="250" y1="62" x2="278" y2="62"/><path d="M340 84V120H60V86"/></g>
+ <g font-size="12" text-anchor="middle" fill="currentColor"><text x="60" y="66">これまでの列</text><text x="200" y="66">モデル</text><text x="200" y="140">末尾に足して繰り返す</text></g>
+ <text x="340" y="66" font-size="12" text-anchor="middle" fill="#111">次の 1 トークン</text>
+</svg>
+<figcaption>選んだトークンが次の入力の一部になります。</figcaption>
+</figure></section>
+
+<section class="band step" id="inside"><div>
+<h2>内部の理解: 小さいモデルでは仕組みを特定できた</h2>
+<p>文中に一度出た並びを探して、その続きをコピーする「induction head」という attention の部品が見つかっています。前に「A B」と出ていれば、次に A が来たとき B を予測する動作です(<a href="https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html">Olsson et al. 2022</a>)。</p>
+<p>著者らは、この部品が in-context learning の主な仕組みである可能性を調べました。証拠の強さはモデルの大きさで違います。<span class="tag ok">原文の冒頭約 4 万字で確認</span></p>
+<ul>
+<li>2 層の attention だけの小さいモデル: induction head がコピー動作を実装し、in-context learning の主な源であることを精密に示した</li>
+<li>大きいモデル: 著者自身が「予備的で間接的な証拠」と書いている</li>
+</ul>
+<p>つまり、大きいモデルが内部でどう答えを作っているかは、まだ部分的にしか説明されていません。</p>
+</div>
+<figure>
+<svg viewBox="0 0 400 130" role="img" aria-label="2 回目の A から、1 回目の A の次にあった B を参照して、B を予測する">
+ <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+ <g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="0" y="60" width="44" height="36"/><rect x="52" y="60" width="44" height="36"/><rect x="104" y="60" width="44" height="36"/><rect x="156" y="60" width="44" height="36"/><rect x="208" y="60" width="44" height="36"/><rect x="260" y="60" width="44" height="36"/></g>
+ <rect x="320" y="60" width="44" height="36" fill="#ffe600" stroke="#111"/>
+ <g font-size="15" text-anchor="middle" fill="currentColor"><text x="22" y="84">…</text><text x="74" y="84">A</text><text x="126" y="84">B</text><text x="178" y="84">…</text><text x="230" y="84">…</text><text x="282" y="84">A</text></g>
+ <text x="342" y="84" font-size="15" text-anchor="middle" fill="#111">B?</text>
+ <path d="M282 58C282 14 126 14 126 56" fill="none" stroke="currentColor" marker-end="url(#ar3)"/>
+ <text x="204" y="22" font-size="12" text-anchor="middle" fill="currentColor">前の A の次を参照</text>
+ <line x1="304" y1="78" x2="318" y2="78" stroke="currentColor" marker-end="url(#ar3)"/>
+ <text x="200" y="122" font-size="12" text-anchor="middle" fill="currentColor">予測: 前と同じ続き</text>
+</svg>
+<figcaption>induction head の動作。前の「A B」を手がかりに、次の A の後に B を予測します。</figcaption>
+</figure></section>
+
+<section class="band top" id="src"><div class="inner">
+<h2>原典と確認した範囲</h2>
+<p>各論文はアブストラクトを読んで確認しました。本文の数式や実験の細部は、このページの作成では読んでいません。</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>段階</th><th>原典</th><th>このページで使った主張</th><th>確認した範囲</th></tr></thead>
+<tbody id="srcRows"></tbody>
+</table></div>
+<p class="note" style="margin-top:12px">DeepSeek-R1 の「R1-Zero は教師あり学習なしで学習した」という細部はアブストラクトに書かれていないため、このページには入れていません。</p>
+</div></section>
+</div>
+
+<script>
+{
+const steps=[
+ {add:null,c:[["いい",.38],["雨",.21],["晴れ",.17],["寒い",.09]]},
+ {add:"いい",c:[["天気",.62],["日",.18],["感じ",.07],["朝",.04]]},
+ {add:"天気",c:[["です",.44],["だ",.21],["ですね",.19],["なので",.06]]},
+ {add:"です",c:[["。",.71],["ね",.16],["よ",.07],["が",.03]]},
+ {add:"。",c:[]}
+];
+const base=["今日","は"];
+const idOf=t=>{let h=7;for(const ch of t)h=(h*131+ch.codePointAt(0))%50000;return h};
+let i=0;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+function render(){
+ const toks=base.concat(steps.slice(1,i+1).map(s=>s.add));
+ $("ctx").innerHTML=toks.map((t,k)=>`<span class="chip${k===toks.length-1&&i>0?" new":""}">${esc(t)}</span>`).join("");
+ $("ids").textContent="ID: "+toks.map(idOf).join(", ");
+ const c=steps[i].c;
+ $("probs").innerHTML=c.length?c.map((r,k)=>`<div class="row${k===0?" pick":""}"><b>${esc(r[0])}</b><div class="bar"><i style="width:${r[1]*100}%"></i></div><span>${Math.round(r[1]*100)}%</span></div>`).join(""):`<p class="note" style="margin:0">文末に達しました。実際のモデルでは「終わり」を表すトークンが選ばれると生成が止まります。</p>`;
+ $("next").disabled=i>=steps.length-1;
+ $("state").textContent=`${i} トークン生成済み`;
+}
+$("next").addEventListener("click",()=>{if(i<steps.length-1){i++;render()}});
+$("reset").addEventListener("click",()=>{i=0;render()});
+render();
+
+const toks=["今日","は","いい","天気"];
+const w=[[1],[.35,.65],[.15,.25,.6],[.3,.05,.4,.25]];
+const s=$("att"),x0=70,y0=40,cs=66;
+let g=toks.map((t,k)=>`<text x="${x0+k*cs+cs/2}" y="28" text-anchor="middle" font-size="13" fill="currentColor">${t}</text><text x="${x0-10}" y="${y0+k*cs+cs/2+5}" text-anchor="end" font-size="13" fill="currentColor">${t}</text>`).join("");
+for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+ const X=x0+c*cs,Y=y0+r*cs;
+ if(c>r){g+=`<rect x="${X}" y="${Y}" width="${cs}" height="${cs}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 3"/>`;continue}
+ const v=w[r][c];
+ g+=`<rect x="${X}" y="${Y}" width="${cs}" height="${cs}" fill="currentColor" fill-opacity="${(.08+v*.8).toFixed(2)}" stroke="var(--bg)" stroke-width="2"/><text x="${X+cs/2}" y="${Y+cs/2+5}" text-anchor="middle" font-size="12" fill="${v>.45?"var(--bg)":"currentColor"}">${v.toFixed(2)}</text>`;
+}
+s.innerHTML=g;
+
+const src=[
+ ["トークン化","Sennrich et al. 2015","https://arxiv.org/abs/1508.07909","サブワード単位と BPE で未知語を扱える","アブストラクト"],
+ ["Transformer","Vaswani et al. 2017","https://arxiv.org/abs/1706.03762","attention だけで作り、再帰と畳み込みを使わない","アブストラクト"],
+ ["事前学習","Brown et al. 2020(GPT-3)","https://arxiv.org/abs/2005.14165","1750 億パラメータ、追加学習なしで例を並べて課題を解く","アブストラクト"],
+ ["事前学習","Kaplan et al. 2020","https://arxiv.org/abs/2001.08361","loss はモデルの大きさ・データ量・計算量のべき乗則","アブストラクト(指数の値は未記載)"],
+ ["事前学習","Hoffmann et al. 2022(Chinchilla)","https://arxiv.org/abs/2203.15556","モデルとデータを同じ割合で増やす。70B が 280B を上回る","アブストラクト"],
+ ["事後学習","Ouyang et al. 2022(InstructGPT)","https://arxiv.org/abs/2203.02155","1.3B の出力が 175B より好まれた(自社のプロンプト分布で)","アブストラクト"],
+ ["事後学習","Bai et al. 2022(Constitutional AI)","https://arxiv.org/abs/2212.08073","原則のリストと AI の比較評価(RLAIF)","アブストラクト"],
+ ["事後学習","DeepSeek-AI 2025(R1)","https://arxiv.org/abs/2501.12948","強化学習だけで推論能力を伸ばせる","アブストラクト"],
+ ["内部の理解","Olsson et al. 2022","https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html","小さいモデルでは精密、大きいモデルでは間接的な証拠","原文の冒頭約 4 万字"]
+];
+$("srcRows").innerHTML=src.map(r=>`<tr><td data-l="段階">${esc(r[0])}</td><td data-l="原典"><a href="${esc(r[2])}">${esc(r[1])}</a></td><td data-l="主張">${esc(r[3])}</td><td data-l="確認範囲">${esc(r[4])}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>
