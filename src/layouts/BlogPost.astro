@@ -34,7 +34,48 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				max-width: calc(100% - 2em);
 				margin: auto;
 				padding: 1em;
-				color: rgb(var(--gray-dark));
+				color: var(--ink);
+			}
+			/* 見出し・段落・一覧の大きさと間隔は KARTE の記事の元にした Artifact に合わせる */
+			.prose :global(h2) {
+				margin: 48px 0 18px;
+				padding-bottom: 8px;
+				border-bottom: 2px solid var(--ink);
+				font-size: 1.3rem;
+				font-weight: 600;
+			}
+			.prose :global(h3) {
+				margin: 32px 0 14px;
+				font-size: 1.02rem;
+				font-weight: 600;
+			}
+			.prose :global(h4) {
+				margin: 24px 0 10px;
+				font-size: 1rem;
+				font-weight: 600;
+			}
+			/* 本文のリンクは文字色のまま、下線の色で示す */
+			.prose :global(a) {
+				color: inherit;
+				text-decoration-color: var(--muted);
+				text-underline-offset: 3px;
+			}
+			.prose :global(a:hover) {
+				color: var(--accent);
+				text-decoration-color: var(--accent);
+			}
+			.prose :global(figure) {
+				margin: 1.5em 0;
+			}
+			.prose :global(ul), .prose :global(ol) {
+				margin: 0 0 18px;
+				padding-left: 1.2em;
+			}
+			.prose :global(li + li) {
+				margin-top: 8px;
+			}
+			.prose :global(li > ul), .prose :global(li > ol) {
+				margin: 8px 0 0;
 			}
 			.title {
 				margin-bottom: 1em;
@@ -44,10 +85,22 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 			}
 			.title h1 {
 				margin: 0 0 0.5em 0;
+				font-size: 1.9rem;
+				font-weight: 700;
+			}
+			@media (max-width: 480px) {
+				.title h1 { font-size: 1.5rem; }
+			}
+			/* スマホ幅では本文の左右の余白を main の 1em だけにし、Artifact と同じ幅で組む */
+			@media (max-width: 720px) {
+				.prose {
+					max-width: 100%;
+					padding: 1em 0;
+				}
 			}
 			.date {
 				margin-bottom: 0.5em;
-				color: rgb(var(--gray));
+				color: var(--muted);
 			}
 			.last-updated-on {
 				font-style: italic;
@@ -63,15 +116,34 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 			.prose :global(table) {
 				border-collapse: collapse;
 				margin: 1em 0;
-				font-size: 0.95em;
+				border: 1px solid var(--line);
+				background: var(--surface);
+				font-size: 0.9rem;
+				line-height: 1.65;
 			}
 			.prose :global(th), .prose :global(td) {
-				border: 1px solid rgb(var(--gray-light));
-				padding: 0.4em 0.8em;
+				border-bottom: 1px solid var(--line);
+				padding: 9px 12px;
 				text-align: left;
+				vertical-align: top;
 			}
-			.prose :global(th) {
-				background: rgb(var(--gray-light), 40%);
+			.prose :global(thead th) {
+				font-size: 0.82rem;
+				font-weight: 600;
+				color: var(--muted);
+			}
+			.prose :global(.table-wrap thead th) {
+				white-space: nowrap;
+			}
+			/* .table-wrap で包んでいない Markdown の表も、狭い画面では表の中で横にスクロールさせる */
+			@media (max-width: 720px) {
+				.prose :global(table:not(.table-wrap table)) {
+					display: block;
+					overflow-x: auto;
+				}
+			}
+			.prose :global(tbody tr:last-child td), .prose :global(tbody tr:last-child th) {
+				border-bottom: 0;
 			}
 			/* 本文に埋め込む解説動画。本文と同じ幅で置く */
 			.prose :global(.video-embed) {
@@ -82,15 +154,15 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				box-sizing: border-box;
 				width: 100%;
 				height: 620px;
-				border: 1px solid #ddd;
+				border: 1px solid var(--line);
 				border-radius: 12px;
-				background: #fff;
+				background: var(--surface);
 				box-shadow: var(--box-shadow);
 			}
 			.prose :global(.video-embed figcaption) {
 				margin-top: 0.6em;
 				text-align: center;
-				color: rgb(var(--gray));
+				color: var(--muted);
 			}
 			/* 本文に埋め込む対話的な図(public/maps/)。中身が 100vh で組まれているので高さは固定にする */
 			.prose :global(.map-embed) {
@@ -101,33 +173,30 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				box-sizing: border-box;
 				width: 100%;
 				height: min(820px, 85vh);
-				border: 1px solid #ddd;
+				border: 1px solid var(--line);
 				border-radius: 12px;
-				background: #fff;
+				background: var(--surface);
 				box-shadow: var(--box-shadow);
 			}
 			.prose :global(.map-embed figcaption) {
 				margin-top: 0.6em;
 				text-align: center;
-				color: rgb(var(--gray));
+				color: var(--muted);
 			}
 			.prose :global(td:first-child), .prose :global(th:first-child) {
 				white-space: nowrap;
 			}
 			/* 本文に直接書く図表の部品(記事の .md に生の HTML で書く)。赤 = 問題の箇所・公表なし、緑 = 公表あり */
-			.prose {
-				--warn: #c0341d;
-				--warn-soft: #fbe9e5;
-				--ok: #0d6866;
-				--ok-soft: #e0f1f0;
-			}
 			.prose :global(.table-wrap) {
 				overflow-x: auto;
 				margin: 1em 0;
+				border: 1px solid var(--line);
+				background: var(--surface);
 			}
 			.prose :global(.table-wrap table) {
 				margin: 0;
 				width: 100%;
+				border: 0;
 			}
 			.prose :global(.table-wrap td), .prose :global(.table-wrap th) {
 				white-space: normal;
@@ -147,20 +216,18 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				display: flex;
 				align-items: center;
 				gap: 0;
-				padding: 16px;
-				border: 1px solid rgb(var(--gray-light));
-				border-radius: 8px;
-				background: #fff;
-				font-size: 0.9em;
+				padding: 12px;
+				border: 1px solid var(--line);
+				background: var(--surface);
+				font-size: 0.8rem;
 				line-height: 1.5;
 			}
 			.prose :global(.sf-node) {
 				flex: 1 1 0;
 				min-width: 0;
 				padding: 10px 12px;
-				border: 1.5px solid rgb(var(--gray-dark));
-				border-radius: 4px;
-				background: rgb(var(--gray-light), 35%);
+				border: 1.2px solid var(--ink);
+				background: var(--bg);
 				text-align: center;
 			}
 			.prose :global(.sf-node.sf-wide) {
@@ -170,8 +237,8 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				display: block;
 			}
 			.prose :global(.sf-num) {
-				font-size: 0.8em;
-				color: rgb(var(--gray));
+				font-size: 0.88em;
+				color: var(--muted);
 			}
 			.prose :global(.sf-vuln) {
 				margin-top: 8px;
@@ -184,7 +251,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				position: relative;
 				flex: 0 0 28px;
 				height: 0;
-				border-top: 2px solid rgb(var(--gray-dark));
+				border-top: 2px solid var(--ink);
 				margin-right: 6px;
 			}
 			.prose :global(.sf-arrow::after) {
@@ -193,7 +260,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				right: -7px;
 				top: -6px;
 				border: 5px solid transparent;
-				border-left: 7px solid rgb(var(--gray-dark));
+				border-left: 7px solid var(--ink);
 			}
 			.prose :global(.sf-arrow.sf-dashed) {
 				border-top-style: dashed;
@@ -227,42 +294,42 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 			}
 			.prose :global(.sf-controls button) {
 				font: inherit;
-				font-size: 0.9em;
-				padding: 4px 14px;
-				border: 1px solid rgb(var(--gray-dark));
+				font-size: 0.9rem;
+				padding: 6px 14px;
+				border: 1px solid var(--ink);
 				border-radius: 4px;
-				background: #fff;
-				color: rgb(var(--gray-dark));
+				background: var(--surface);
+				color: var(--ink);
 				cursor: pointer;
 			}
 			.prose :global(.sf-controls button:hover) {
-				background: rgb(var(--gray-dark));
-				color: #fff;
+				background: var(--ink);
+				color: var(--bg);
 			}
 			.prose :global(.sf-count) {
-				font-size: 0.85em;
-				color: rgb(var(--gray));
+				font-family: var(--font-mono);
+				font-size: 0.82rem;
+				color: var(--muted);
 			}
 			.prose :global(.sf-steps) {
 				margin: 0.8em 0 0;
-				font-size: 0.95em;
+				font-size: 0.93rem;
 			}
 			.prose :global(.sf-steps p) {
 				margin: 0.2em 0 0.6em;
 			}
 			.prose :global(.sf-src) {
-				font-size: 0.85em;
-				color: rgb(var(--gray));
+				font-size: 0.85rem;
+				color: var(--muted);
 			}
 			/* JS が動くと一覧を 1 項目ずつの枠にする */
 			.prose :global(.step-flow.js .sf-steps) {
 				list-style: none;
 				margin: 10px 0 0;
-				padding: 12px 16px;
-				min-height: 8em;
-				border: 1px solid rgb(var(--gray-light));
-				border-radius: 8px;
-				background: #fff;
+				padding: 14px 18px;
+				min-height: 7.5em;
+				border: 1px solid var(--line);
+				background: var(--surface);
 			}
 			.prose :global(.step-flow.js .sf-steps li) {
 				margin: 0;
@@ -299,7 +366,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 					height: auto;
 					width: 0;
 					border-top: 0;
-					border-left: 2px solid rgb(var(--gray-dark));
+					border-left: 2px solid var(--ink);
 					margin: 0 auto 6px;
 				}
 				.prose :global(.sf-arrow.sf-dashed) {
@@ -311,7 +378,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 					left: -6px;
 					bottom: -7px;
 					border: 5px solid transparent;
-					border-top: 7px solid rgb(var(--gray-dark));
+					border-top: 7px solid var(--ink);
 				}
 				.prose :global(.sf-branches) {
 					gap: 0;
@@ -326,114 +393,109 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				flex-direction: column;
 				gap: 14px;
 				margin: 1em 0;
-				padding: 16px;
-				border: 1px solid rgb(var(--gray-light));
-				border-radius: 8px;
+				padding: 18px;
+				border: 1px solid var(--line);
+				background: var(--surface);
 			}
 			.prose :global(.bar-head) {
 				display: flex;
 				justify-content: space-between;
 				flex-wrap: wrap;
 				gap: 0 12px;
-				font-weight: 600;
+				font-size: 0.92rem;
+				font-weight: 500;
 			}
 			.prose :global(.bar-n) {
+				font-family: var(--font-mono);
 				font-variant-numeric: tabular-nums;
 			}
 			.prose :global(.bar-track) {
 				height: 12px;
 				margin: 4px 0;
-				background: rgb(var(--gray-light), 60%);
+				background: var(--bg);
 			}
 			.prose :global(.bar-fill) {
 				height: 100%;
-				background: rgb(var(--gray-dark));
+				background: var(--ink);
 			}
 			.prose :global(.bar-fill.key) {
 				background: var(--warn);
 			}
 			.prose :global(.bar-note) {
-				font-size: 0.85em;
-				line-height: 1.6;
-				color: rgb(var(--gray));
+				font-size: 0.82rem;
+				color: var(--muted);
 			}
 			/* 数値を並べるカード */
 			.prose :global(.stat-pair) {
 				display: grid;
-				grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+				grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 				gap: 12px;
 				margin: 1em 0;
 			}
 			.prose :global(.stat) {
-				padding: 12px 16px;
-				border: 1px solid rgb(var(--gray-light));
-				border-radius: 8px;
+				padding: 14px 16px;
+				border: 1px solid var(--line);
+				background: var(--surface);
 			}
 			.prose :global(.stat-v) {
-				font-size: 1.5em;
-				font-weight: 700;
+				font-family: var(--font-mono);
+				font-size: 1.5rem;
 				font-variant-numeric: tabular-nums;
 				line-height: 1.3;
 			}
 			.prose :global(.stat-l) {
-				font-size: 0.9em;
-				color: rgb(var(--gray));
+				font-size: 0.86rem;
+				color: var(--muted);
 			}
 			/* 冒頭の結論の枠 */
 			.prose :global(.callout) {
 				margin: 1.5em 0;
-				padding: 16px 20px;
-				border: 1px solid rgb(var(--gray-light));
+				padding: 20px 22px;
+				border: 1px solid var(--line);
 				border-left: 5px solid var(--warn);
-				border-radius: 4px;
-				background: #fff;
+				background: var(--surface);
 			}
-			.prose :global(.callout ul) { padding-left: 1.2em; }
-			.prose :global(.step-flow figcaption) { margin-top: 8px; }
+			.prose :global(.callout p), .prose :global(.callout ul) { margin: 0 0 12px; }
+			.prose :global(.callout li + li) { margin-top: 6px; }
+			.prose :global(.step-flow figcaption) { margin-top: 10px; font-size: 0.86rem; }
 			/* 列が多い表。狭い画面では列を潰さずに横へスクロールさせる */
 			.prose :global(.table-wrap.wide table) { min-width: 640px; }
 			.prose :global(.callout > :first-child) { margin-top: 0; }
 			.prose :global(.callout > :last-child) { margin-bottom: 0; }
 			/* 小さい注記(出典・成り立つ条件・分類の見出し) */
 			.prose :global(.note) {
-				font-size: 0.85em;
-				line-height: 1.7;
-				color: rgb(var(--gray));
+				font-size: 0.85rem;
+				color: var(--muted);
 			}
 			/* 出典をどこまで読んだかのラベル。緑 = 本文を確認、赤 = 一部だけ・報道経由 */
 			.prose :global(.tag) {
 				display: inline-block;
 				margin-left: 4px;
-				padding: 0 7px;
+				padding: 1px 7px;
 				border-radius: 3px;
-				font-size: 0.72em;
-				line-height: 1.6;
+				font-family: var(--font-mono);
+				font-size: 0.7rem;
+				line-height: 1.5;
 				white-space: nowrap;
 				vertical-align: 2px;
 			}
 			.prose :global(.tag.full) { background: var(--ok-soft); color: var(--ok); }
 			.prose :global(.tag.part) { background: var(--warn-soft); color: var(--warn); }
-			.prose :global(blockquote footer) {
-				margin-top: 4px;
-				font-size: 0.85em;
-				color: rgb(var(--gray));
-			}
 			/* 1 日の時系列。PC は時刻の軸に点を置き、スマホ幅では縦の一覧にする。left は軸の左端からの比 */
 			.prose :global(.timeline) {
 				display: flex;
 				align-items: center;
 				margin: 1.5em 0 0.5em;
 				padding: 16px 4.5em 16px 16px;
-				border: 1px solid rgb(var(--gray-light));
-				border-radius: 8px;
-				background: #fff;
-				font-size: 0.88em;
+				border: 1px solid var(--line);
+				background: var(--surface);
+				font-size: 0.75rem;
 				line-height: 1.45;
 			}
 			.prose :global(.tl-pre) {
 				flex: 0 0 9em;
 				padding: 6px 8px;
-				border: 1.5px dashed rgb(var(--gray-dark));
+				border: 1.5px dashed var(--ink);
 				text-align: center;
 			}
 			.prose :global(.tl-pre b), .prose :global(.tl-pre span),
@@ -441,11 +503,11 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				display: block;
 			}
 			.prose :global(.tl-pre span), .prose :global(.tl-tick) {
-				color: rgb(var(--gray));
+				color: var(--muted);
 			}
 			.prose :global(.tl-gap) {
 				flex: 0 0 40px;
-				border-top: 1.5px dotted rgb(var(--gray-dark));
+				border-top: 1.5px dotted var(--ink);
 			}
 			.prose :global(.tl-axis) {
 				position: relative;
@@ -454,7 +516,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				margin: 0;
 				padding: 0;
 				list-style: none;
-				background: linear-gradient(rgb(var(--gray-dark)), rgb(var(--gray-dark))) 0 50% / 100% 2px no-repeat;
+				background: linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 2px no-repeat;
 			}
 			.prose :global(.tl-tick), .prose :global(.tl-ev) {
 				position: absolute;
@@ -464,7 +526,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				width: 0;
 				height: 10px;
 				margin-top: -5px;
-				border-left: 1.5px solid rgb(var(--gray-dark));
+				border-left: 1.5px solid var(--ink);
 			}
 			.prose :global(.tl-tick span) {
 				position: absolute;
@@ -481,7 +543,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				width: 12px;
 				height: 12px;
 				border-radius: 50%;
-				background: rgb(var(--gray-dark));
+				background: var(--ink);
 			}
 			.prose :global(.tl-ev.key::before) { background: var(--warn); }
 			.prose :global(.tl-ev > div) {
@@ -504,7 +566,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				left: 0;
 				bottom: 6px;
 				height: 22px;
-				border-left: 1px solid rgb(var(--gray-dark));
+				border-left: 1px solid var(--ink);
 			}
 			@media (max-width: 640px) {
 				.prose :global(.timeline) {
@@ -518,11 +580,11 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 					width: 0;
 					margin-left: 17px;
 					border-top: 0;
-					border-left: 1.5px dotted rgb(var(--gray-dark));
+					border-left: 1.5px dotted var(--ink);
 				}
 				.prose :global(.tl-axis) {
 					height: auto;
-					background: linear-gradient(rgb(var(--gray-dark)), rgb(var(--gray-dark))) 17px 0 / 2px 100% no-repeat;
+					background: linear-gradient(var(--ink), var(--ink)) 17px 0 / 2px 100% no-repeat;
 				}
 				.prose :global(.tl-tick) { display: none; }
 				.prose :global(.tl-ev) {
@@ -585,6 +647,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				const setup = () => {
 					const d = f.contentDocument;
 					if (!d || !d.head || d.getElementById('embed-style')) return;
+					d.documentElement.dataset.theme = 'dark';
 					const s = d.createElement('style');
 					s.id = 'embed-style';
 					s.textContent = '.head,.transcript,.foot{display:none!important}';
@@ -595,6 +658,14 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				f.addEventListener('load', setup);
 				if (f.contentDocument && f.contentDocument.readyState === 'complete') setup();
 				window.addEventListener('resize', fit);
+			});
+		</script>
+		<script is:inline>
+			// 埋め込む図の HTML は data-theme でダークに切り替えられる。サイトに合わせて常にダークにする
+			document.querySelectorAll('.map-embed iframe').forEach((f) => {
+				const dark = () => { if (f.contentDocument) f.contentDocument.documentElement.dataset.theme = 'dark'; };
+				f.addEventListener('load', dark);
+				dark();
 			});
 		</script>
 		<script is:inline>
@@ -625,7 +696,7 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 			const fences = document.querySelectorAll('pre[data-language="mermaid"]');
 			if (fences.length) {
 				const { default: mermaid } = await import('https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.15.0/mermaid.esm.min.mjs');
-				mermaid.initialize({ startOnLoad: false, theme: 'neutral', fontFamily: 'inherit' });
+				mermaid.initialize({ startOnLoad: false, theme: 'dark', fontFamily: 'inherit' });
 				let n = 0;
 				for (const pre of fences) {
 					const code = pre.textContent;

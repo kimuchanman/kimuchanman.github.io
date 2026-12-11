@@ -69,7 +69,7 @@ const entries = Astro.props.entries.slice().sort((a, b) => b.date.valueOf() - a.
 	}
 	ul li a:hover .title,
 	ul li a:hover .date {
-		color: rgb(var(--accent));
+		color: var(--accent);
 	}
 	@media (max-width: 720px) {
 		ul li a {

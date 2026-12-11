@@ -28,6 +28,8 @@ kimuchan の記事と解説動画を置く公開サイト。しずかなイン�
 | 図 | Mermaid の fence をブラウザ側で描画(cdnjs の固定版) | ビルド時描画は Playwright が要る。読者側で描いても数十 KB で済む |
 | 表 | Markdown の表をそのまま使う | BlogPost レイアウトに罫線の style を持つ |
 | 操作できる図と色分け | 1 段階ずつたどる図(`.step-flow`)、件数の横棒(`.bar-list`)、数値のカード(`.stat-pair`)、色分けする表(`.table-wrap` と `td.yes` / `td.no`、列が多い表は `.table-wrap.wide`)、結論の枠(`.callout`)、出典の確認範囲のラベル(`.tag.full` / `.tag.part`)、1 日の時系列(`.timeline`)を、記事の `.md` に生の HTML で書く。CSS とボタンの script は BlogPost レイアウトが持つ | Mermaid の図は JS がないと出ず、スマホ幅では文字が小さくなる。HTML で組めば JS なしでも本文として読め、360px では縦に並ぶ(2026-12-11 に KARTE の記事で、Artifact で作ったボタン付きの図と表を記事に戻すときに足した) |
+| 配色 | ダークだけ。OS がライト設定でも暗く出し、切り替えボタンは置かない。値は `src/styles/global.css` の `:root` にあり、地 `#11171d`・面(表や枠の地) `#1a222b`・文字 `#e6ebf0`・補足の文字 `#9aa8b6`・罫線 `#33404d`・リンク `#8cb8ff`・赤 `#ff8d73`(地 `#3a211c`)・緑 `#62c9c4`(地 `#17302f`)。文字と地のコントラスト比は最低で 6.6(補足の文字と面)。Mermaid は `dark` テーマ、埋め込む動画と図の HTML には `data-theme="dark"` を付けて暗くする | 本人の希望(2026-12-11)。値は KARTE の記事の元にした Artifact のダークテーマから取った。埋め込む HTML は自前でライトとダークを持つので、iframe の中もサイトに合わせる |
+| 本文の文字組み | 本文 16px・行間 1.85、h2 1.3rem(下に 2px の線)、h3 1.02rem、表 0.9rem(縦線なし)、引用 0.95rem(左に罫線色の 3px の線と面の地)、出典や注記 0.82〜0.86rem。図表の部品は角を丸めない | 同じ日に、Artifact と記事で引用などの文字サイズが違って見えるという指摘を受け、Artifact の値に揃えた。本文の横幅(1100px)は動画と揃える決定のまま変えない |
 | 画像 | 記事と同じディレクトリに置き、相対パスで参照 | Astro が最適化して `_astro/` に出す |
 | ファビコン | GitHub のアバター | 他のサイト(self-introduction)と揃える |
 
@@ -64,5 +66,5 @@ kimuchan の記事と解説動画を置く公開サイト。しずかなイン�
 - 図を足す: `public/maps/<slug>.html`(doctype・charset・favicon の link 付き)と、`embed` を書いた記事を置く
 - ゲームを足す: `public/games/<slug>.html`(doctype・charset・favicon の link 付き)と、題名と日付だけを書いた `src/content/games/<slug>.md` を置く。記事は書かない
 - ツールを足す: ゲームと同じ手順で、置き場が `public/tools/<slug>.html` と `src/content/tools/<slug>.md` になる
-- 確認する: `pnpm build` が通ること、Mermaid を使った記事はブラウザで図が出ること
+- 確認する: `pnpm build` が通ること、Mermaid を使った記事はブラウザで図が出ること、暗い地で文字や図が読めること(色を固定した Mermaid の `style` は文字色 `color:#222` も書く)
 - 費用: GitHub Pages と Actions は公開リポジトリでは無料。上限はサイト 1 GB、転送 月 100 GB

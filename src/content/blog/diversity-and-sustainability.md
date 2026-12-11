@@ -22,7 +22,7 @@ flowchart TB
   end
   A --> D
   F -.->|"意見が出続ける"| A
-  style G fill:#eef6ee,stroke:#3c8c50,stroke-width:2px
+  style G fill:#eef6ee,stroke:#3c8c50,stroke-width:2px,color:#222
 ```
 
 ## 全員合意で尖りが消える仕組み
