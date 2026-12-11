@@ -114,6 +114,271 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 			.prose :global(td:first-child), .prose :global(th:first-child) {
 				white-space: nowrap;
 			}
+			/* 本文に直接書く図表の部品(記事の .md に生の HTML で書く)。赤 = 問題の箇所・公表なし、緑 = 公表あり */
+			.prose {
+				--warn: #c0341d;
+				--warn-soft: #fbe9e5;
+				--ok: #0d6866;
+				--ok-soft: #e0f1f0;
+			}
+			.prose :global(.table-wrap) {
+				overflow-x: auto;
+				margin: 1em 0;
+			}
+			.prose :global(.table-wrap table) {
+				margin: 0;
+				width: 100%;
+			}
+			.prose :global(.table-wrap td), .prose :global(.table-wrap th) {
+				white-space: normal;
+				vertical-align: top;
+			}
+			.prose :global(td.yes), .prose :global(td.no) {
+				font-weight: 700;
+				white-space: nowrap;
+			}
+			.prose :global(td.yes) { color: var(--ok); }
+			.prose :global(td.no) { color: var(--warn); }
+			/* ボタンで 1 段階ずつたどる図。JS がなければ説明の一覧が全部出る */
+			.prose :global(.step-flow) {
+				margin: 1.5em 0;
+			}
+			.prose :global(.sf-diagram) {
+				display: flex;
+				align-items: center;
+				gap: 0;
+				padding: 16px;
+				border: 1px solid rgb(var(--gray-light));
+				border-radius: 8px;
+				background: #fff;
+				font-size: 0.9em;
+				line-height: 1.5;
+			}
+			.prose :global(.sf-node) {
+				flex: 1 1 0;
+				min-width: 0;
+				padding: 10px 12px;
+				border: 1.5px solid rgb(var(--gray-dark));
+				border-radius: 4px;
+				background: rgb(var(--gray-light), 35%);
+				text-align: center;
+			}
+			.prose :global(.sf-node.sf-wide) {
+				flex-grow: 1.4;
+			}
+			.prose :global(.sf-node b), .prose :global(.sf-node span) {
+				display: block;
+			}
+			.prose :global(.sf-num) {
+				font-size: 0.8em;
+				color: rgb(var(--gray));
+			}
+			.prose :global(.sf-vuln) {
+				margin-top: 8px;
+				padding: 8px;
+				border: 2px solid var(--warn);
+				background: var(--warn-soft);
+				color: var(--warn);
+			}
+			.prose :global(.sf-arrow) {
+				position: relative;
+				flex: 0 0 28px;
+				height: 0;
+				border-top: 2px solid rgb(var(--gray-dark));
+				margin-right: 6px;
+			}
+			.prose :global(.sf-arrow::after) {
+				content: '';
+				position: absolute;
+				right: -7px;
+				top: -6px;
+				border: 5px solid transparent;
+				border-left: 7px solid rgb(var(--gray-dark));
+			}
+			.prose :global(.sf-arrow.sf-dashed) {
+				border-top-style: dashed;
+			}
+			.prose :global(.sf-branches) {
+				flex: 1.2 1 0;
+				min-width: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 14px;
+			}
+			.prose :global(.sf-branch) {
+				display: flex;
+				align-items: center;
+			}
+			.prose :global(.step-flow [data-step]) {
+				transition: opacity 0.2s;
+			}
+			.prose :global(.step-flow.stepping .sf-diagram [data-step]:not(.on)) {
+				opacity: 0.22;
+			}
+			.prose :global(.sf-controls) {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 8px;
+				margin: 0 0 10px;
+			}
+			.prose :global(.sf-controls[hidden]) {
+				display: none;
+			}
+			.prose :global(.sf-controls button) {
+				font: inherit;
+				font-size: 0.9em;
+				padding: 4px 14px;
+				border: 1px solid rgb(var(--gray-dark));
+				border-radius: 4px;
+				background: #fff;
+				color: rgb(var(--gray-dark));
+				cursor: pointer;
+			}
+			.prose :global(.sf-controls button:hover) {
+				background: rgb(var(--gray-dark));
+				color: #fff;
+			}
+			.prose :global(.sf-count) {
+				font-size: 0.85em;
+				color: rgb(var(--gray));
+			}
+			.prose :global(.sf-steps) {
+				margin: 0.8em 0 0;
+				font-size: 0.95em;
+			}
+			.prose :global(.sf-steps p) {
+				margin: 0.2em 0 0.6em;
+			}
+			.prose :global(.sf-src) {
+				font-size: 0.85em;
+				color: rgb(var(--gray));
+			}
+			/* JS が動くと一覧を 1 項目ずつの枠にする */
+			.prose :global(.step-flow.js .sf-steps) {
+				list-style: none;
+				margin: 10px 0 0;
+				padding: 12px 16px;
+				min-height: 8em;
+				border: 1px solid rgb(var(--gray-light));
+				border-radius: 8px;
+				background: #fff;
+			}
+			.prose :global(.step-flow.js .sf-steps li) {
+				margin: 0;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.prose :global(.step-flow [data-step]) { transition: none; }
+			}
+			@media (max-width: 640px) {
+				.prose :global(.sf-diagram), .prose :global(.sf-branch) {
+					flex-direction: column;
+					align-items: stretch;
+				}
+				.prose :global(.sf-diagram) {
+					padding: 8px;
+					font-size: 0.82em;
+					line-height: 1.4;
+				}
+				.prose :global(.sf-node) {
+					padding: 4px 8px;
+				}
+				.prose :global(.sf-num) {
+					display: inline !important;
+					margin-right: 0.5em;
+				}
+				.prose :global(.sf-num + b) {
+					display: inline !important;
+				}
+				.prose :global(.sf-vuln) {
+					margin-top: 4px;
+					padding: 4px;
+				}
+				.prose :global(.sf-arrow) {
+					flex: 0 0 14px;
+					height: auto;
+					width: 0;
+					border-top: 0;
+					border-left: 2px solid rgb(var(--gray-dark));
+					margin: 0 auto 6px;
+				}
+				.prose :global(.sf-arrow.sf-dashed) {
+					border-left-style: dashed;
+				}
+				.prose :global(.sf-arrow::after) {
+					right: auto;
+					top: auto;
+					left: -6px;
+					bottom: -7px;
+					border: 5px solid transparent;
+					border-top: 7px solid rgb(var(--gray-dark));
+				}
+				.prose :global(.sf-branches) {
+					gap: 0;
+				}
+				.prose :global(.sf-branch .sf-arrow) {
+					margin-top: 6px;
+				}
+			}
+			/* 件数の横棒。長さは最大値を 100% とした比 */
+			.prose :global(.bar-list) {
+				display: flex;
+				flex-direction: column;
+				gap: 14px;
+				margin: 1em 0;
+				padding: 16px;
+				border: 1px solid rgb(var(--gray-light));
+				border-radius: 8px;
+			}
+			.prose :global(.bar-head) {
+				display: flex;
+				justify-content: space-between;
+				flex-wrap: wrap;
+				gap: 0 12px;
+				font-weight: 600;
+			}
+			.prose :global(.bar-n) {
+				font-variant-numeric: tabular-nums;
+			}
+			.prose :global(.bar-track) {
+				height: 12px;
+				margin: 4px 0;
+				background: rgb(var(--gray-light), 60%);
+			}
+			.prose :global(.bar-fill) {
+				height: 100%;
+				background: rgb(var(--gray-dark));
+			}
+			.prose :global(.bar-fill.key) {
+				background: var(--warn);
+			}
+			.prose :global(.bar-note) {
+				font-size: 0.85em;
+				line-height: 1.6;
+				color: rgb(var(--gray));
+			}
+			/* 数値を並べるカード */
+			.prose :global(.stat-pair) {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+				gap: 12px;
+				margin: 1em 0;
+			}
+			.prose :global(.stat) {
+				padding: 12px 16px;
+				border: 1px solid rgb(var(--gray-light));
+				border-radius: 8px;
+			}
+			.prose :global(.stat-v) {
+				font-size: 1.5em;
+				font-weight: 700;
+				font-variant-numeric: tabular-nums;
+				line-height: 1.3;
+			}
+			.prose :global(.stat-l) {
+				font-size: 0.9em;
+				color: rgb(var(--gray));
+			}
 		</style>
 	</head>
 
@@ -166,6 +431,29 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				f.addEventListener('load', setup);
 				if (f.contentDocument && f.contentDocument.readyState === 'complete') setup();
 				window.addEventListener('resize', fit);
+			});
+		</script>
+		<script is:inline>
+			// .step-flow: 図の [data-step] と説明の <li data-step> を、ボタンで 1 段階ずつ強調する。0 は全体表示
+			document.querySelectorAll('.step-flow').forEach((fig) => {
+				const items = [...fig.querySelectorAll('.sf-steps > li')];
+				const parts = [...fig.querySelectorAll('.sf-diagram [data-step]')];
+				const controls = fig.querySelector('.sf-controls');
+				const count = fig.querySelector('.sf-count');
+				const last = Math.max(...items.map((li) => Number(li.dataset.step)));
+				let cur = 0;
+				const render = () => {
+					fig.classList.toggle('stepping', cur > 0);
+					parts.forEach((p) => p.classList.toggle('on', Number(p.dataset.step) === cur));
+					items.forEach((li) => { li.hidden = Number(li.dataset.step) !== cur; });
+					count.textContent = cur === 0 ? '全体を表示中' : cur + ' / ' + last;
+				};
+				fig.querySelector('[data-act="next"]').addEventListener('click', () => { cur = cur >= last ? 1 : cur + 1; render(); });
+				fig.querySelector('[data-act="prev"]').addEventListener('click', () => { cur = cur <= 1 ? last : cur - 1; render(); });
+				fig.querySelector('[data-act="all"]').addEventListener('click', () => { cur = 0; render(); });
+				controls.hidden = false;
+				fig.classList.add('js');
+				render();
 			});
 		</script>
 		<script type="module" is:inline>

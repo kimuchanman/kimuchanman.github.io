@@ -27,6 +27,7 @@ kimuchan の記事と解説動画を置く公開サイト。しずかなイン�
 | 動画の埋め込み | 同一オリジンの iframe。読み込み後に中身の高さへ合わせる | 動画 HTML は自前の CSS と JS を持つので、直接差し込むとブログ側と干渉する。iframe なら干渉せず、高さは JS で解決できる |
 | 図 | Mermaid の fence をブラウザ側で描画(cdnjs の固定版) | ビルド時描画は Playwright が要る。読者側で描いても数十 KB で済む |
 | 表 | Markdown の表をそのまま使う | BlogPost レイアウトに罫線の style を持つ |
+| 操作できる図と色分け | 1 段階ずつたどる図(`.step-flow`)、件数の横棒(`.bar-list`)、数値のカード(`.stat-pair`)、色分けする表(`.table-wrap` と `td.yes` / `td.no`)を、記事の `.md` に生の HTML で書く。CSS とボタンの script は BlogPost レイアウトが持つ | Mermaid の図は JS がないと出ず、スマホ幅では文字が小さくなる。HTML で組めば JS なしでも本文として読め、360px では縦に並ぶ(2026-12-11 に KARTE の記事で、Artifact で作ったボタン付きの図と表を記事に戻すときに足した) |
 | 画像 | 記事と同じディレクトリに置き、相対パスで参照 | Astro が最適化して `_astro/` に出す |
 | ファビコン | GitHub のアバター | 他のサイト(self-introduction)と揃える |
 

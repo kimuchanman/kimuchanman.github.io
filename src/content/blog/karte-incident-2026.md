@@ -21,15 +21,30 @@ KARTE は株式会社プレイドが提供するサービスで、導入企業�
 
 ## 攻撃の流れ
 
-下の図は、プレイドの発表に書かれた攻撃の流れを上から順に並べたものです。語句は発表の原文に合わせました。
+下の図は、プレイドの発表に書かれた攻撃の流れを順に並べたものです。語句は発表の原文に合わせました。赤い枠が侵入の起点です。「次へ」を押すと、段階ごとに発表の原文を表示します。
 
-```mermaid
-flowchart TB
-  A["第三者が複数経路に<br/>断続的に攻撃"] --> B["データを取得するための<br/>公開経路の一部の内部処理の<br/>脆弱性を悪用"]
-  B --> C["システムやデータベースの<br/>接続用認証情報を窃取"]
-  C -.-> D["データベース等から<br/>データを外部に読み出し"]
-  C --> E["当社アカウントを乗っ取り<br/>管理画面へ不正アクセス"]
-```
+<figure class="step-flow">
+<div class="sf-controls" hidden><button type="button" data-act="prev">前へ</button><button type="button" data-act="next">次へ</button><button type="button" data-act="all">全体を表示</button><span class="sf-count" aria-live="polite"></span></div>
+<div class="sf-diagram">
+<div class="sf-node" data-step="1"><span class="sf-num">1</span><b>第三者</b><span>複数経路に断続的に攻撃</span></div>
+<div class="sf-arrow" aria-hidden="true"></div>
+<div class="sf-node sf-wide" data-step="2"><span class="sf-num">2</span><b>データを取得するための公開経路</b><div class="sf-vuln"><b>一部の内部処理の脆弱性</b><span>種類・CVE・部品名は非公表</span></div></div>
+<div class="sf-arrow" aria-hidden="true"></div>
+<div class="sf-node" data-step="3"><span class="sf-num">3</span><b>システムやデータベースの接続用認証情報を窃取</b></div>
+<div class="sf-branches">
+<div class="sf-branch" data-step="4"><div class="sf-arrow sf-dashed" aria-hidden="true"></div><div class="sf-node"><span class="sf-num">3 の先(その 1)</span><b>データベース等からデータを外部に読み出し</b></div></div>
+<div class="sf-branch" data-step="5"><div class="sf-arrow" aria-hidden="true"></div><div class="sf-node"><span class="sf-num">3 の先(その 2)</span><b>当社アカウントを乗っ取り、管理画面へ不正アクセス</b></div></div>
+</div>
+</div>
+<ol class="sf-steps" aria-live="polite">
+<li data-step="0" hidden><b>「次へ」を押すと 1 段階ずつ進みます</b><p>各段階について、プレイドの発表に何と書いてあるかを表示します。</p></li>
+<li data-step="1" value="1"><b>第三者が複数の経路に攻撃を試みた</b><p>「11月13日未明、第三者が複数経路に対して断続的に攻撃を試み」</p><p class="sf-src">出典: プレイド 11月20日の調査結果</p></li>
+<li data-step="2" value="2"><b>公開経路の内部処理の脆弱性が悪用された</b><p>「最終的にデータを取得するための公開経路における一部の内部処理の脆弱性が悪用されました」。11月16日の発表では「当社サーバーの脆弱性」と書かれています。脆弱性の種類、CVE 番号、部品の名前は公表されていません。</p><p class="sf-src">出典: プレイド 11月20日の調査結果、11月16日の発表</p></li>
+<li data-step="3" value="3"><b>接続用の認証情報が盗まれた</b><p>「当社サーバーの脆弱性を悪用してシステムやデータベースの接続用認証情報を窃取し」。認証情報がどう保管されていたかは書かれていません。</p><p class="sf-src">出典: プレイド 11月16日の発表</p></li>
+<li data-step="4" value="4"><b>3 の先(その 1): データベース等からデータが読み出された</b><p>「データベース等からデータを外部に読み出されました」。この読み出しに盗んだ認証情報を使ったかは明記されていないので、図では点線にしています。</p><p class="sf-src">出典: プレイド 11月16日の発表</p></li>
+<li data-step="5" value="5"><b>3 の先(その 2): アカウントが乗っ取られ、管理画面に入られた</b><p>「窃取した認証情報を用いて当社アカウントを乗っ取り、管理画面への不正アクセスも発生しました」。管理画面で何が操作されたかは書かれていません。</p><p class="sf-src">出典: プレイド 11月16日の発表</p></li>
+</ol>
+</figure>
 
 発表が「窃取した認証情報を用いて」と明記しているのは、アカウントの乗っ取りと管理画面への不正アクセスの側だけです。データベース等からの読み出しに盗んだ認証情報を使ったかは明記がないので、点線にしました。読み出しと管理画面への不正アクセスのどちらが先だったかも書かれていません。
 
@@ -43,14 +58,19 @@ flowchart TB
 >
 > — [プレイド 11月20日の調査結果](https://plaid.co.jp/news/20261120/)
 
-| 知りたいこと | 公表の有無 | 発表に書かれている内容 |
-| --- | --- | --- |
-| 脆弱性の場所 | あり | 「データを取得するための公開経路における一部の内部処理」(11月20日)、「当社サーバー」(11月16日) |
-| 「公開経路」が具体的に何か | なし | 説明なし。FAQ にはこの語自体が出てこない |
-| 脆弱性の種類 | なし | 記載なし |
-| CVE 番号、該当する部品の名前 | なし | 記載なし |
-| プレイドのコードか他社製ソフトか | なし | 記載なし |
-| 外部の攻撃か内部の犯行か | あり | 「第三者が弊社サーバーの脆弱性を悪用した、外部からの不正アクセスです。」(FAQ) |
+<div class="table-wrap">
+<table>
+<thead><tr><th>知りたいこと</th><th>公表</th><th>発表に書かれている内容</th></tr></thead>
+<tbody>
+<tr><td>脆弱性の場所</td><td class="yes">あり</td><td>「データを取得するための公開経路における一部の内部処理」(11月20日)、「当社サーバー」(11月16日)</td></tr>
+<tr><td>「公開経路」が具体的に何か</td><td class="no">なし</td><td>説明なし。FAQ にはこの語自体が出てこない</td></tr>
+<tr><td>脆弱性の種類</td><td class="no">なし</td><td>記載なし</td></tr>
+<tr><td>CVE 番号、該当する部品の名前</td><td class="no">なし</td><td>記載なし</td></tr>
+<tr><td>プレイドのコードか他社製ソフトか</td><td class="no">なし</td><td>記載なし</td></tr>
+<tr><td>外部の攻撃か内部の犯行か</td><td class="yes">あり</td><td>「第三者が弊社サーバーの脆弱性を悪用した、外部からの不正アクセスです。」(FAQ)</td></tr>
+</tbody>
+</table>
+</div>
 
 - 出典: [11月16日の発表](https://plaid.co.jp/news/20261116/)、[11月20日の調査結果](https://plaid.co.jp/news/20261120/)、[プレイドの FAQ](https://plaid.co.jp/notice/202611-faq/)
 
@@ -58,29 +78,38 @@ flowchart TB
 
 ## 検知から封じ込めまで
 
-| 時刻(2026年11月13日) | 出来事 |
-| --- | --- |
-| 未明(時刻は非公表) | 攻撃 |
-| 8時59分 | 不正アクセスを検知 |
-| 14時27分頃 | サーバーの停止を開始 |
-| 15時23分頃 | 対応を完了 |
+時刻はいずれも2026年11月13日です。
 
-検知から対応の完了までは約6時間24分です。プレイドは検知後に、盗まれた認証情報の無効化などを行ったと書いています。
+| 時刻 | 出来事 | 検知から |
+| --- | --- | ---: |
+| 未明(時刻は非公表) | 攻撃 | |
+| 8時59分 | 不正アクセスを検知 | 0分 |
+| 14時27分頃 | サーバーの停止を開始 | 約5時間28分 |
+| 15時23分頃 | 対応を完了 | 約6時間24分 |
+
+経過時間は、発表の時刻から私が計算した値です。検知から対応の完了までは約6時間24分です。プレイドは検知後に、盗まれた認証情報の無効化などを行ったと書いています。
 
 - 出典: [11月16日の発表](https://plaid.co.jp/news/20261116/)(11月20日の訂正後の文面)
 
 ## 何が漏れたか
 
-プレイドは、導入企業から預かっていた情報を 4 種類に分け、種類ごとに対象の社数を公表しました。
+プレイドは、導入企業から預かっていた情報を 4 種類に分け、種類ごとに対象の社数を公表しました。対象が最も多いのは、KARTE と他のサービスをつなぐための認証情報です。
 
-| 種類 | 対象 | 中身 |
-| --- | ---: | --- |
-| 外部サービスとの連携に使用する認証情報の一部 | 754社 | KARTE と他のサービス(メール配信など)をつなぐための鍵やパスワードにあたる情報 |
-| KARTE に連携したデータの一部 | 570社 | 企業が自社で持つデータ(会員情報など)を KARTE で使うために連携していたもの |
-| エンドユーザーの解析データの一部 | 487社 | サイト閲覧やクリックなどの行動の記録と、そこから作られたデータ(会員のランクなど) |
-| エンドユーザーのキャッシュデータの一部 | 409社(推定される最大値) | 処理を速くするために KARTE が一時的に持つデータ。漏えいした分を判別できないため、該当の時間帯に保存されていた可能性がある分を全部数えている |
+<div class="bar-list">
+<div><div class="bar-head"><span>外部サービスとの連携に使用する認証情報の一部</span><span class="bar-n">754社</span></div><div class="bar-track"><div class="bar-fill key" style="width:100%"></div></div><div class="bar-note">KARTE と他のサービス(メール配信など)をつなぐための鍵やパスワードにあたる情報</div></div>
+<div><div class="bar-head"><span>KARTE に連携したデータの一部</span><span class="bar-n">570社</span></div><div class="bar-track"><div class="bar-fill" style="width:75.6%"></div></div><div class="bar-note">企業が自社で持つデータ(会員情報など)を KARTE で使うために連携していたもの</div></div>
+<div><div class="bar-head"><span>エンドユーザーの解析データの一部</span><span class="bar-n">487社</span></div><div class="bar-track"><div class="bar-fill" style="width:64.6%"></div></div><div class="bar-note">サイト閲覧やクリックなどの行動の記録と、そこから作られたデータ(会員のランクなど)</div></div>
+<div><div class="bar-head"><span>エンドユーザーのキャッシュデータの一部</span><span class="bar-n">409社(推定される最大値)</span></div><div class="bar-track"><div class="bar-fill" style="width:54.2%"></div></div><div class="bar-note">処理を速くするために KARTE が一時的に持つデータ。漏えいした分を判別できないため、該当の時間帯に保存されていた可能性がある分を全部数えている</div></div>
+</div>
 
-社数は種類ごとの値で、種類どうしの重なりや合計は発表にありません。これとは別に、プレイド自身が持っていた個人情報として、KARTE を使うために登録されていたメールアドレス 79,249件と、営業やサポートで連絡先をもらった人の情報 45,816件が対象になっています。
+棒の長さは 754社を 100% とした比です。社数は種類ごとの値で、種類どうしの重なりや合計は発表にありません。
+
+これとは別に、プレイド自身が持っていた個人情報も対象になっています。
+
+<div class="stat-pair">
+<div class="stat"><div class="stat-v">79,249件</div><div class="stat-l">KARTE を使うために登録されていたメールアドレス</div></div>
+<div class="stat"><div class="stat-v">45,816件</div><div class="stat-l">営業やサポートで連絡先をもらった人の情報</div></div>
+</div>
 
 - 出典: [11月20日の調査結果](https://plaid.co.jp/news/20261120/)
 

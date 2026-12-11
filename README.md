@@ -8,6 +8,7 @@ Astro で作った静的サイト。main に push すると GitHub Actions が b
 - 記事を載せる手順は個人 skill `blog-publish`(`~/.claude/skills/blog-publish/SKILL.md`)にある
 - 記事: `src/content/blog/*.md`。frontmatter は `title` `description` `pubDate`(任意で `updatedDate` `heroImage` `draft`)
 - 図は ```` ```mermaid ```` の fence で書く。ブラウザ側で描画する(BlogPost レイアウトの script)
+- ボタンで 1 段階ずつたどる図・件数の横棒・数値のカード・色分けする表は、本文に生の HTML で書く。クラス名(`.step-flow` `.bar-list` `.stat-pair` `.table-wrap` `td.yes` `td.no`)と書き方は `src/content/blog/karte-incident-2026.md` を見る。HTML のブロックの中に空行を入れない(空行でブロックが終わり、続きが段落になる)
 - `.md` の中では生の HTML と `<script>` がそのまま出力される。`.mdx` では `<script>` が Astro に処理されるので、そのまま出したいときは `<script is:inline>` と書く
 - `draft: true` の記事はサイトに出ない。ただしリポジトリは公開なので、ファイル自体は誰でも読める。公開直前まで下書きは別の非公開リポジトリに置く
 - 解説動画の HTML は `public/videos/<slug>.html` に置き、`<meta charset>` の直後に favicon の `<link rel="icon" type="image/png" href="/favicon.png">` を足す(単体ページのタブに自分のアイコンを出すため)
