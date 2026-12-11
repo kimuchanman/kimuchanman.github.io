@@ -379,6 +379,170 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 				font-size: 0.9em;
 				color: rgb(var(--gray));
 			}
+			/* 冒頭の結論の枠 */
+			.prose :global(.callout) {
+				margin: 1.5em 0;
+				padding: 16px 20px;
+				border: 1px solid rgb(var(--gray-light));
+				border-left: 5px solid var(--warn);
+				border-radius: 4px;
+				background: #fff;
+			}
+			.prose :global(.callout ul) { padding-left: 1.2em; }
+			.prose :global(.step-flow figcaption) { margin-top: 8px; }
+			/* 列が多い表。狭い画面では列を潰さずに横へスクロールさせる */
+			.prose :global(.table-wrap.wide table) { min-width: 640px; }
+			.prose :global(.callout > :first-child) { margin-top: 0; }
+			.prose :global(.callout > :last-child) { margin-bottom: 0; }
+			/* 小さい注記(出典・成り立つ条件・分類の見出し) */
+			.prose :global(.note) {
+				font-size: 0.85em;
+				line-height: 1.7;
+				color: rgb(var(--gray));
+			}
+			/* 出典をどこまで読んだかのラベル。緑 = 本文を確認、赤 = 一部だけ・報道経由 */
+			.prose :global(.tag) {
+				display: inline-block;
+				margin-left: 4px;
+				padding: 0 7px;
+				border-radius: 3px;
+				font-size: 0.72em;
+				line-height: 1.6;
+				white-space: nowrap;
+				vertical-align: 2px;
+			}
+			.prose :global(.tag.full) { background: var(--ok-soft); color: var(--ok); }
+			.prose :global(.tag.part) { background: var(--warn-soft); color: var(--warn); }
+			.prose :global(blockquote footer) {
+				margin-top: 4px;
+				font-size: 0.85em;
+				color: rgb(var(--gray));
+			}
+			/* 1 日の時系列。PC は時刻の軸に点を置き、スマホ幅では縦の一覧にする。left は軸の左端からの比 */
+			.prose :global(.timeline) {
+				display: flex;
+				align-items: center;
+				margin: 1.5em 0 0.5em;
+				padding: 16px 4.5em 16px 16px;
+				border: 1px solid rgb(var(--gray-light));
+				border-radius: 8px;
+				background: #fff;
+				font-size: 0.88em;
+				line-height: 1.45;
+			}
+			.prose :global(.tl-pre) {
+				flex: 0 0 9em;
+				padding: 6px 8px;
+				border: 1.5px dashed rgb(var(--gray-dark));
+				text-align: center;
+			}
+			.prose :global(.tl-pre b), .prose :global(.tl-pre span),
+			.prose :global(.tl-ev b), .prose :global(.tl-ev span) {
+				display: block;
+			}
+			.prose :global(.tl-pre span), .prose :global(.tl-tick) {
+				color: rgb(var(--gray));
+			}
+			.prose :global(.tl-gap) {
+				flex: 0 0 40px;
+				border-top: 1.5px dotted rgb(var(--gray-dark));
+			}
+			.prose :global(.tl-axis) {
+				position: relative;
+				flex: 1 1 auto;
+				height: 170px;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+				background: linear-gradient(rgb(var(--gray-dark)), rgb(var(--gray-dark))) 0 50% / 100% 2px no-repeat;
+			}
+			.prose :global(.tl-tick), .prose :global(.tl-ev) {
+				position: absolute;
+				top: 50%;
+			}
+			.prose :global(.tl-tick) {
+				width: 0;
+				height: 10px;
+				margin-top: -5px;
+				border-left: 1.5px solid rgb(var(--gray-dark));
+			}
+			.prose :global(.tl-tick span) {
+				position: absolute;
+				top: 62px;
+				transform: translateX(-50%);
+				font-size: 0.9em;
+				white-space: nowrap;
+			}
+			.prose :global(.tl-ev::before) {
+				content: '';
+				position: absolute;
+				left: -6px;
+				top: -6px;
+				width: 12px;
+				height: 12px;
+				border-radius: 50%;
+				background: rgb(var(--gray-dark));
+			}
+			.prose :global(.tl-ev.key::before) { background: var(--warn); }
+			.prose :global(.tl-ev > div) {
+				position: absolute;
+				white-space: nowrap;
+				text-align: center;
+				transform: translateX(-50%);
+			}
+			.prose :global(.tl-ev.above > div) { bottom: 14px; }
+			.prose :global(.tl-ev.below > div) { top: 14px; }
+			.prose :global(.tl-ev.above-left > div) {
+				bottom: 26px;
+				right: 6px;
+				text-align: right;
+				transform: none;
+			}
+			.prose :global(.tl-ev.above-left::after) {
+				content: '';
+				position: absolute;
+				left: 0;
+				bottom: 6px;
+				height: 22px;
+				border-left: 1px solid rgb(var(--gray-dark));
+			}
+			@media (max-width: 640px) {
+				.prose :global(.timeline) {
+					flex-direction: column;
+					align-items: stretch;
+					padding: 12px;
+				}
+				.prose :global(.tl-pre) { flex: none; }
+				.prose :global(.tl-gap) {
+					flex: 0 0 18px;
+					width: 0;
+					margin-left: 17px;
+					border-top: 0;
+					border-left: 1.5px dotted rgb(var(--gray-dark));
+				}
+				.prose :global(.tl-axis) {
+					height: auto;
+					background: linear-gradient(rgb(var(--gray-dark)), rgb(var(--gray-dark))) 17px 0 / 2px 100% no-repeat;
+				}
+				.prose :global(.tl-tick) { display: none; }
+				.prose :global(.tl-ev) {
+					position: relative;
+					top: auto;
+					left: auto !important;
+					padding: 8px 0 8px 40px;
+				}
+				.prose :global(.tl-ev::before) {
+					left: 12px;
+					top: 14px;
+				}
+				.prose :global(.tl-ev::after) { display: none; }
+				.prose :global(.tl-ev > div) {
+					position: static;
+					text-align: left !important;
+					transform: none;
+					white-space: normal;
+				}
+			}
 		</style>
 	</head>
 
