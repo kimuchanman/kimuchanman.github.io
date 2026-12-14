@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoS と Timeline の体験デモ</title>
+<meta name="claude:search" content="Herdr 風の画面で、窓口のエージェント(CoS)が子端末を動かし、右の Timeline パネルに工程図と決めることの一覧が出る様子を、ボタンで 1 歩ずつ再生するデモ。架空の題材を使う。">
+<style>
+:root{color-scheme:dark;--bg:#11171d;--side:#0d1217;--panel:#1a222b;--term:#0f141a;--ink:#e6ebf0;--sub:#9aa8b6;--line:#33404d;--link:#8cb8ff;--red:#ff8d73;--redbg:#3a211c;--green:#62c9c4;--greenbg:#17302f;--amber:#f2c46d;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--side)}
+header h1{font-size:16px;margin:0;font-weight:700}
+#say{flex:1 1 420px;margin:0;color:var(--ink)}
+#say b{color:var(--amber);font-weight:700;margin-right:8px}
+.ctl{display:flex;gap:8px}
+button{font:inherit;min-height:40px;padding:6px 14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer}
+button:hover{border-color:var(--sub)}
+button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+button[disabled]{opacity:.4;cursor:default}
+button.main{background:#24425f;border-color:#3c6a96}
+.app{flex:1;display:grid;grid-template-columns:200px minmax(0,1.15fr) minmax(0,.9fr) minmax(0,1.1fr);min-height:0}
+aside{background:var(--side);border-right:1px solid var(--line);padding:12px 10px;overflow:auto}
+aside h2{font-size:12px;color:var(--sub);font-weight:400;margin:6px 4px}
+.sp{display:flex;align-items:center;gap:8px;padding:5px 6px}
+.sp i{width:18px;height:18px;border-radius:4px;display:inline-grid;place-items:center;font-style:normal;font-size:11px;color:#11171d;font-weight:700}
+.sp.on{background:var(--panel)}
+.ag{display:flex;justify-content:space-between;padding:4px 6px 4px 18px;color:var(--sub);font-size:13px}
+.ag.top{padding-left:6px;color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--sub);display:inline-block;margin-top:6px}
+.dot.work{border-color:var(--amber);border-top-color:transparent;animation:spin 1s linear infinite}
+.dot.wait{background:var(--link);border-color:var(--link)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.col{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.pane{background:var(--term);border:1px solid var(--line);margin:8px;display:flex;flex-direction:column;min-height:0}
+.pane.focus{border-color:#4d7fb0}
+.ph{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--sub)}
+.ph b{color:var(--ink)}
+.body{padding:8px 12px;font:13px/1.55 var(--mono);overflow:auto;flex:1;white-space:pre-wrap}
+.u{background:#1d2731;padding:4px 8px;margin:6px 0;border-left:3px solid var(--sub)}
+.u::before{content:"› ";color:var(--sub)}
+.t{color:var(--sub)}
+.ok{color:var(--green)}.ng{color:var(--red)}
+.new{animation:fade .5s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+.kids{flex:1;overflow:auto;display:flex;flex-direction:column}
+.kids .pane{flex:1 1 0;min-height:120px}
+.empty{color:var(--sub);padding:16px;font-size:13px}
+.tl{overflow:auto;padding:12px 14px}
+.tl h2{font-size:17px;margin:0 0 8px}
+.tl h3{font-size:13px;margin:14px 0 6px;color:var(--sub);font-weight:400}
+.dec{border:1px solid var(--amber);background:#2a2416;padding:8px 10px;margin-bottom:6px}
+.dec .n{color:var(--amber);font-weight:700;margin-right:6px}
+.dec .m{font-size:12px;color:var(--sub);margin-top:4px}
+.dec.done{border-color:var(--line);background:var(--panel);opacity:.7}
+.hint{font-size:12px;color:var(--sub);margin:4px 0}
+.pr{background:var(--panel);padding:6px 10px;margin-bottom:4px;font-size:13px}
+.pr .s{font-size:12px;margin-right:6px}
+.pr .s.open{color:var(--sub)}.pr .s.merged{color:var(--link)}
+.step{border-left:3px solid var(--link);background:var(--panel);padding:6px 10px;margin:0 0 6px 10px}
+.step .m{font-size:12px;color:var(--link)}
+.step.blocked{border-color:var(--red)}.step.blocked .m{color:var(--red)}
+.step.next{border-color:var(--amber)}.step.next .m{color:var(--amber)}
+.step.donex{border-color:var(--line);opacity:.65}.step.donex .m{color:var(--sub)}
+.grp{font-size:13px;margin:10px 0 6px;display:flex;gap:6px;align-items:center}
+.grp::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--link)}
+.note{font-size:12px;color:var(--sub);padding:6px 16px;border-top:1px solid var(--line);background:var(--side)}
+@media(max-width:1100px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}aside{display:none}.col.tlc{grid-column:1/-1;border-top:1px solid var(--line)}}
+@media(max-width:700px){html,body{height:auto}.app{grid-template-columns:minmax(0,1fr)}.col{border-right:0}.pane{min-height:220px}.kids .pane{min-height:160px}}
+@media(prefers-reduced-motion:reduce){.new,.dot.work{animation:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>CoS と Timeline の体験デモ</h1>
+<p id="say" aria-live="polite"></p>
+<div class="ctl"><button id="prev">前へ</button><button id="next" class="main">次へ</button><button id="reset">最初から</button></div>
+</header>
+<div class="app">
+<aside>
+<h2>Spaces</h2>
+<div class="sp on"><i style="background:#ff8d73">C</i>Chief of Staff</div>
+<div class="sp"><i style="background:#62c9c4">ブ</i>ブログ</div>
+<div class="sp"><i style="background:#8cb8ff">Q</i>QA 対応</div>
+<h2 style="margin-top:18px">Agents</h2>
+<div id="agents"></div>
+</aside>
+<div class="col">
+<div class="pane focus" style="flex:1"><div class="ph"><b>CoS</b><span>Claude Code ・ 窓口 ・ 📁 harness</span></div><div class="body" id="cos"></div></div>
+</div>
+<div class="col"><div class="kids" id="kids"></div></div>
+<div class="col tlc" style="border-right:0"><div class="tl" id="tl"></div></div>
+</div>
+<p class="note">題材はすべて架空です。画面は Herdr の配置(左に端末、右に Timeline パネル)に寄せた再現で、実際の画面ではありません。</p>
+
+<script>{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IMPL='検索機能の実装',QA='質問票の回答',RA='レビュー(Codex)',RB='レビュー(Claude)';
+// 1 歩ずつの台本。各歩は状態を書き換える関数と、上部に出す説明
+const STEPS=[
+{say:'CoS は窓口の端末。子端末はまだない。',f:s=>{s.cos.push(['t','CoS: 待機中。作業を頼まれたら子端末に振ります。'])}},
+{say:'利用者が CoS に 2 つの作業を頼む。',f:s=>{s.cos.push(['u','ブログに検索機能を足して。あと QA からの質問票にも答えておいて'])}},
+{say:'CoS が役割ごとのテンプレートから子端末を 2 つ起動する。CoS は harness フォルダにいたまま、実装はブログのリポジトリの作業ツリーで、質問票は別のフォルダで動かす。',f:s=>{
+ s.cos.push(['t','hc run --bg --name search-impl --cwd blog/.worktrees/search codex-impl "…"'],['t','hc run --bg --name qa-answer --cwd qa-notes claude-worker "…"'],['','実装は Codex、質問票は Claude に任せました。']);
+ s.kids[IMPL]={tpl:'codex-impl',dir:'blog/.worktrees/search',st:'work',lines:[['','検索の索引を作る処理を書いています']]};
+ s.kids[QA]={tpl:'claude-worker',dir:'qa-notes',st:'work',lines:[['t','質問票を読んでいます(5 問)']]};
+ s.steps=[{t:'ブログに検索機能を足す',st:'run'},{t:'QA の質問票に答える',st:'run'}]}},
+{say:'2 つの子端末が並列に進む。子は Timeline に書かず、進み具合は CoS が工程図に書く。',f:s=>{
+ s.kids[IMPL].lines.push(['','検索ボックスと結果一覧を追加'],['ok','テスト 18 件 成功']);
+ s.kids[QA].lines.push(['','5 問の回答案を書きました']);
+ s.done=2}},
+{say:'途中で頼みごとを足す。CoS は端末を名前で呼ぶだけで、どのフォルダで動いているかを気にしない。利用者も覚えなくてよい。',f:s=>{
+ s.cos.push(['u','検索ボックスの文言は「サイト内を検索」にして'],['t','hc send search-impl "検索ボックスの文言を「サイト内を検索」にしてください"'],['','実装の端末に伝えました。cd もパスの指定も要りません。']);
+ s.kids[IMPL].lines.push(['u','検索ボックスの文言を「サイト内を検索」にしてください'],['','文言を直しました'])}},
+{say:'実装の子が終わり、CoS が差分とテストを確かめて PR を出す。工程は PR に結び付いた「レビュー待ち」になる。',f:s=>{
+ s.kids[IMPL].lines.push(['t','STATUS: done(変更 4 ファイル、コミットはしない)']);s.kids[IMPL].st='idle';
+ s.prs=[{n:'example/blog#42',t:'ブログの検索機能を足す',st:'open'}];
+ s.steps[0]={t:'検索機能の PR のレビュー待ち',st:'blocked',m:'レビュー待ち(example/blog#42)'};
+ s.cos.push(['t','search-impl: 完了。差分とテストを確認'],['','PR example/blog#42 を出しました'])}},
+{say:'質問票の子は、QA に送る文面の承認が要るので、CoS の一覧に登録して報告する。',f:s=>{
+ s.kids[QA].lines.push(['t','cos.py ask --question "質問票への回答を QA に送ってよいか" --body-file answer.md'],['','決めること #3 として登録。回答を待ちます']);s.kids[QA].st='wait';
+ s.cos.push(['t','qa-answer: 承認待ち(決めること #3)'])}},
+{say:'「決めること #3」がパネルの先頭に出る。どの端末を選んでいても同じ一覧が見える。',f:s=>{
+ s.dec=[{n:3,q:'質問票への回答を QA に送ってよいか',rec:'この文で送る',opt:'この文で送る / 直す',st:'open'}];
+ s.steps[1]={t:'質問票の回答を送る',st:'blocked',m:'利用者の回答待ち(#3)'}}},
+{say:'利用者は全文を読み、CoS に番号で答える。CoS は言い換えずに記録する。',f:s=>{
+ s.cos.push(['u','3 はこの文で送って'],['t',"cos.py answer 3 'この文で送って'"],['ok','決めること #3 の回答を端末 qa-answer に届けました']);
+ s.dec[0].st='done'}},
+{say:'回答は利用者の言葉を引用したまま子に届き、子が作業を続ける。',f:s=>{
+ s.kids[QA].lines.push(['u','決めること #3 への回答です。回答(原文):「この文で送って」'],['','QA に回答を送りました'],['t','STATUS: done']);s.kids[QA].st='idle';
+ s.steps[1]={t:'質問票の回答を送る',st:'done',m:'完了'};s.done=3}},
+{say:'PR #42 がマージされる。Timeline が GitHub を照合し、待ちを自動で外す。',f:s=>{
+ s.prs[0].st='merged';s.prs[0].at='15:42';
+ s.steps[0]={t:'検索機能の PR のレビュー待ち',st:'next',m:'次の工程の確認待ち(#42 は 15:42 にマージ済み)'};
+ s.cos.push(['t','作業一覧: 検索機能 → 次の工程の確認待ち'])}},
+{say:'続きの PR(検索のページ送り)に、CoS が多層レビューをかける。系統の違う 2 つの子が並列に読む。',f:s=>{
+ delete s.kids[IMPL];delete s.kids[QA];
+ s.kids[RA]={tpl:'codex-review',dir:'blog/.worktrees/paging',st:'work',lines:[['t','example/blog#43 の差分を読んでいます']]};
+ s.kids[RB]={tpl:'claude-review',dir:'blog/.worktrees/paging',st:'work',lines:[['t','経緯を知らない状態で #43 を読んでいます']]};
+ s.prs.push({n:'example/blog#43',t:'検索結果のページ送り',st:'open'});
+ s.steps[0]={t:'検索機能の PR のレビュー待ち',st:'done',m:'#42 マージ済み'};s.steps.push({t:'ページ送りの PR を多層レビュー',st:'run'});
+ s.cos.push(['u','#43 もレビューしておいて'],['t','hc run --bg codex-review … / hc run --bg claude-review …'])}},
+{say:'レビューの子が指摘を返す。CoS は実コードで確かめ、確認できたものだけを利用者に伝える。',f:s=>{
+ s.kids[RA].lines.push(['ng','指摘: 検索語が空のとき全件を返し、1 ページに収まらない'],['t','STATUS: done']);s.kids[RA].st='idle';
+ s.kids[RB].lines.push(['ng','指摘: 検索語が空のとき全件を返す(同じ箇所)'],['t','STATUS: done']);s.kids[RB].st='idle';
+ s.cos.push(['','多層レビューの結果: 2 系統が同じ箇所を指摘。コードで確認済み 1 件(空の検索語)。実装の子に修正を頼みます。']);
+ s.steps[s.steps.length-1]={t:'ページ送りの PR を多層レビュー',st:'done',m:'確認済みの指摘 1 件'};s.steps.push({t:'空の検索語の修正',st:'run'})}}
+];
+let i=0;
+function state(){const s={cos:[],kids:{},steps:[],prs:[],dec:[],done:0};for(let k=0;k<=i;k++)STEPS[k].f(s);return s}
+const line=([c,t])=>c==='u'?`<div class="u">${esc(t)}</div>`:`<div class="${c}">${esc(t)}</div>`;
+function render(){
+ const s=state();
+ document.getElementById('say').innerHTML=`<b>${i+1} / ${STEPS.length}</b>${esc(STEPS[i].say)}`;
+ document.getElementById('cos').innerHTML=s.cos.map(line).join('');
+ const K=Object.entries(s.kids);
+ document.getElementById('kids').innerHTML=K.length?K.map(([n,k])=>`<div class="pane"><div class="ph"><span class="dot ${k.st}"></span><b>${esc(n)}</b><span>${esc(k.tpl)}${k.dir?' ・ 📁 '+esc(k.dir):''}</span></div><div class="body">${k.lines.map(line).join('')}</div></div>`).join(''):'<p class="empty">子端末はまだありません。CoS が作業に合わせて起動します。</p>';
+ document.getElementById('agents').innerHTML=`<div class="ag top"><span>CoS</span><span class="dot ${i===0?'':'work'}"></span></div>`+K.map(([n,k])=>`<div class="ag"><span>${esc(n)}</span><span class="dot ${k.st}"></span></div>`).join('');
+ const open=s.dec.filter(d=>d.st==='open');
+ const cur=s.steps.filter(x=>x.st!=='done'),fin=s.steps.filter(x=>x.st==='done');
+ const cls={run:'',blocked:'blocked',next:'next',done:'donex'},lab={run:'進行中',blocked:'対応待ち',next:'次の工程の確認待ち',done:'完了'};
+ document.getElementById('tl').innerHTML=`<h2>Timeline</h2>
+ <h3>決めること(${open.length} 件)</h3>
+ ${s.dec.length?s.dec.map(d=>`<div class="dec ${d.st==='done'?'done':''}"><span class="n">#${d.n}</span>${esc(d.q)}<div class="m">${d.st==='done'?'回答済み・配達済み':`おすすめ: ${esc(d.rec)} ／ 選択肢: ${esc(d.opt)} ／ 文面あり`}</div></div>`).join(''):'<p class="hint">いまはありません。</p>'}
+ <p class="hint">回答は CoS に番号で伝えてください。</p>
+ <h3>関連 PR(${s.prs.length} 件)</h3>
+ ${s.prs.length?s.prs.map(p=>`<div class="pr"><span class="s ${p.st}">${p.st==='merged'?'マージ済み · '+esc(p.at):'オープン'}</span>${esc(p.n)} ${esc(p.t)}</div>`).join(''):'<p class="hint">まだありません。</p>'}
+ <h3>工程図</h3>
+ <div class="grp" style="opacity:.7">完了 ${s.done+fin.length}</div>
+ ${fin.map(x=>`<div class="step donex"><div>${esc(x.t)}</div><div class="m">${esc(x.m||'完了')}</div></div>`).join('')}
+ <div class="grp">現在地 ${cur.length}</div>
+ ${cur.length?cur.map(x=>`<div class="step ${cls[x.st]}"><div>${esc(x.t)}</div><div class="m">${esc(x.m||lab[x.st])}</div></div>`).join(''):'<p class="hint">作業を頼むとここに並びます。</p>'}`;
+ for(const b of document.querySelectorAll('.body'))b.scrollTop=b.scrollHeight;
+ document.getElementById('prev').disabled=i===0;
+ document.getElementById('next').disabled=i===STEPS.length-1;
+}
+const go=d=>{const j=Math.max(0,Math.min(STEPS.length-1,i+d));if(j!==i){i=j;render()}};
+document.getElementById('prev').onclick=()=>go(-1);
+document.getElementById('next').onclick=()=>go(1);
+document.getElementById('reset').onclick=()=>{i=0;render()};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+render();
+}</script>
+</body>
+</html>
