@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="/favicon.png">
+<title>犬の見え方シミュレーター</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#20382e;font:16px/1.7 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}main{max-width:1000px;margin:auto;padding:32px 24px}a{color:#466154}h1{font-size:clamp(1.7rem,4vw,2.5rem);letter-spacing:-.03em;margin:20px 0 8px}h2{font-size:1.15rem;margin:0 0 12px}h3{font-size:1rem;margin:20px 0 6px}
+section{background:white;border:1px solid #d4ddd6;border-radius:16px;padding:22px;margin-top:18px}
+.lead{margin:0;color:#3b5447}.privacy{display:inline-block;margin-top:10px;font-size:.85rem;background:#e6f1ea;color:#234e39;border-radius:999px;padding:3px 12px}
+.drop{display:grid;place-items:center;text-align:center;border:2px dashed #a3b2a9;border-radius:12px;padding:28px 16px;cursor:pointer;color:#466154}.drop.over{background:#edf3ed;border-color:#479575}.drop input{display:none}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 22px;margin-top:16px}label{font-size:.9rem}input[type=range]{width:100%;accent-color:#20765b}.val{font-weight:600}
+.toggle{display:flex;gap:8px;align-items:center}
+button,.btn{font:inherit;background:#edf3ed;color:#234e39;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}button:focus-visible,input:focus-visible{outline:3px solid #479575}
+.compare{position:relative;margin-top:16px;touch-action:none;user-select:none;-webkit-user-select:none;line-height:0;border-radius:10px;overflow:hidden;background:#222}
+.compare canvas{display:block;width:100%;height:auto}.compare #after{position:absolute;inset:0}
+.handle{position:absolute;top:0;bottom:0;width:0;border-left:2px solid white;box-shadow:0 0 0 1px rgba(0,0,0,.35)}.handle span{position:absolute;top:50%;left:-18px;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:white;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.tag{position:absolute;top:8px;font:12px/1.4 system-ui,sans-serif;background:rgba(0,0,0,.6);color:white;padding:3px 8px;border-radius:4px}.tag.l{left:8px}.tag.r{right:8px}
+.split{margin-top:10px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}#status{font-size:.85rem;color:#466154}
+.spectrum{display:block;width:100%;height:auto;margin:8px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem}pre{background:#f3f5f2;border-radius:8px;padding:12px;overflow-x:auto;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:6px;border-bottom:1px solid #dde3dd;vertical-align:top}
+ol,ul{padding-left:1.3em}li{margin:4px 0}small{color:#466154}
+@media(max-width:640px){main{padding:16px}section{padding:16px}}
+</style>
+<main>
+<a href="/tools/">← ツール一覧</a>
+<h1>犬の見え方シミュレーター</h1>
+<p class="lead">写真を読み込むと、犬の 2 種類の錐体で区別できる色だけを残した画像に変換し、元の写真と並べて比べられます。犬の視力に合わせたぼかしも足せます。</p>
+<span class="privacy">画像はこのブラウザの中だけで処理し、どこにも送りません</span>
+
+<section>
+<h2>写真を読み込む</h2>
+<label class="drop" id="drop">
+<input id="file" type="file" accept="image/*">
+<span>ここをタップして写真を選ぶ<br><small>(パソコンではドラッグ&ドロップもできます)</small></span>
+</label>
+<div class="actions"><button id="sample" type="button">見本の色見本で試す</button><span id="status" role="status"></span></div>
+
+<div id="viewer" hidden>
+<div class="compare" id="compare">
+<canvas id="before"></canvas><canvas id="after"></canvas>
+<div class="handle" id="handle"><span></span></div>
+<div class="tag l">人</div><div class="tag r">犬(推定)</div>
+</div>
+<label class="split">左右の境目 <input id="split" type="range" min="0" max="100" value="50" aria-label="元の写真と変換後の境目の位置"></label>
+
+<div class="controls">
+<div>
+<label class="toggle"><input id="blurOn" type="checkbox" checked> 視力のぼかしを入れる</label>
+<label>犬の視力 <span class="val" id="cpdVal"></span> cpd
+<input id="cpd" type="range" min="2" max="20" step="0.5" value="6"></label>
+<small>cpd は 1 度の視角に見分けられる縞の数。人は約 32〜44、犬は 5.5〜19.5(Lind ほか 2017)。</small>
+</div>
+<div>
+<label>写真の横幅が占める視角 <span class="val" id="fovVal"></span> 度
+<input id="fov" type="range" min="10" max="100" step="1" value="65"></label>
+<small>カメラの位置に犬がいるとして、写真の横幅が視野の何度にあたるか。スマホの標準カメラなら 60〜70 度ほど(仮定)。</small>
+</div>
+</div>
+<div class="actions"><a class="btn" id="save" download="dog-vision.png">変換後を保存</a></div>
+</div>
+</section>
+
+<section>
+<h2>何を変換しているか</h2>
+<p>犬の網膜には錐体(明るい所で色を見分ける細胞)が 2 種類あり、感度のピークは約 429 nm と約 555 nm です(Neitz ほか 1989)。人は 3 種類なので、人が赤・橙・黄・緑と呼び分ける長い波長の光を、犬は 555 nm の 1 種類の錐体だけで受けます。このため犬はこの範囲の色を主に明るさの違いとして受け取り、赤と緑を区別しにくいと考えられています。赤い光が見えないのではなく、555 nm の錐体は赤い光にも弱く反応します。</p>
+<svg class="spectrum" viewBox="0 0 640 170" role="img" aria-label="人の3種類の錐体と犬の2種類の錐体の感度のピーク位置を、波長の帯の上に示した図">
+<defs><linearGradient id="sp" x1="0" x2="1"><stop offset="0" stop-color="#6a00c8"/><stop offset=".15" stop-color="#2a3cff"/><stop offset=".3" stop-color="#00a8ff"/><stop offset=".42" stop-color="#00c060"/><stop offset=".55" stop-color="#9be000"/><stop offset=".62" stop-color="#ffe600"/><stop offset=".72" stop-color="#ff8a00"/><stop offset=".85" stop-color="#ff1a00"/><stop offset="1" stop-color="#a00000"/></linearGradient></defs>
+<rect x="40" y="70" width="560" height="22" fill="url(#sp)" rx="3"/>
+<g font-size="12" fill="#20382e" text-anchor="middle"><text x="40" y="110">400</text><text x="180" y="110">475</text><text x="320" y="110">550</text><text x="460" y="110">625</text><text x="600" y="110">700 nm</text></g>
+<g font-size="13" fill="#20382e"><text x="4" y="40">人</text><text x="4" y="150">犬</text></g>
+<g stroke="#20382e" stroke-width="2"><line x1="77" y1="30" x2="77" y2="68"/><line x1="283" y1="30" x2="283" y2="68"/><line x1="339" y1="30" x2="339" y2="68"/><line x1="94" y1="94" x2="94" y2="132"/><line x1="329" y1="94" x2="329" y2="132"/></g>
+<g font-size="12" fill="#20382e" text-anchor="middle"><text x="77" y="24">S 約420</text><text x="262" y="24">M 約530</text><text x="362" y="24">L 約560</text><text x="94" y="148">S 約429</text><text x="329" y="148">L 約555</text></g>
+</svg>
+<small>人の錐体の値は一般に知られている値で、このページでは原典を確かめていません。犬の値は Neitz ほか 1989 のアブストラクトによります。</small>
+
+<h3>色の変換(Viénot・Brettel・Mollon 1999 の第二色覚の式)</h3>
+<p>犬の 2 種類の錐体の組み合わせは、人の第二色覚(M 錐体がなく S と L で色を見る人)に近いので、人の第二色覚を画面上で再現する式を犬に当てます。手順は次のとおりです。</p>
+<ol>
+<li>画素の値(0〜255)を sRGB の式で光の量(線形 RGB)に戻す</li>
+<li>変換後も画面に出せる範囲に収めるため、<code>R' = 0.957237 R + 0.0213814</code>(G・B も同じ)と少し縮める</li>
+<li>線形 RGB を人の錐体の反応(L, M, S)に写す</li>
+<li>M を L と S から決め直す: <code>M' = 0.494207 L + 1.24827 S</code>(L と S はそのまま)</li>
+<li>L, M', S を線形 RGB に戻し、sRGB の値にする</li>
+</ol>
+<pre>RGB → LMS(論文の式 4)
+  17.8824    43.5161   4.11935
+   3.45565   27.1554   3.86714
+   0.0299566  0.184309 1.46709
+
+まとめた線形 RGB → 線形 RGB の行列(このページで計算)
+  0.292751  0.707252  0
+  0.292750  0.707249  0
+ -0.022337  0.022337  1</pre>
+<p>この式は、灰色・青・黄を変えずに残し、赤と緑を同じ黄系の色に寄せます。</p>
+
+<h3>視力のぼかし</h3>
+<p>Lind ほか(2017)は、明るい所で犬が見分けられた縞の細かさを 5.5〜19.5 cpd、同じ装置で人を 32.1〜44.2 cpd と報告しています。犬が人と同じ細かさを見分けるには、約 3 分の 1 の距離まで近づく必要があります。このページでは、写真の横幅が占める視角と犬の視力から「1 ピクセルあたりの縞の細かさ」の上限を求め、その上限で縞のコントラストが 1 割に落ちるガウスぼかしをかけます。</p>
+<pre>上限 f = cpd × 視角(度) ÷ 横幅(ピクセル)   [縞/ピクセル]
+ぼかしの標準偏差 σ = √(ln10 / 2) ÷ (π f)  [ピクセル]</pre>
+
+<h3>単純化していること</h3>
+<ul>
+<li>行列は人の錐体の感度(Smith と Pokorny)から作られたもので、犬の 429 nm・555 nm の錐体から作ったものではありません。犬の L 錐体(555 nm)と人の L 錐体(約 560 nm)のずれは入っていません。</li>
+<li>原典はガンマ 2.2 のべき乗で光の量に戻しますが、写真に合わせて sRGB の式を使っています。画面の色の再現(sRGB と BT.709 は原色が同じ)以外の較正はしていません。</li>
+<li>犬は人より暗い所に強いとされますが(Miller と Murphy 1995)、明るさの感じ方は変えていません。</li>
+<li>ぼかしは写真をカメラの位置から見た場合の推定で、変換後の画像を画面で小さく表示すると、ぼかしは人の目には見えにくくなります。拡大して比べてください。</li>
+<li>どの色をどう感じているか(犬にとっての「色の見た目」)は、この変換では分かりません。分かるのは「どの色の組が見分けにくいか」です。</li>
+</ul>
+</section>
+
+<section>
+<h2>根拠にした原典</h2>
+<table>
+<thead><tr><th>論点</th><th>原典</th><th>使ったこと</th></tr></thead>
+<tbody>
+<tr><td>錐体の種類とピーク</td><td><a href="https://doi.org/10.1017/S0952523800004430">Neitz, Geist, Jacobs (1989) Color vision in the dog. Visual Neuroscience 3: 119–125</a></td><td>犬 3 頭の行動実験で、錐体の色素が 2 種類、ピークが約 429 nm と 555 nm</td></tr>
+<tr><td>錐体の色素の測定</td><td><a href="https://doi.org/10.1017/S0952523800003291">Jacobs ほか (1993) Photopigments of dogs and foxes and their implications for canid vision. Visual Neuroscience 10</a></td><td>網膜電図で約 555 nm と 430〜435 nm の 2 種類。杆体(暗い所で働く細胞)は約 508 nm</td></tr>
+<tr><td>赤と緑の弁別</td><td><a href="https://doi.org/10.1098/rsos.170869">Siniscalchi ほか (2017) Are dogs red–green colour blind? Royal Society Open Science 4: 170869</a></td><td>石原式の色を使った動画で、犬 16 頭の反応が人の赤緑の色覚異常に似ていた</td></tr>
+<tr><td>色を手がかりに使うか</td><td><a href="https://doi.org/10.1098/rspb.2013.1356">Kasparson, Badridze, Maximov (2013) Colour cues proved to be more informative for dogs than brightness. Proc. R. Soc. B 280</a></td><td>黄と青の明暗を入れ替えた試験で、犬 8 頭とも明るさより色で選んだ</td></tr>
+<tr><td>視力</td><td><a href="https://doi.org/10.1371/journal.pone.0188557">Lind ほか (2017) High visual acuity revealed in dogs. PLoS ONE 12: e0188557</a></td><td>明所で犬 5.5〜19.5 cpd、人 32.1〜44.2 cpd。約 3 倍の距離の差</td></tr>
+<tr><td>色の変換式</td><td><a href="https://doi.org/10.1002/(SICI)1520-6378(199908)24:4%3C243::AID-COL5%3E3.0.CO;2-3">Viénot, Brettel, Mollon (1999) Digital video colourmaps for checking the legibility of displays by dichromats. Color Research &amp; Application 24: 243–252</a></td><td>RGB→LMS の行列、第二色覚の投影、色域の縮小</td></tr>
+<tr><td>視覚の全体像</td><td><a href="https://pubmed.ncbi.nlm.nih.gov/7493905/">Miller, Murphy (1995) Vision in dogs. JAVMA 207: 1623–1634</a></td><td>暗所・ちらつき・視野・動きの検出は人より優れるとみられる(アブストラクト)</td></tr>
+</tbody>
+</table>
+</section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const MAX_SIDE = 1600;
+const SCALE = 0.957237, OFFSET = 0.0213814;
+// Viénot 1999 の RGB→LMS・第二色覚の投影・LMS→RGB を掛け合わせた行列
+const T = (() => {
+  const A = [[17.8824,43.5161,4.11935],[3.45565,27.1554,3.86714],[0.0299566,0.184309,1.46709]];
+  const D = [[1,0,0],[0.494207,0,1.24827],[0,0,1]];
+  const mul = (X, Y) => X.map(r => Y[0].map((_, j) => r.reduce((s, v, k) => s + v * Y[k][j], 0)));
+  const inv = m => {
+    const [[a,b,c],[d,e,f],[g,h,i]] = m;
+    const det = a*(e*i-f*h) - b*(d*i-f*g) + c*(d*h-e*g);
+    return [[e*i-f*h, c*h-b*i, b*f-c*e],[f*g-d*i, a*i-c*g, c*d-a*f],[d*h-e*g, b*g-a*h, a*e-b*d]].map(r => r.map(v => v / det));
+  };
+  return mul(inv(A), mul(D, A));
+})();
+const toLinear = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+const LUT_SIZE = 4096;
+const toSrgb = new Uint8ClampedArray(LUT_SIZE + 1).map((_, i) => { const c = i / LUT_SIZE; return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)); });
+const encode = v => toSrgb[Math.round(Math.min(1, Math.max(0, v)) * LUT_SIZE)];
+
+const before = $('#before'), after = $('#after');
+let source = null;
+
+function dichromat(img) {
+  const d = img.data;
+  for (let p = 0; p < d.length; p += 4) {
+    const r = toLinear[d[p]] * SCALE + OFFSET, g = toLinear[d[p+1]] * SCALE + OFFSET, b = toLinear[d[p+2]] * SCALE + OFFSET;
+    d[p]   = encode(T[0][0]*r + T[0][1]*g + T[0][2]*b);
+    d[p+1] = encode(T[1][0]*r + T[1][1]*g + T[1][2]*b);
+    d[p+2] = encode(T[2][0]*r + T[2][1]*g + T[2][2]*b);
+  }
+}
+
+// 3 回の箱ぼかしでガウスぼかしを近似する(canvas の filter は Safari で使えないため)
+function boxSizes(sigma) {
+  const ideal = Math.sqrt(12 * sigma * sigma / 3 + 1);
+  let wl = Math.floor(ideal); if (wl % 2 === 0) wl--;
+  const m = Math.round((12 * sigma * sigma - 3 * wl * wl - 12 * wl - 9) / (-4 * wl - 4));
+  return [0, 1, 2].map(i => (i < m ? wl : wl + 2));
+}
+function boxPass(src, dst, w, h, r, horizontal) {
+  const lines = horizontal ? h : w, len = horizontal ? w : h;
+  const step = horizontal ? 4 : w * 4, start = horizontal ? (i => i * w * 4) : (i => i * 4);
+  const norm = 1 / (2 * r + 1);
+  for (let i = 0; i < lines; i++) {
+    const s = start(i);
+    for (let c = 0; c < 3; c++) {
+      let acc = 0;
+      for (let k = -r; k <= r; k++) acc += src[s + Math.min(len - 1, Math.max(0, k)) * step + c];
+      for (let x = 0; x < len; x++) {
+        dst[s + x * step + c] = acc * norm;
+        acc += src[s + Math.min(len - 1, x + r + 1) * step + c] - src[s + Math.max(0, x - r) * step + c];
+      }
+    }
+  }
+}
+function blur(img, sigma) {
+  if (sigma < 0.5) return;
+  const { width: w, height: h, data } = img;
+  let a = Float32Array.from(data), b = new Float32Array(a.length);
+  for (const size of boxSizes(sigma)) {
+    const r = (size - 1) / 2;
+    boxPass(a, b, w, h, r, true);
+    boxPass(b, a, w, h, r, false);
+  }
+  for (let p = 0; p < data.length; p += 4) { data[p] = a[p]; data[p+1] = a[p+1]; data[p+2] = a[p+2]; }
+}
+
+function sigmaFor(width) {
+  if (!$('#blurOn').checked) return 0;
+  const f = Number($('#cpd').value) * Number($('#fov').value) / width;
+  return f >= 0.5 ? 0 : Math.sqrt(Math.LN10 / 2) / (Math.PI * f);
+}
+
+function render() {
+  if (!source) return;
+  const ctx = before.getContext('2d');
+  const img = ctx.getImageData(0, 0, before.width, before.height);
+  dichromat(img);
+  blur(img, sigmaFor(before.width));
+  after.getContext('2d').putImageData(img, 0, 0);
+  after.toBlob(blob => { if (blob) { const save = $('#save'); if (save.href) URL.revokeObjectURL(save.href); save.href = URL.createObjectURL(blob); } });
+}
+
+function show(drawable, w, h) {
+  const k = Math.min(1, MAX_SIDE / Math.max(w, h));
+  before.width = after.width = Math.round(w * k);
+  before.height = after.height = Math.round(h * k);
+  before.getContext('2d').drawImage(drawable, 0, 0, before.width, before.height);
+  source = true;
+  $('#viewer').hidden = false;
+  setSplit(Number($('#split').value));
+  render();
+}
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) { $('#status').textContent = '画像のファイルを選んでください。'; return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => { show(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); $('#status').textContent = ''; };
+  img.onerror = () => { $('#status').textContent = 'この画像は読み込めませんでした。'; URL.revokeObjectURL(url); };
+  img.src = url;
+}
+
+function sample() {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 800;
+  const g = c.getContext('2d');
+  const colors = ['#e53935','#fb8c00','#fdd835','#7cb342','#2e7d32','#00acc1','#1e88e5','#5e35b1','#d81b60','#8d6e63','#ffffff','#757575'];
+  const names = ['赤','橙','黄','黄緑','緑','青緑','青','紫','赤紫','茶','白','灰'];
+  colors.forEach((col, i) => {
+    const x = (i % 4) * 300, y = Math.floor(i / 4) * 230;
+    g.fillStyle = col; g.fillRect(x, y, 300, 230);
+    g.fillStyle = i === 10 ? '#333' : '#fff'; g.font = 'bold 40px system-ui,sans-serif'; g.fillText(names[i], x + 20, y + 60);
+  });
+  g.fillStyle = '#4caf50'; g.fillRect(0, 690, 1200, 110);
+  g.fillStyle = '#e53935'; g.beginPath(); g.arc(600, 745, 42, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.font = '28px system-ui,sans-serif'; g.fillText('芝生の上の赤いボール', 40, 755);
+  show(c, c.width, c.height);
+}
+
+function setSplit(pct) {
+  $('#split').value = pct;
+  after.style.clipPath = `inset(0 0 0 ${pct}%)`;
+  $('#handle').style.left = pct + '%';
+}
+
+$('#file').addEventListener('change', e => loadFile(e.target.files[0]));
+const drop = $('#drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
+$('#sample').addEventListener('click', sample);
+$('#split').addEventListener('input', e => setSplit(Number(e.target.value)));
+
+const compare = $('#compare');
+let dragging = false;
+const moveTo = e => { const r = compare.getBoundingClientRect(); setSplit(Math.round(Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)))); };
+compare.addEventListener('pointerdown', e => { dragging = true; compare.setPointerCapture(e.pointerId); moveTo(e); });
+compare.addEventListener('pointermove', e => { if (dragging) moveTo(e); });
+compare.addEventListener('pointerup', () => { dragging = false; });
+compare.addEventListener('pointercancel', () => { dragging = false; });
+
+let timer;
+const updateLabels = () => { $('#cpdVal').textContent = $('#cpd').value; $('#fovVal').textContent = $('#fov').value; };
+for (const id of ['#cpd', '#fov', '#blurOn']) $(id).addEventListener('input', () => { updateLabels(); clearTimeout(timer); timer = setTimeout(render, 120); });
+updateLabels();
+</script>
