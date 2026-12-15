@@ -11,11 +11,11 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;display:flex;flex-direction:column}
-header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--side)}
+header{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--side)}
 header h1{font-size:16px;margin:0;font-weight:700}
 #say{flex:1 1 420px;margin:0;color:var(--ink)}
 #say b{color:var(--amber);font-weight:700;margin-right:8px}
-.ctl{display:flex;gap:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
 button{font:inherit;min-height:40px;padding:6px 14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer}
 button:hover{border-color:var(--sub)}
 button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
@@ -69,14 +69,22 @@ aside h2{font-size:12px;color:var(--sub);font-weight:400;margin:6px 4px}
 .note{font-size:12px;color:var(--sub);padding:6px 16px;border-top:1px solid var(--line);background:var(--side)}
 @media(max-width:1100px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}aside{display:none}.col.tlc{grid-column:1/-1;border-top:1px solid var(--line)}}
 @media(max-width:700px){html,body{height:auto}.app{grid-template-columns:minmax(0,1fr)}.col{border-right:0}.pane{min-height:220px}.kids .pane{min-height:160px}}
-@media(prefers-reduced-motion:reduce){.new,.dot.work{animation:none}}
+#spot{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:20;pointer-events:none}
+#spot .dim{fill:rgba(4,7,10,.66);fill-rule:evenodd}
+#spot .ring{fill:none;stroke:var(--amber);stroke-width:2}
+#tip{position:fixed;left:8px;top:8px;z-index:25;width:max-content;max-width:min(340px,calc(100vw - 16px));background:#2a2416;border:1px solid var(--amber);padding:10px 40px 10px 12px;font-size:14px;line-height:1.65;box-shadow:0 6px 24px rgba(0,0,0,.5);transition:left .32s ease,top .32s ease}
+#tip b{color:var(--amber);margin-right:6px}
+#tip .x{position:absolute;top:2px;right:2px;min-height:36px;padding:0 10px;background:none;border:0;color:var(--sub)}
+body.noguide #spot,body.noguide #tip{display:none}
+body:not(.noguide) #say .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.new,.dot.work{animation:none}#tip{transition:none}}
 </style>
 </head>
 <body>
 <header>
 <h1>CoS と Timeline の体験デモ</h1>
 <p id="say" aria-live="polite"></p>
-<div class="ctl"><button id="prev">前へ</button><button id="next" class="main">次へ</button><button id="reset">最初から</button></div>
+<div class="ctl"><button id="prev">前へ</button><button id="next" class="main">次へ</button><button id="reset">最初から</button><button id="guide" aria-pressed="true">誘導を消す</button></div>
 </header>
 <div class="app">
 <aside>
@@ -88,11 +96,13 @@ aside h2{font-size:12px;color:var(--sub);font-weight:400;margin:6px 4px}
 <div id="agents"></div>
 </aside>
 <div class="col">
-<div class="pane focus" style="flex:1"><div class="ph"><b>CoS</b><span>Claude Code ・ 窓口 ・ 📁 harness</span></div><div class="body" id="cos"></div></div>
+<div class="pane focus" id="cospane" style="flex:1"><div class="ph"><b>CoS</b><span>Claude Code ・ 窓口 ・ <span class="fd">📁 harness</span></span></div><div class="body" id="cos"></div></div>
 </div>
 <div class="col"><div class="kids" id="kids"></div></div>
 <div class="col tlc" style="border-right:0"><div class="tl" id="tl"></div></div>
 </div>
+<svg id="spot" aria-hidden="true"><path class="dim"/><path class="ring"/></svg>
+<div id="tip"><span id="tiptx"></span><button class="x" id="tipx" aria-label="誘導を消す(Esc)" title="誘導を消す(Esc)">×</button></div>
 <p class="note">題材はすべて架空です。画面は Herdr の配置(左に端末、右に Timeline パネル)に寄せた再現で、実際の画面ではありません。</p>
 
 <script>{
@@ -149,38 +159,106 @@ const STEPS=[
  s.steps[s.steps.length-1]={t:'ページ送りの PR を多層レビュー',st:'done',m:'確認済みの指摘 1 件'};s.steps.push({t:'空の検索語の修正',st:'run'})}}
 ];
 let i=0;
-function state(){const s={cos:[],kids:{},steps:[],prs:[],dec:[],done:0};for(let k=0;k<=i;k++)STEPS[k].f(s);return s}
-const line=([c,t])=>c==='u'?`<div class="u">${esc(t)}</div>`:`<div class="${c}">${esc(t)}</div>`;
+function state(n=i){const s={cos:[],kids:{},steps:[],prs:[],dec:[],done:0};for(let k=0;k<=n;k++)STEPS[k].f(s);return s}
+// from 以降の行は、この歩で増えた行として nw を付ける(誘導で照らす)
+const lines=(a,from)=>a.map(([c,t],k)=>`<div class="${c}${k>=from?' nw':''}">${esc(t)}</div>`).join('');
 function render(){
- const s=state();
- document.getElementById('say').innerHTML=`<b>${i+1} / ${STEPS.length}</b>${esc(STEPS[i].say)}`;
- document.getElementById('cos').innerHTML=s.cos.map(line).join('');
+ const s=state(),p=i?state(i-1):{cos:[],kids:{}};
+ document.getElementById('say').innerHTML=`<b>${i+1} / ${STEPS.length}</b><span class="tx">${esc(STEPS[i].say)}</span>`;
+ document.getElementById('cos').innerHTML=lines(s.cos,p.cos.length);
  const K=Object.entries(s.kids);
- document.getElementById('kids').innerHTML=K.length?K.map(([n,k])=>`<div class="pane"><div class="ph"><span class="dot ${k.st}"></span><b>${esc(n)}</b><span>${esc(k.tpl)}${k.dir?' ・ 📁 '+esc(k.dir):''}</span></div><div class="body">${k.lines.map(line).join('')}</div></div>`).join(''):'<p class="empty">子端末はまだありません。CoS が作業に合わせて起動します。</p>';
+ document.getElementById('kids').innerHTML=K.length?K.map(([n,k])=>`<div class="pane" data-k="${esc(n)}"><div class="ph"><span class="dot ${k.st}"></span><b>${esc(n)}</b><span>${esc(k.tpl)}${k.dir?' ・ <span class="fd">📁 '+esc(k.dir)+'</span>':''}</span></div><div class="body">${lines(k.lines,p.kids[n]?p.kids[n].lines.length:0)}</div></div>`).join(''):'<p class="empty">子端末はまだありません。CoS が作業に合わせて起動します。</p>';
  document.getElementById('agents').innerHTML=`<div class="ag top"><span>CoS</span><span class="dot ${i===0?'':'work'}"></span></div>`+K.map(([n,k])=>`<div class="ag"><span>${esc(n)}</span><span class="dot ${k.st}"></span></div>`).join('');
  const open=s.dec.filter(d=>d.st==='open');
  const cur=s.steps.filter(x=>x.st!=='done'),fin=s.steps.filter(x=>x.st==='done');
  const cls={run:'',blocked:'blocked',next:'next',done:'donex'},lab={run:'進行中',blocked:'対応待ち',next:'次の工程の確認待ち',done:'完了'};
  document.getElementById('tl').innerHTML=`<h2>Timeline</h2>
  <h3>決めること(${open.length} 件)</h3>
- ${s.dec.length?s.dec.map(d=>`<div class="dec ${d.st==='done'?'done':''}"><span class="n">#${d.n}</span>${esc(d.q)}<div class="m">${d.st==='done'?'回答済み・配達済み':`おすすめ: ${esc(d.rec)} ／ 選択肢: ${esc(d.opt)} ／ 文面あり`}</div></div>`).join(''):'<p class="hint">いまはありません。</p>'}
- <p class="hint">回答は CoS に番号で伝えてください。</p>
+ <div id="tl-dec">${s.dec.length?s.dec.map(d=>`<div class="dec ${d.st==='done'?'done':''}"><span class="n">#${d.n}</span>${esc(d.q)}<div class="m">${d.st==='done'?'回答済み・配達済み':`おすすめ: ${esc(d.rec)} ／ 選択肢: ${esc(d.opt)} ／ 文面あり`}</div></div>`).join(''):'<p class="hint">いまはありません。</p>'}
+ <p class="hint">回答は CoS に番号で伝えてください。</p></div>
  <h3>関連 PR(${s.prs.length} 件)</h3>
- ${s.prs.length?s.prs.map(p=>`<div class="pr"><span class="s ${p.st}">${p.st==='merged'?'マージ済み · '+esc(p.at):'オープン'}</span>${esc(p.n)} ${esc(p.t)}</div>`).join(''):'<p class="hint">まだありません。</p>'}
- <h3>工程図</h3>
+ <div id="tl-pr">${s.prs.length?s.prs.map(p=>`<div class="pr ${p.st}"><span class="s ${p.st}">${p.st==='merged'?'マージ済み · '+esc(p.at):'オープン'}</span>${esc(p.n)} ${esc(p.t)}</div>`).join(''):'<p class="hint">まだありません。</p>'}</div>
+ <h3>工程図</h3><div id="tl-steps">
  <div class="grp" style="opacity:.7">完了 ${s.done+fin.length}</div>
  ${fin.map(x=>`<div class="step donex"><div>${esc(x.t)}</div><div class="m">${esc(x.m||'完了')}</div></div>`).join('')}
  <div class="grp">現在地 ${cur.length}</div>
- ${cur.length?cur.map(x=>`<div class="step ${cls[x.st]}"><div>${esc(x.t)}</div><div class="m">${esc(x.m||lab[x.st])}</div></div>`).join(''):'<p class="hint">作業を頼むとここに並びます。</p>'}`;
+ ${cur.length?cur.map(x=>`<div class="step ${cls[x.st]}"><div>${esc(x.t)}</div><div class="m">${esc(x.m||lab[x.st])}</div></div>`).join(''):'<p class="hint">作業を頼むとここに並びます。</p>'}</div>`;
  for(const b of document.querySelectorAll('.body'))b.scrollTop=b.scrollHeight;
  document.getElementById('prev').disabled=i===0;
  document.getElementById('next').disabled=i===STEPS.length-1;
+ requestAnimationFrame(()=>guide(true));
 }
 const go=d=>{const j=Math.max(0,Math.min(STEPS.length-1,i+d));if(j!==i){i=j;render()}};
 document.getElementById('prev').onclick=()=>go(-1);
 document.getElementById('next').onclick=()=>go(1);
 document.getElementById('reset').onclick=()=>{i=0;render()};
-addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);if(e.key==='Escape')setGuide(false)});
+// 歩ごとに照らす場所。1 項目が穴 1 つ(each なら一致した要素ごとに穴)。先頭の穴の近くに吹き出しを出す
+const QK=`[data-k="${QA}"]`;
+const GUIDE=[
+ [{s:'#cospane'}],
+ [{s:'#cos .nw'}],
+ [{s:'#kids'}],
+ [{s:'#kids .nw',each:1},{s:'#tl-steps'}],
+ [{s:'.fd',each:1}],
+ [{s:'#tl-pr'},{s:'#tl-steps .step.blocked'}],
+ [{s:QK+' .nw'}],
+ [{s:'#tl-dec .dec'}],
+ [{s:'#cos .nw'}],
+ [{s:QK+' .nw'}],
+ [{s:'#tl-steps .step.next'},{s:'#tl-pr .pr.merged'}],
+ [{s:'#kids'}],
+ [{s:'#kids .ng',each:1},{s:'#cos .nw'}]
+];
+let on=true,cur=[],raf=0,moving=false;
+const spot=document.getElementById('spot'),tip=document.getElementById('tip'),hdr=document.querySelector('header');
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scrollers=el=>{const a=[];for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p);if(/auto|scroll|hidden/.test(o.overflowX+o.overflowY))a.push(p)}return a};
+const cut=(r,b)=>({l:Math.max(r.l,b.left),t:Math.max(r.t,b.top),r:Math.min(r.r,b.right),b:Math.min(r.b,b.bottom)});
+const top0=()=>Math.max(0,hdr.getBoundingClientRect().bottom);
+function box(el){
+ const g=el.getBoundingClientRect();let r={l:g.left-4,t:g.top-4,r:g.right+4,b:g.bottom+4};
+ for(const p of scrollers(el))r=cut(r,p.getBoundingClientRect());
+ r=cut(r,{left:0,top:top0(),right:innerWidth,bottom:innerHeight});
+ return r.r-r.l>2&&r.b-r.t>2?r:null}
+function holes(){const out=[];for(const g of GUIDE[i]||[]){const els=[...document.querySelectorAll(g.s)].filter(e=>e.getClientRects().length);
+ if(g.each){for(const e of els){const r=box(e);if(r)out.push(r)}continue}
+ const rs=els.map(box).filter(Boolean);if(rs.length)out.push(rs.reduce((a,b)=>({l:Math.min(a.l,b.l),t:Math.min(a.t,b.t),r:Math.max(a.r,b.r),b:Math.max(a.b,b.b)})))}
+ return out}
+// 先頭の照らす要素が内側の枠と画面の両方で見えるようにスクロールする
+function reveal(){const g=(GUIDE[i]||[])[0];if(!g)return;const el=document.querySelector(g.s);if(!el)return;
+ for(const p of scrollers(el)){if(p.scrollHeight<=p.clientHeight+1)continue;const a=p.getBoundingClientRect(),e=el.getBoundingClientRect();
+  if(e.top<a.top)p.scrollTop-=a.top-e.top+8;else if(e.bottom>a.bottom)p.scrollTop+=Math.min(e.bottom-a.bottom+8,e.top-a.top-8)}
+ const e=el.getBoundingClientRect(),T=top0()+12;
+ if(e.top<T||e.bottom>innerHeight-12)scrollBy(0,e.top-T)}
+const rr=({l,t,r,b})=>{const k=Math.min(6,(r-l)/2,(b-t)/2);return`M${l+k} ${t}H${r-k}Q${r} ${t} ${r} ${t+k}V${b-k}Q${r} ${b} ${r-k} ${b}H${l+k}Q${l} ${b} ${l} ${b-k}V${t+k}Q${l} ${t} ${l+k} ${t}Z`};
+function draw(hs){const W=innerWidth,H=innerHeight,ring=hs.map(rr).join('');
+ spot.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ spot.querySelector('.dim').setAttribute('d',`M0 0H${W}V${H}H0Z`+ring);spot.querySelector('.ring').setAttribute('d',ring)}
+function place(h){const W=innerWidth,H=innerHeight,T=top0()+8,w=tip.offsetWidth,ht=tip.offsetHeight,m=10;
+ const cl=(v,a,b)=>Math.max(a,Math.min(b,v));let x,y;
+ if(!h){x=(W-w)/2;y=H-ht-8}
+ else if(h.b+m+ht<=H-8){x=h.l;y=h.b+m}
+ else if(h.t-m-ht>=T){x=h.l;y=h.t-m-ht}
+ else if(h.r+m+w<=W-8){x=h.r+m;y=h.t}
+ else if(h.l-m-w>=8){x=h.l-m-w;y=h.t}
+ else{x=h.l+8;y=h.b-ht-8}
+ tip.style.left=cl(x,8,W-w-8)+'px';tip.style.top=cl(y,T,H-ht-8)+'px'}
+function guide(step){if(!on)return;cancelAnimationFrame(raf);moving=false;
+ if(step){document.getElementById('tiptx').innerHTML=`<b>${i+1} / ${STEPS.length}</b>${esc(STEPS[i].say)}`;reveal()}
+ const to=holes();place(to[0]);
+ if(!step||reduced()||!cur.length){cur=to;draw(to);return}
+ const from=cur,t0=performance.now(),D=340,L=(a,b,k)=>a+(b-a)*k;
+ const tick=n=>{const q=Math.min(1,(n-t0)/D),k=q<.5?2*q*q:1-(-2*q+2)**2/2;
+  cur=to.map((h,j)=>{const f=from[j]||from[from.length-1];return{l:L(f.l,h.l,k),t:L(f.t,h.t,k),r:L(f.r,h.r,k),b:L(f.b,h.b,k)}});
+  draw(cur);if(q<1)raf=requestAnimationFrame(tick);else{cur=to;moving=false}};
+ moving=true;raf=requestAnimationFrame(tick)}
+function setGuide(v){on=v;document.body.classList.toggle('noguide',!v);const b=document.getElementById('guide');
+ b.textContent=v?'誘導を消す':'誘導を出す';b.setAttribute('aria-pressed',String(v));if(v){cur=[];guide(true)}}
+document.getElementById('guide').onclick=()=>setGuide(!on);
+document.getElementById('tipx').onclick=()=>setGuide(false);
+let pend=0;const later=()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;guide(false)})};
+addEventListener('resize',later);addEventListener('scroll',()=>{if(!moving)later()},true);
 render();
 }</script>
 </body>
