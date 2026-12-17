@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="/favicon.png">
+<title>罫線の表を Slack 用に変換</title>
+<style>
+:root{color-scheme:dark;--bg:#11171d;--panel:#1a222b;--ink:#e6ebf0;--sub:#9aa8b6;--line:#33404d;--link:#8cb8ff;--green:#62c9c4;--greenbg:#17302f;--red:#ff8d73;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}main{max-width:1000px;margin:auto;padding:32px 24px}a{color:var(--link)}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);letter-spacing:-.02em;margin:20px 0 8px}h2{font-size:1.1rem;margin:0 0 12px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:18px}
+.lead{margin:0;color:var(--sub)}.privacy{display:inline-block;margin-top:10px;font-size:.85rem;background:var(--greenbg);color:var(--green);border-radius:999px;padding:3px 12px}
+textarea{width:100%;min-height:220px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;font:14px/1.5 var(--mono)}
+textarea:focus-visible,button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+button{font:inherit;min-height:40px;padding:6px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;cursor:pointer}button:hover{border-color:var(--sub)}button.main{background:#24425f;border-color:#3c6a96}button[disabled]{opacity:.4;cursor:default}
+#status{font-size:.9rem;color:var(--green)}#status.err{color:var(--red)}
+.preview{overflow-x:auto}.preview table{border-collapse:collapse;font-size:.92rem}.preview th,.preview td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}.preview th{background:var(--bg)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font:13px/1.5 var(--mono);margin:12px 0 0}
+.empty{color:var(--sub)}
+ul{padding-left:1.3em;margin:0}li{margin:4px 0}
+@media(max-width:640px){main{padding:16px}section{padding:16px}}
+</style>
+<main>
+<a href="/tools/">← ツール一覧</a>
+<h1>罫線の表を Slack 用に変換</h1>
+<p class="lead">Claude Code がターミナルに出す罫線の表(┌─┬─┐)を貼ると、Slack に貼れる 3 つの形に変えてコピーします。Markdown の表と、スプレッドシートからコピーしたタブ区切りも読めます。1 行目を見出しとして扱います。</p>
+<span class="privacy">入力はこのブラウザの中だけで変換し、どこにも送らず保存もしません</span>
+
+<section>
+<h2>表を貼る</h2>
+<textarea id="input" spellcheck="false" aria-label="変換する表" placeholder="ここに表を貼り付ける"></textarea>
+<div class="actions"><button id="sample" type="button">見本を入れる</button><button id="clear" type="button">消す</button></div>
+</section>
+
+<section>
+<h2>プレビューとコピー</h2>
+<div class="preview" id="preview"><p class="empty">表を貼るとここに出ます。</p></div>
+<div class="actions">
+<button class="main" id="copyHtml" type="button" disabled>Slack に表として貼る</button>
+<button id="copyCode" type="button" disabled>コードブロックで貼る</button>
+<button id="copyMd" type="button" disabled>Markdown の表</button>
+<span id="status" role="status"></span>
+</div>
+<pre id="codePreview" hidden></pre>
+</section>
+
+<section>
+<h2>どの貼り方を使うか</h2>
+<ul>
+<li>「Slack に表として貼る」は、HTML の表(見出しは th)とタブ区切りの文字を一緒にクリップボードに入れます。貼り先が HTML を読めば表になり、読まなければタブ区切りの文字になります。Slack の canvas とメッセージ入力欄で表になるかは、まだ確かめていません。</li>
+<li>「コードブロックで貼る」は、``` で囲んだ等幅の表です。日本語などの全角文字を半角 2 文字分の幅として列をそろえます。Slack のメッセージで表の形を保ちたいときに使います。フォントによっては全角の幅が半角 2 文字分にならず、列が少しずれます。</li>
+<li>「Markdown の表」は、GitHub の PR やドキュメントに貼るときに使います。</li>
+</ul>
+</section>
+</main>
+<script type="module">
+import { parseTable, toCodeBlock, toHtml, toMarkdown, toTsv } from './slack-table.js';
+
+const $ = (s) => document.querySelector(s);
+const SAMPLE = `┌────────┬──────────┬────────┐
+│  No.   │   項目   │  担当  │
+├────────┼──────────┼────────┤
+│ 1      │ 見積もり │ 営業   │
+├────────┼──────────┼────────┤
+│ 2・3   │ 契約書   │ 法務   │
+└────────┴──────────┴────────┘`;
+let rows = [];
+
+function render() {
+  rows = parseTable($('#input').value);
+  const ok = rows.length > 0;
+  for (const id of ['#copyHtml', '#copyCode', '#copyMd']) $(id).disabled = !ok;
+  $('#preview').innerHTML = ok ? toHtml(rows) : '<p class="empty">表を貼るとここに出ます。</p>';
+  $('#codePreview').hidden = !ok;
+  $('#codePreview').textContent = ok ? toCodeBlock(rows) : '';
+  setStatus('');
+}
+
+function setStatus(text, err = false) {
+  $('#status').textContent = text;
+  $('#status').classList.toggle('err', err);
+}
+
+// ClipboardItem がないブラウザでは copy イベントで両方の形式を書く
+function copyWithEvent(data) {
+  const onCopy = (e) => {
+    for (const [type, value] of Object.entries(data)) e.clipboardData.setData(type, value);
+    e.preventDefault();
+  };
+  document.addEventListener('copy', onCopy, { once: true });
+  const ok = document.execCommand('copy');
+  document.removeEventListener('copy', onCopy);
+  if (!ok) throw new Error('copy failed');
+}
+
+async function copy(data, label) {
+  try {
+    if (navigator.clipboard && window.ClipboardItem) {
+      const item = {};
+      for (const [type, value] of Object.entries(data)) item[type] = new Blob([value], { type });
+      await navigator.clipboard.write([new ClipboardItem(item)]);
+    } else if (navigator.clipboard && Object.keys(data).length === 1) {
+      await navigator.clipboard.writeText(data['text/plain']);
+    } else {
+      copyWithEvent(data);
+    }
+    setStatus(`${label}をコピーしました`);
+  } catch {
+    try { copyWithEvent(data); setStatus(`${label}をコピーしました`); }
+    catch { setStatus('コピーできませんでした。ブラウザのクリップボードの許可を確かめてください', true); }
+  }
+}
+
+$('#input').addEventListener('input', render);
+$('#sample').addEventListener('click', () => { $('#input').value = SAMPLE; render(); });
+$('#clear').addEventListener('click', () => { $('#input').value = ''; render(); $('#input').focus(); });
+$('#copyHtml').addEventListener('click', () => copy({ 'text/html': toHtml(rows), 'text/plain': toTsv(rows) }, 'HTML の表'));
+$('#copyCode').addEventListener('click', () => copy({ 'text/plain': toCodeBlock(rows) }, 'コードブロック'));
+$('#copyMd').addEventListener('click', () => copy({ 'text/plain': toMarkdown(rows) }, 'Markdown の表'));
+render();
+</script>
