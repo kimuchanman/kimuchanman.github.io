@@ -2162,12 +2162,14 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
   const sound=new Sound();
   const keys=new Set(), controls={steer:0,lift:0,drift:false,overdrive:false};
   const touches={left:null,right:null,od:null,x:0,y:0,originX:0,originY:0};
+  // 1 フレームより短いタップでも発動させる
+  let overdriveTap=false;
   const pad={x:0,y:0,drift:false,od:false,start:false,previousStart:false,selectX:0};
   const query=new URLSearchParams(location.search);
   const debug=query.has('debug');
   let selected=0, state=WarpSim.create(0,513,{demo:true}), screen='title', paused=false, contextLost=false;
   let loopPaused=false, automatic=false, interpolation=0, accumulator=0, lastFrame=0, elapsed=0, frameMs=16.7;
-  let scale=1, lastQuality=0, slowFrames=0, fastFrames=0, renderFrames=0, deviceScale=1, glError=0;
+  let scale=1, lastQuality=0, raiseDelay=4000, slowFrames=0, fastFrames=0, renderFrames=0, deviceScale=1, glError=0;
   let shake=0, shock=0, flash=0, lastFlash=-5, signal=0, announcement=0, announcementAge=0, rankPulse=0, chainPulse=0, shownChain=0;
   let actionPriority=0, resultStart=0, resultTicks=-1, renderer=null, gl=null;
   const dramatic={
@@ -2192,6 +2194,7 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
     ui['touch-od'].hidden=ui['touch-pause'].hidden=ui['touch-drive'].hidden=next!=='race';
   }
   function clearInputs() {
+    overdriveTap=false;
     keys.clear();
     touches.left=touches.right=touches.od=null;
     touches.x=touches.y=0;
@@ -2288,6 +2291,7 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
     setScreen('results');
     syncResult();
   }
+  const resultsReady=()=>elapsed-resultStart>.75;
   function syncResult() {
     const progress=clamp((elapsed-resultStart)/.52,0,1);
     const ratio=1-(1-progress)**2.2;
@@ -2399,12 +2403,13 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
     const {code}=event;
     if(!gameKeys.has(code)||event.metaKey||event.ctrlKey||event.altKey) return;
     if((screen==='title'||screen==='pause'||screen==='results')&&event.target instanceof HTMLButtonElement &&
-      (code==='Enter'||code==='Space')) return;
+      !event.target.classList.contains('course') && (code==='Enter'||code==='Space')) return;
     event.preventDefault();
     sound.unlock();
     const initial=!keys.has(code)&&!event.repeat;
     keys.add(code);
     if(!initial) return;
+    if(code==='ShiftLeft'||code==='ShiftRight'||code==='KeyX') overdriveTap=true;
     if(code==='KeyM') { muted=!muted; updateSettings(); }
     else if(code==='KeyR'&&screen!=='notice') start(selected,true);
     else if(code==='KeyP'||code==='Escape') togglePause();
@@ -2412,7 +2417,7 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
       if(code==='Space'||code==='Enter') start();
       else if(code==='ArrowUp'||code==='ArrowLeft') select(selected-1,true);
       else if(code==='ArrowDown'||code==='ArrowRight') select(selected+1,true);
-    } else if(screen==='results'&&(code==='Space'||code==='Enter')) start(selected,true);
+    } else if(screen==='results'&&resultsReady()&&(code==='Space'||code==='Enter')) start(selected,true);
   });
   addEventListener('keyup',event=>keys.delete(event.code));
   function onBlur() {
@@ -2420,7 +2425,10 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
     if(screen==='race') togglePause();
   }
   addEventListener('blur',onBlur);
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden) onBlur(); });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) { onBlur(); sound.context?.suspend().catch(()=>{}); }
+    else sound.context?.resume().catch(()=>{});
+  });
   for(const button of courses) button.addEventListener('click',()=>{ sound.unlock(); select(Number(button.dataset.course)); });
   for(const button of motionButtons) button.addEventListener('click',()=>{ sound.unlock(); reduced=!reduced; updateSettings(); });
   for(const button of muteButtons) button.addEventListener('click',()=>{ sound.unlock(); muted=!muted; updateSettings(); });
@@ -2466,7 +2474,7 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
     canvas.addEventListener(name,releasePointer);
     ui['touch-od'].addEventListener(name,releasePointer);
   }
-  ui['touch-od'].addEventListener('pointerdown',event=>{ if(!ui['touch-od'].disabled) capture(event,'od'); });
+  ui['touch-od'].addEventListener('pointerdown',event=>{ if(!ui['touch-od'].disabled) { capture(event,'od'); overdriveTap=true; } });
   ui['touch-pause'].addEventListener('click',()=>{ sound.unlock(); togglePause(); });
   function gamepad() {
     const device=navigator.getGamepads?.();
@@ -2482,7 +2490,7 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
     if(pad.start&&!pad.previousStart) {
       if(screen==='title'||screen==='results') start(selected,screen==='results');
       else togglePause();
-    } else if(drift&&!pad.drift&&screen==='results') start(selected,true);
+    } else if(drift&&!pad.drift&&screen==='results'&&resultsReady()) start(selected,true);
     const direction=Math.abs(pad.x)>.72?Math.sign(pad.x):0;
     if(screen==='title'&&direction!==0&&direction!==pad.selectX) select(selected+direction);
     pad.selectX=direction;
@@ -2494,7 +2502,7 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
     controls.steer=clamp(Number(right)-Number(left)+touches.x+pad.x,-1,1);
     controls.lift=clamp(Number(up)-Number(down)+touches.y+pad.y,-1,1);
     controls.drift=keys.has('Space')||touches.right!==null||pad.drift;
-    controls.overdrive=keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyX')||touches.od!==null||pad.od;
+    controls.overdrive=overdriveTap||keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyX')||touches.od!==null||pad.od;
     return controls;
   }
   function showNotice(message) {
@@ -2522,7 +2530,7 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
     lastFrame=now;
     const dt=Math.min(.075,delta*.001);
     elapsed+=dt;
-    frameMs=mix(frameMs,delta,.045);
+    frameMs=mix(frameMs,Math.min(delta,34),.045);
     gamepad();
     if(!paused) {
       accumulator+=dt;
@@ -2530,6 +2538,7 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
       while(accumulator>=STEP) {
         if(state.phase!=='results') simulate(state.demo||automatic?WarpSim.autopilot(state):input,screen==='race');
         accumulator-=STEP;
+        overdriveTap=false;
       }
       interpolation=accumulator/STEP;
       shake*=Math.exp(-dt*5.5);
@@ -2547,8 +2556,10 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
     if(frameMs>18.2) { slowFrames++; fastFrames=0; }
     else if(frameMs<16.95) { fastFrames++; slowFrames=0; }
     else { slowFrames=0; fastFrames=0; }
-    if(now-lastQuality>1000 && (slowFrames>28||fastFrames>165)) {
-      scale=clamp(scale+(slowFrames>28?-.09:.05),.5,1);
+    const tooSlow=slowFrames>50;
+    if(tooSlow&&now-lastQuality>1000 || fastFrames>300&&scale<1&&now-lastQuality>raiseDelay) {
+      if(tooSlow) raiseDelay=Math.min(120000,raiseDelay*2);
+      scale=clamp(scale+(tooSlow?-.09:.05),.5,1);
       lastQuality=now; slowFrames=fastFrames=0;
     }
     sound.sync(state,screen==='race'&&!paused,screen);
