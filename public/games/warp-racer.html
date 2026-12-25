@@ -2180,8 +2180,14 @@ h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
   };
   const cssColor = color => `rgb(${Math.round((.28+color[0]*.72)*255)} ${Math.round((.28+color[1]*.72)*255)} ${Math.round((.28+color[2]*.72)*255)})`;
   function updateSettings() {
-    for(const button of motionButtons) button.setAttribute('aria-pressed',String(reduced));
-    for(const button of muteButtons) button.setAttribute('aria-pressed',String(muted));
+    for(const button of motionButtons) {
+      button.setAttribute('aria-pressed',String(reduced));
+      setText(button,`演出ひかえめ：${reduced?'オン':'オフ'}`);
+    }
+    for(const button of muteButtons) {
+      button.setAttribute('aria-pressed',String(muted));
+      setText(button,`消音：${muted?'オン':'オフ'}`);
+    }
     save(settingsKey,{reduced,muted});
   }
   function setScreen(next) {
