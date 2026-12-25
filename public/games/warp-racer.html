@@ -1,0 +1,2621 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d19">
+<title>ワープレーサー</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ink: #f2fbff;
+  --dim: #a8bed1;
+  --cyan: #8dfff0;
+  --pink: #ff9dc9;
+  --line: #aecff466;
+  --left: max(5vw, env(safe-area-inset-left));
+  --right: max(5vw, env(safe-area-inset-right));
+  --top: max(5vh, env(safe-area-inset-top));
+  --bottom: max(5vh, env(safe-area-inset-bottom));
+}
+* { box-sizing: border-box }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden }
+body {
+  color: var(--ink); background: #080d19;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none; touch-action: none;
+}
+[hidden] { display: none !important }
+canvas, .veil, .screen, #hud, #flash, #touch-drive { position: absolute; inset: 0 }
+canvas { display: block; width: 100%; height: 100% }
+button { color: inherit; font: inherit; cursor: pointer }
+button:focus-visible { outline: 2px solid white; outline-offset: 5px }
+.veil { pointer-events: none; background: linear-gradient(90deg, #060a15f5, #060a15b8 31%, #060a1512 78%), linear-gradient(0deg, #060a15d0, transparent 35%) }
+.screen { display: flex; align-items: center; padding: var(--top) var(--right) var(--bottom) var(--left); z-index: 3 }
+.menu, .outcome { position: relative; width: min(610px, 100%); padding-left: clamp(12px, 2vw, 37px); border-left: 1px solid var(--line) }
+.kicker, .label { font-size: .72rem; font-weight: 800; letter-spacing: .20em; color: var(--dim) }
+.kicker { color: var(--cyan); display: flex; align-items: center; gap: 10px }
+.kicker::before { content: ""; width: 24px; height: 3px; background: currentColor; transform: skewX(-28deg); box-shadow: 0 0 16px var(--cyan) }
+h1, h2, .number, .action-text, #signal {
+  margin: 0; font-family: "Arial Black", "Helvetica Neue", sans-serif;
+  font-weight: 950; font-style: italic; line-height: .91; letter-spacing: -.075em;
+}
+h1 { margin: .19em .11em .16em 0; font-size: clamp(4.15rem, 10.5vw, 9.8rem); line-height: .78; }
+h1 span { display: block; color: var(--cyan); text-shadow: 0 0 .35em #49edcf4d }
+.japanese-title { margin: 0 0 clamp(16px, 4vh, 37px); font-size: .85rem; font-weight: 800; letter-spacing: .26em; color: var(--dim) }
+.course-list { display: grid; gap: 0; margin: 0 0 clamp(13px, 2.6vh, 26px); width: min(460px, 100%) }
+.course {
+  --course-ink: #89fff0;
+  width: 100%; display: grid; grid-template-columns: 29px 1fr auto; align-items: center; gap: 8px;
+  padding: .72em .6em; color: var(--dim); background: #0b142059; border: 0;
+  border-top: 1px solid #a9c5e636; text-align: left;
+}
+.course:last-child { border-bottom: 1px solid #a9c5e636 }
+.course[data-course="1"] { --course-ink: #b3dfff }
+.course[data-course="2"] { --course-ink: #ffc78f }
+.course[aria-pressed="true"] {
+  color: white; background: linear-gradient(90deg, color-mix(in srgb, var(--course-ink) 24%, #0b1420), #0b142049);
+  box-shadow: inset 3px 0 var(--course-ink);
+}
+.course:hover { background-color: #43627c75 }
+.course small { font-weight: 750; font-size: .68rem; color: var(--course-ink); letter-spacing: .06em }
+.course strong { font-size: clamp(.82rem, 2.2vw, 1rem) }
+.actions { display: flex; align-items: center; gap: 15px; flex-wrap: wrap }
+.primary {
+  padding: .66em 1.25em; background: var(--cyan); color: #071623; border: 0; min-width: 138px;
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 92% 100%, 0 100%); font-weight: 950; letter-spacing: .09em;
+}
+.primary:hover { background: white }
+.setting, .minor { border: 0; background: transparent; padding: 8px 0; text-align: left; font-size: .77rem; font-weight: 800; color: var(--dim) }
+.setting:hover, .minor:hover { color: white }
+.setting[aria-pressed="true"] { color: var(--cyan) }
+.hint, #course-best, #rank-gap { margin: 12px 0 0; font-size: .74rem; line-height: 1.5; color: #bdcfe0 }
+#course-best { margin: -8px 0 14px; min-height: 1.5em }
+#pause .veil, #results .veil { background: linear-gradient(90deg, #060a15ef, #060a159a 64%, #060a152c) }
+h2 { font-size: clamp(2.7rem, 9vw, 6.4rem); margin: .23em .12em .35em 0 }
+.outcome { max-width: 560px }
+.result-lead { display: flex; gap: clamp(13px, 3vw, 42px); align-items: end; margin-bottom: 20px }
+#grade { color: var(--cyan); font-size: clamp(4rem, 13vw, 9rem); text-shadow: 0 0 .35em #6bf4db55 }
+#finish-time { font-size: clamp(2rem, 7vw, 4.65rem); white-space: nowrap }
+.results-data { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 13px 0; border-block: 1px solid var(--line); margin: 0 }
+.results-data dd { margin: 5px 0 0; font-weight: 900; font-size: clamp(.91rem, 3vw, 1.5rem) }
+#result-delta { margin: 8px 0 0 }
+#results .actions { margin-top: 15px }
+#hud { pointer-events: none; z-index: 1; text-shadow: 0 2px 16px #02040e, 0 1px 6px #02040e }
+.telemetry { position: absolute; display: grid; gap: 5px; padding-top: 7px; border-top: 2px solid var(--line) }
+#position { left: var(--left); top: var(--top) }
+#lap-info { right: var(--right); top: var(--top); text-align: right }
+#position-value { font-size: clamp(2.7rem, 6vw, 5.8rem) }
+#position-sub { color: var(--dim); font-size: clamp(.72rem, 2vw, 1rem); font-weight: 850 }
+#lap-value { font-size: clamp(1.75rem, 3.5vw, 3.4rem) }
+#time { font: italic 800 clamp(.85rem, 2vw, 1.25rem) system-ui; font-variant-numeric: tabular-nums; color: var(--dim) }
+#speed-box { right: var(--right); bottom: var(--bottom); text-align: right }
+#speed { font-size: clamp(2.8rem, 7vw, 6.1rem); font-variant-numeric: tabular-nums }
+#chain { position: absolute; top: calc(var(--top) + 11px); left: 50%; width: min(20vw, 160px); min-width: 73px; text-align: center; transform: translateX(-50%); color: #ffe8a1; }
+#chain-value { font-size: clamp(1.85rem, 4.8vw, 4.35rem); margin: 5px 0 9px; transform-origin: 50% 100% }
+#chain .label { display: block; margin-top: 7px }
+#position-value { transform-origin: 100% 70% }
+.meter { display: block; height: 5px; background: #06111dbb; border: 1px solid #c5d1ed77; transform: skewX(-19deg); overflow: hidden }
+.meter i { display: block; width: 100%; height: 100%; transform-origin: left center; background: currentColor; }
+#energy { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); width: min(30vw, 350px); color: #a5fff4; }
+#energy.active, #energy.ready { color: #eed9ff; filter: drop-shadow(0 0 9px #d283ff88) }
+#energy .meter { height: 12px }
+#energy-label { color: inherit; display: block; margin: 0 0 7px; text-align: center }
+#drift-status { display: block; text-align: center; font-weight: 950; font-size: .73rem; letter-spacing: .12em; margin-top: 7px; min-height: 1em }
+#announcement { position: absolute; top: 23%; left: 50%; transform: translateX(-50%); text-align: center; width: 90%; }
+.action-text { color: #ffe5a1; font-size: clamp(1.45rem, 3.4vw, 3.3rem); }
+#announcement.major-action .action-text { font-size: clamp(2.1rem, 7vw, 7rem) }
+#announcement.minor-action .action-text { font-size: clamp(1.1rem, 2.1vw, 2rem) }
+#announcement small { display: block; color: var(--ink); margin-top: 8px; font-size: .82rem; font-weight: 850; letter-spacing: .13em }
+#signal { position: absolute; top: 41%; width: 100%; text-align: center; color: var(--cyan); font-size: clamp(5rem, 17vw, 14rem); }
+#flash { background: #d8e9ff; opacity: 0; pointer-events: none; mix-blend-mode: screen; z-index: 2 }
+#touch-od, #touch-pause { display: none }
+#touch-od, #touch-pause { position: absolute; z-index: 2; background: #10172bd9; border: 1px solid #bbaed8aa; touch-action: none; font-weight: 900 }
+#touch-od.ready { background: #dac6ff; color: #180b38; box-shadow: 0 0 23px #d69fffaa }
+#touch-drive { display: none; pointer-events: none; z-index: 1 }
+#touch-drive div { position: absolute; bottom: 12%; font-size: .67rem; letter-spacing: .11em; color: #d7ecfb8c }
+#touch-drive div:first-child { left: var(--left) }
+#touch-drive div:last-child { right: var(--right) }
+@media (pointer: coarse) {
+  #touch-od:not([hidden]), #touch-pause:not([hidden]), #touch-drive:not([hidden]) { display: block }
+  #touch-od { right: var(--right); bottom: calc(var(--bottom) + 92px); width: 84px; height: 84px; border-radius: 50%; font-size: 1.35rem; font-style: italic }
+  #touch-pause { top: calc(var(--top) + 77px); right: var(--right); min-width: 42px; min-height: 35px }
+}
+@media (max-width: 600px) {
+  :root { --left: max(6vw, env(safe-area-inset-left)); --right: max(6vw, env(safe-area-inset-right)) }
+  .veil { background: linear-gradient(0deg, #060a15f4 8%, #060a15bc 56%, #060a1527) }
+  .screen { align-items: end; padding-bottom: max(7vh, env(safe-area-inset-bottom)) }
+  #energy { left: var(--left); bottom: var(--bottom); transform: none; width: 43vw }
+  #energy-label, #drift-status { text-align: left; letter-spacing: .05em }
+  #announcement { top: 22% }
+  #touch-drive div { bottom: 34% }
+}
+@media (max-height: 520px) and (min-width: 601px) {
+  h1 { font-size: clamp(3.25rem, 12vh, 5rem) }
+  .course { padding-block: .39em }
+  .japanese-title { margin-bottom: 10px }
+  #course-best { margin-bottom: 7px }
+  .hint { margin-top: 7px }
+}
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="宇宙レースの走行画面"></canvas>
+<div id="hud" hidden>
+  <div class="telemetry" id="position"><span class="label">POSITION</span><div><span class="number" id="position-value">20</span> <span id="position-sub">/ 20</span></div></div>
+  <div class="telemetry" id="lap-info"><span class="label">LAP</span><span class="number" id="lap-value">1 / 2</span><span id="time">0:00.00</span></div>
+  <div id="chain" hidden><div class="number" id="chain-value">0</div><span class="meter"><i id="chain-bar"></i></span><span class="label">CHAIN</span></div>
+  <div id="announcement" hidden><div class="action-text" id="action-text"></div><small id="action-detail"></small></div>
+  <div id="signal" hidden></div>
+  <div class="telemetry" id="speed-box"><span class="number" id="speed">0</span><span class="label">KM/H</span></div>
+  <div id="energy"><span class="label" id="energy-label">OVERDRIVE</span><span class="meter"><i id="energy-bar"></i></span><span id="drift-status"></span></div>
+</div>
+<div id="touch-drive" hidden><div>ドラッグで操舵</div><div>長押しでドリフト</div></div>
+<button type="button" id="touch-od" aria-label="オーバードライブ" hidden>OD</button>
+<button type="button" id="touch-pause" aria-label="一時停止" hidden>Ⅱ</button>
+<div id="flash"></div>
+<main class="screen" id="title">
+  <div class="veil"></div>
+  <div class="menu">
+    <div class="kicker">宇宙レース</div>
+    <h1>WARP<span>RACER</span></h1>
+    <p class="japanese-title">ワープレーサー</p>
+    <div class="course-list" aria-label="コース選択">
+      <button type="button" class="course" data-course="0" aria-pressed="true"><small>01</small><strong>ネビュラ・ドライブ</strong><small>やさしい</small></button>
+      <button type="button" class="course" data-course="1" aria-pressed="false"><small>02</small><strong>リング・オブ・サターン</strong><small>ふつう</small></button>
+      <button type="button" class="course" data-course="2" aria-pressed="false"><small>03</small><strong>イベント・ホライズン</strong><small>むずかしい</small></button>
+    </div>
+    <p id="course-best"></p>
+    <div class="actions"><button type="button" class="primary" id="start">レース開始</button><button type="button" class="setting" data-motion aria-pressed="false">演出ひかえめ</button><button type="button" class="setting" data-mute aria-pressed="false">消音</button></div>
+    <p class="hint" id="control-hint">← → / A D で操舵　↑ ↓ / W S で飛行　Space でドリフト<br>Shift / X でオーバードライブ　R で再走　P / Esc で一時停止　M で消音</p>
+  </div>
+</main>
+<section class="screen" id="pause" aria-label="一時停止" hidden>
+  <div class="veil"></div>
+  <div class="menu">
+    <div class="kicker">一時停止</div><h2>PAUSE</h2>
+    <div class="actions"><button type="button" class="primary" id="resume">走行に戻る</button><button type="button" class="minor" id="restart">再走</button><button type="button" class="minor" id="leave">コース選択</button></div>
+    <div class="actions"><button type="button" class="setting" data-motion aria-pressed="false">演出ひかえめ</button><button type="button" class="setting" data-mute aria-pressed="false">消音</button></div>
+  </div>
+</section>
+<section class="screen" id="results" aria-label="レース結果" hidden>
+  <div class="veil"></div>
+  <div class="outcome">
+    <p class="kicker" id="result-course"></p><h2>FINISH</h2>
+    <div class="result-lead"><span class="number" id="grade"></span><div><span class="label">TIME</span><div class="number" id="finish-time"></div><p class="hint" id="result-delta"></p></div></div>
+    <dl class="results-data">
+      <div><dt class="label">順位</dt><dd id="finish-position"></dd></div><div><dt class="label">最大チェイン</dt><dd id="max-chain"></dd></div>
+      <div><dt class="label">テイクダウン</dt><dd id="takedowns"></dd></div><div><dt class="label">最高速</dt><dd id="top-speed"></dd></div>
+      <div><dt class="label">第 1 周</dt><dd id="lap-one"></dd></div><div><dt class="label">最終周</dt><dd id="lap-two"></dd></div>
+    </dl>
+    <p id="rank-gap"></p>
+    <div class="actions"><button type="button" class="primary" id="retry">もう一度走る</button><button type="button" class="minor" id="leave-results">コース選択</button></div>
+    <p class="hint" id="retry-hint">Space か R ですぐ再走</p>
+  </div>
+</section>
+<section class="screen" id="notice" hidden><div class="veil"></div><div class="menu"><h2>ワープレーサー</h2><p id="notice-text" role="status"></p></div></section>
+<script id="sim">
+(() => {
+  'use strict';
+  const STEP = 1 / 120;
+  const TAU = Math.PI * 2;
+  const ROAD = 18;
+  const CHAIN_TIME = 2.6;
+  const SWARM = 16;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const wrap = (x, n) => (x % n + n) % n;
+  const smooth = t => t * t * (3 - 2 * t);
+  function random(seed) {
+    let value = seed >>> 0 || 1;
+    return () => {
+      value ^= value << 13;
+      value ^= value >>> 17;
+      value ^= value << 5;
+      return (value >>> 0) / 4294967296;
+    };
+  }
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const unit = v => { const n = Math.hypot(...v); return v.map(x => x / n); };
+  const sub = (a, b) => a.map((x, i) => x - b[i]);
+  function rotate(v, axis, angle) {
+    const normal = cross(axis, v), along = dot(axis, v);
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return v.map((x, i) => x * c + normal[i] * s + axis[i] * along * (1 - c));
+  }
+  const control = (x, y, z, roll = 0, kind = 'road', width = 1) => ({p: [x, y, z], roll, kind, width});
+  function loop(x, y, z, direction, radius, forward, sideways) {
+    return Array.from({length: 17}, (_, i) => {
+      const t = i / 16, angle = t * TAU;
+      return control(x + sideways * t, y + radius * (1 - Math.cos(angle)),
+        z + direction * (forward * t + radius * Math.sin(angle)), .12 * Math.sin(angle));
+    });
+  }
+  const definitions = [
+    {name: 'ネビュラ・ドライブ', accent: [.17, .92, .86], secondary: [.81, .19, .49], limits: [63, 72, 84], points: [
+      control(0, 0, 0), control(-14, 24, 360, -.12), ...loop(15, 58, 820, 1, 110, 138, 118),
+      control(150, 45, 1240, .12), control(320, 140, 1650, .24, 'flight', 1.05),
+      control(745, 260, 1790, .21, 'flight', 1.13), control(1170, 192, 1570, -.1),
+      control(1350, 85, 1020, -.20), control(1320, -90, 380, -.25), control(1150, -225, -235, -.19),
+      control(755, -185, -700, -.26), control(350, -38, -720, -.16), control(45, -18, -435, 0)
+    ]},
+    {name: 'リング・オブ・サターン', accent: [.33, .69, 1], secondary: [.88, .64, .33], limits: [63, 72, 84], points: [
+      control(0, 0, 0), control(-15, 70, 385, -.12), control(12, 158, 790, 0, 'open'),
+      control(98, 225, 1130, 2.23, 'open', .95), control(250, 175, 1430, 4.47, 'open'),
+      control(505, 62, 1710, TAU, 'road'), control(925, -105, 1700, TAU + .2),
+      control(1350, -77, 1370, TAU + .22, 'tube', 1.09), control(1540, 95, 835, TAU + .32, 'tube', 1.13),
+      control(1520, 143, 360, TAU - .25, 'tube'), control(1320, 75, -140, TAU - .37),
+      control(985, -130, -585, TAU - .32), control(565, -195, -825, TAU - .21),
+      control(165, -65, -680, TAU - .11), control(4, -47, -345, TAU)
+    ]},
+    {name: 'イベント・ホライズン', accent: [1, .43, .12], secondary: [.99, .80, .57], limits: [67, 76, 88], points: [
+      control(0, 0, 0), control(-10, 145, 350, -.12), control(20, 143, 670, .22),
+      ...loop(38, -105, 1110, 1, 106, 140, 133), ...loop(218, -67, 1550, 1, 98, 125, 129),
+      control(625, 22, 1950, .30, 'flight', 1.13), control(1115, 220, 1900, .04, 'flight', 1.17),
+      control(1550, 96, 1520, -.36, 'flight', 1.08), control(1680, -185, 975, -.19),
+      control(1570, -270, 435, -.18), control(1380, -44, -315, -.27), control(1010, 53, -745, -.30),
+      control(565, -20, -865, -.24), control(185, -120, -730, -.14), control(13, -130, -415, 0)
+    ]}
+  ];
+  function spline(a, b, c, d, ab, bc, cd, t) {
+    const t2 = t * t, t3 = t2 * t;
+    const start = bc * ((b - a) / ab - (c - a) / (ab + bc) + (c - b) / bc);
+    const end = bc * ((c - b) / bc - (d - b) / (bc + cd) + (d - c) / cd);
+    return (2 * t3 - 3 * t2 + 1) * b + (t3 - 2 * t2 + t) * start +
+      (-2 * t3 + 3 * t2) * c + (t3 - t2) * end;
+  }
+  function buildTrack(definition, index) {
+    const points = definition.points.map(point => ({...point, p: point.p.map(value => value * [1.33, 1.37, 1.14][index])}));
+    const count = points.length, raw = [];
+    const rollPerLap = index === 1 ? TAU : 0;
+    let length = 0, last;
+    for (let i = 0; i <= count; i++) {
+      const [a, b, c, d] = [-1, 0, 1, 2].map(offset => points[wrap(i + offset, count)]);
+      const startRoll = b.roll + Math.floor(i / count) * rollPerLap;
+      const endRoll = c.roll + Math.floor((i + 1) / count) * rollPerLap;
+      const ab = Math.sqrt(Math.hypot(...sub(b.p, a.p)));
+      const bc = Math.sqrt(Math.hypot(...sub(c.p, b.p)));
+      const cd = Math.sqrt(Math.hypot(...sub(d.p, c.p)));
+      const steps = i === count ? 1 : Math.max(16, Math.ceil(bc * bc / 2.5));
+      for (let j = 0; j < steps; j++) {
+        const t = j / steps;
+        const p = b.p.map((value, k) => spline(a.p[k], value, c.p[k], d.p[k], ab, bc, cd, t));
+        if (last) length += Math.hypot(...sub(p, last));
+        raw.push({s: length, p, roll: mix(startRoll, endRoll, smooth(t)), kind: b.kind, width: ROAD * mix(b.width, c.width, smooth(t))});
+        last = p;
+      }
+    }
+    const intervals = Math.ceil(length / 6), step = length / intervals, samples = [];
+    let cursor = 0;
+    for (let i = 0; i <= intervals; i++) {
+      const s = i * step;
+      while (cursor < raw.length - 2 && raw[cursor + 1].s <= s) cursor++;
+      const a = raw[cursor], b = raw[cursor + 1], t = clamp((s - a.s) / (b.s - a.s), 0, 1);
+      samples.push({s, p: a.p.map((x, k) => mix(x, b.p[k], t)), roll: mix(a.roll, b.roll, t),
+        width: mix(a.width, b.width, t), kind: t < .99999 ? a.kind : b.kind});
+    }
+    let previousUp = [0, 1, 0];
+    for (let i = 0; i <= intervals; i++) {
+      const a = samples[wrap(i - 1, intervals)], b = samples[wrap(i + 1, intervals)];
+      const sample = samples[i], forward = unit(sub(b.p, a.p));
+      const right = unit(cross(previousUp, forward));
+      sample.up = previousUp = unit(cross(forward, right));
+      sample.forward = forward;
+    }
+    const first = samples[0], end = samples[intervals];
+    const correction = Math.atan2(dot(first.forward, cross(end.up, first.up)), dot(end.up, first.up));
+    for (const sample of samples) {
+      sample.up = rotate(sample.up, sample.forward, sample.roll + correction * sample.s / length);
+      sample.right = unit(cross(sample.up, sample.forward));
+    }
+    samples[intervals] = {...first, s: length, roll: rollPerLap};
+    const track = {...definition, index, length, samples, intervals, step, objects: [], groups: []};
+    populate(track);
+    return track;
+  }
+  function frame() {
+    return {p: [0, 0, 0], forward: [0, 0, 0], up: [0, 0, 0], right: [0, 0, 0], width: ROAD, kind: 'road'};
+  }
+  function sample(track, distance, out) {
+    const u = wrap(distance, track.length) / track.step, i = Math.min(track.intervals - 1, Math.floor(u)), t = u - i;
+    const a = track.samples[i], b = track.samples[i + 1];
+    for (let k = 0; k < 3; k++) {
+      out.p[k] = mix(a.p[k], b.p[k], t);
+      out.forward[k] = mix(a.forward[k], b.forward[k], t);
+      out.up[k] = mix(a.up[k], b.up[k], t);
+      out.right[k] = mix(a.right[k], b.right[k], t);
+    }
+    out.width = mix(a.width, b.width, t);
+    out.kind = a.kind;
+    return out;
+  }
+  function populate(track) {
+    const rng = random(71223 + track.index * 311), routeFrame = frame();
+    const add = (type, s, x, y, radius, group = -1) => track.objects.push({type, s, x, y, radius, group});
+    const rows = Math.round(track.length / 520), spacing = track.length / rows;
+    for (let row = 0; row < rows; row++) {
+      const s = 78 + row * spacing, lane = row < 1 ? 0 : (row % 2 ? 1 : -1) * (9.4 + rng() * 3.6);
+      sample(track, s, routeFrame);
+      if (routeFrame.kind !== 'flight') add('pad', s, lane, 0, 5.9);
+      const count = 5 + Math.floor(rng() * 8), group = track.groups.length;
+      const curve = row === 0 ? 0 : -Math.sign(lane) * (rng() * 7 - 3);
+      track.groups.push(count);
+      for (let i = 0; i < count; i++) {
+        const orbS = s + 38 + i * 15;
+        sample(track, orbS, routeFrame);
+        const altitude = routeFrame.kind === 'flight' ? Math.sin(orbS / 116) * 10 + 9 : 2.25;
+        add('orb', orbS, lane + curve * Math.sin(i / (count - 1) * Math.PI), altitude, 3.3, group);
+      }
+      const hazardS = s + spacing * .70;
+      sample(track, hazardS, routeFrame);
+      if (row > 0 && routeFrame.kind !== 'flight') {
+        const side = row % 4 < 2 ? 1 : -1;
+        add(row % 3 === 0 ? 'pillar' : 'rock', hazardS, side * (6.9 + rng() * 4), 2.4, 3.2 + rng() * 1.5);
+        if (track.index > 0 && row % 3 === 0) add('rock', hazardS + 23, -side * 14, 3, 3.4);
+      }
+    }
+    const pitch = track.index === 2 ? 132 : 139;
+    for (let s = 0; s < track.length; s += pitch) {
+      sample(track, s, routeFrame);
+      if (routeFrame.kind !== 'flight') continue;
+      add('ring', s, 8 * Math.sin(s / 141), 9 + 9 * Math.sin(s / 116), 10);
+    }
+    track.objects.sort((a, b) => a.s - b.s);
+  }
+  const tracks = definitions.map(buildTrack);
+  const neutral = Object.freeze({steer: 0, lift: 0, drift: false, overdrive: false});
+  function create(courseIndex = 0, seed = 1, options = {}) {
+    const track = tracks[clamp(Math.floor(courseIndex), 0, tracks.length - 1)] || tracks[0];
+    const rng = random(seed + track.index * 11939);
+    const rivals = Array.from({length: 19}, (_, i) => {
+      const gap = i < 6 ? [14, 32, 52, 76, 104, 136][i] : 136 + (i - 5) * 73 + Math.max(0, i - 12) * 95;
+      const s = options.demo ? gap + 310 : gap, lane = (i % 5 - 2) * 5.25;
+      return {id: i, s, prevS: s, x: lane, prevX: lane, y: 2.05, speed: options.demo ? 175 : 0,
+        pace: 160 + i * 3.1 + (i === 18 ? 5 : 0) + track.index * 1.7, phase: rng() * TAU,
+        away: 0, spin: 0, hitS: 0, hitX: 0, hitY: 0, kick: 0, bump: 0, pass: false, slip: false};
+    });
+    const drones = Array.from({length: SWARM}, (_, i) => ({id: rivals.length + i, active: false, s: 0, prevS: 0, x: 0, prevX: 0,
+      y: 2.05, speed: 150, phase: 0, away: 0, spin: 0, hitS: 0, hitX: 0, hitY: 0, kick: 0, bump: 0}));
+    const start = options.demo ? 38 : 0;
+    return {track, seed, rivals, drones, targets: [...rivals, ...drones], rng, events: [], road: frame(), look: frame(),
+      phase: options.demo ? 'race' : 'countdown', countdown: options.quick ? .92 : 3, countdownNumber: 0,
+      demo: Boolean(options.demo), s: start, prevS: start, x: 0, prevX: 0, y: 2.1, prevY: 2.1,
+      vx: 0, vy: 0, bank: 0, prevBank: 0, yaw: 0, prevYaw: 0, speed: options.demo ? 165 : 0,
+      prevSpeed: 0, time: 0, lap: 1, lapTimes: [0, 0], rank: 20, topSpeed: 0,
+      chain: 0, chainTime: 0, maxChain: 0, boost: 0, boostTarget: 0, boostTime: 0, penalty: 1, boostDuration: 1.5,
+      contact: 0, wall: 0, energy: 0, overdrive: 0, freeze: 0, freezeReason: '', rampage: 0,
+      takedowns: 0, slipTime: 0, slipRival: -1, ringStreak: 0, drift: 0, driftStage: 0,
+      holding: false, rocket: false, finishTime: 0, finish: 0,
+      nextObject: 0, collected: new Uint8Array(track.objects.length * 2),
+      groupHits: new Uint8Array(track.groups.length * 2), trace: [], nextTrace: 0,
+      pilotInput: {...neutral}};
+  }
+  function emit(state, type, value = 0, side = 0) {
+    state.events.push({type, value, side});
+  }
+  function reward(state, type, energy, side = 0) {
+    state.chain++;
+    state.chainTime = CHAIN_TIME;
+    state.maxChain = Math.max(state.chain, state.maxChain);
+    state.energy = Math.min(100, state.energy + energy * .68);
+    emit(state, type, state.chain, side);
+    if (state.chain === 10 || state.chain === 25 || state.chain % 50 === 0) emit(state, 'milestone', state.chain);
+  }
+  function reduceChain(state, keep) {
+    state.chain = Math.floor(state.chain * keep);
+    state.chainTime = state.chain ? CHAIN_TIME : 0;
+  }
+  function boost(state, amount, duration) {
+    state.boostTarget = Math.min(162, Math.max(state.boostTarget, amount) + Math.min(state.boostTarget, amount) * .36);
+    state.boostTime = .13;
+    state.boostDuration = duration;
+  }
+  function ceiling(chain) {
+    return 170 * (1 + .42 * (1 - Math.exp(-chain / 48)));
+  }
+  function advanceObjects(state, flight) {
+    const {objects, groups, length} = state.track, count = objects.length;
+    let slot = state.nextObject;
+    while (slot < count * 2 && objects[slot % count].s + Math.floor(slot / count) * length < state.s - 10) {
+      if (objects[slot % count].type === 'ring' && !state.collected[slot]) state.ringStreak = 0;
+      slot++;
+    }
+    state.nextObject = slot;
+    for (; slot < count * 2; slot++) {
+      const object = objects[slot % count], lap = Math.floor(slot / count);
+      const offset = object.s + lap * length - state.s;
+      if (offset > 14) break;
+      if (state.collected[slot]) continue;
+      const dx = object.x - state.x, dy = object.y - state.y;
+      if (object.type === 'orb') {
+        const dist = Math.hypot(dx, dy * (flight ? 1 : .4));
+        if (dist < 8.8) {
+          state.vx += dx * 8 * STEP;
+          if (flight) state.vy += dy * 6 * STEP;
+        }
+        if (Math.abs(offset) > 5.2 || dist > 6.2) continue;
+        state.collected[slot] = 1;
+        reward(state, 'orb', .66);
+        const group = lap * groups.length + object.group;
+        if (++state.groupHits[group] === groups[object.group]) {
+          reward(state, 'perfect', 2.3);
+        }
+      } else if (Math.abs(offset) <= 3.5) {
+        if (object.type === 'pad' && !flight && Math.abs(dx) <= object.radius) {
+          state.collected[slot] = 1;
+          boost(state, 70, 1.55);
+          reward(state, 'boost', 4.3);
+        } else if (object.type === 'ring' && Math.hypot(dx, dy) < object.radius - 1.4) {
+          state.collected[slot] = 1;
+          state.ringStreak++;
+          reward(state, 'ring', 4.2);
+          boost(state, 39 + Math.min(state.ringStreak, 4) * 10, 1.58);
+        } else if (object.type === 'rock' || object.type === 'pillar') {
+          const dist = Math.hypot(dx, dy * .72);
+          const danger = object.radius + 1.15;
+          if (dist < danger) {
+            state.collected[slot] = state.overdrive > 0 ? 2 : 1;
+            if (state.overdrive > 0) {
+              reward(state, 'shatter', 2, Math.sign(dx));
+              emit(state, 'debris', slot, Math.sign(dx));
+            } else if (state.contact <= 0) {
+              state.penalty = .65;
+              state.speed *= .65;
+              state.contact = .7;
+              state.vx -= (Math.sign(dx) || 1) * 21;
+              emit(state, 'impact', 0, Math.sign(dx));
+            }
+          } else if (offset <= .4 && dist < danger + 5.2) {
+            state.collected[slot] = 1;
+            reward(state, 'nearMiss', 2.7, Math.sign(dx));
+          }
+        }
+      }
+    }
+  }
+  function launchSwarm(state) {
+    const sway = state.rng() * TAU;
+    for (let i = 0; i < SWARM; i++) {
+      const drone = state.drones[i];
+      drone.s = drone.prevS = state.s + 105 + i * 88;
+      drone.x = drone.prevX = 10.5 * Math.sin(sway + i * .72);
+      drone.active = true;
+      drone.away = drone.spin = drone.bump = 0;
+    }
+  }
+  function takeDown(state, target, extension, freeze) {
+    target.away = 3.4;
+    target.spin = 0;
+    target.hitS = target.s;
+    target.hitX = target.x;
+    target.hitY = target.y;
+    target.kick = Math.sign(target.x - state.x) || (target.id % 2 ? -1 : 1);
+    state.overdrive += extension;
+    state.takedowns++;
+    state.rampage++;
+    state.freeze = freeze;
+    state.freezeReason = 'hit';
+    reward(state, 'takedown', 1, target.kick);
+  }
+  function advanceDrones(state) {
+    let guided = false;
+    for (const drone of state.drones) {
+      if (!drone.active) continue;
+      drone.prevS = drone.s;
+      drone.prevX = drone.x;
+      if (drone.away > 0) {
+        drone.away -= STEP;
+        drone.spin += STEP;
+        if (drone.spin >= .67 && drone.spin - STEP < .67) emit(state, 'explode', drone.id, drone.kick);
+        if (drone.spin > .8) drone.active = false;
+        continue;
+      }
+      drone.s += drone.speed * STEP;
+      drone.bump *= .971;
+      drone.x = clamp(drone.x + drone.bump * STEP * 4, -15, 15);
+      const index = Math.floor(wrap(drone.s, state.track.length) / state.track.step);
+      const altitude = state.track.samples[index].kind === 'flight' ? 7 : 2.05;
+      drone.y += (altitude - drone.y) * STEP * 7;
+      const gap = drone.s - state.s, dx = drone.x - state.x, dy = drone.y - state.y;
+      if (gap < -34) { drone.active = false; continue; }
+      if (state.overdrive > 0) {
+        if (!guided && gap > 0 && gap < 130 && Math.abs(dx) < 10) {
+          guided = true;
+          state.vx += dx * 15 * STEP;
+          state.vy += dy * 9 * STEP;
+        }
+        if (Math.abs(gap) < 5 && Math.abs(dx) < 6.2 && Math.abs(dy) < 8) takeDown(state, drone, .1, .035);
+      } else if (state.contact <= 0 && Math.abs(gap) < 4.3 && Math.abs(dx) < 4.6 && Math.abs(dy) < 4.5) {
+        const direction = Math.sign(dx) || 1;
+        state.contact = .27;
+        state.vx -= direction * 13;
+        drone.bump += direction * 5;
+        emit(state, 'bump', 0, direction);
+      }
+    }
+  }
+  function advanceRivals(state) {
+    const previousRank = state.rank;
+    let rank = 1, behind = -1, slipDistance = Infinity;
+    for (const rival of state.rivals) {
+      rival.prevS = rival.s;
+      rival.prevX = rival.x;
+      if (rival.away > 0) {
+        rival.away -= STEP;
+        rival.spin += STEP;
+        if (rival.spin >= .67 && rival.spin - STEP < .67) emit(state, 'explode', rival.id, rival.kick);
+        if (rival.away <= 0) {
+          rival.s = rival.prevS = Math.max(0, state.s - 66 - rival.id * 2);
+          rival.speed = state.speed * .75;
+          rival.x = rival.prevX = (rival.id % 3 - 1) * 10;
+          rival.bump = 0;
+        }
+        continue;
+      }
+      const gap = rival.s - state.s, before = rival.prevS - state.prevS;
+      const catchup = clamp(-gap * (rival.id >= 17 ? .095 : .016), -9, rival.id >= 17 ? 105 : 18);
+      const elite = rival.id >= 17 ? 26 + smooth(clamp((rival.s / state.track.length - 1.25) * 1.35, 0, 1)) * 27 : 0;
+      const speed = rival.pace + catchup + elite + 8 * Math.sin(state.time * .34 + rival.phase);
+      rival.speed += (speed - rival.speed) * Math.min(1, STEP * 3.6);
+      rival.s += rival.speed * STEP;
+      rival.bump *= .971;
+      rival.x = (rival.id % 5 - 2) * 5.25 + Math.sin(rival.s / 142 + rival.phase) * 3.1 + rival.bump;
+      rival.x = clamp(rival.x, -15, 15);
+      const sampleIndex = Math.floor(wrap(rival.s, state.track.length) / state.track.step);
+      const air = state.track.samples[sampleIndex].kind === 'flight';
+      const altitude = air ? 5.5 + Math.sin(rival.s / 116 + rival.phase) * 4.6 : 2.05;
+      rival.y += (altitude - rival.y) * STEP * 7;
+      const dx = rival.x - state.x;
+      const dy = rival.y - state.y;
+      if (Math.abs(gap) < 4.3 && Math.abs(dx) < 4.6 && Math.abs(dy) < 4.5) {
+        if (state.overdrive > 0) {
+          takeDown(state, rival, .7, .05);
+          continue;
+        }
+        if (state.contact <= 0) {
+          state.contact = .27;
+          const direction = Math.sign(dx) || 1;
+          state.vx -= direction * 13;
+          rival.bump += direction * 5;
+          emit(state, 'bump', 0, direction);
+        }
+      }
+      if (rival.s > state.s) rank++;
+      if (gap > 28) rival.pass = false;
+      if (before >= 0 && rival.s <= state.s) {
+        if (!rival.pass) {
+          rival.pass = true;
+          reward(state, 'overtake', 4, Math.sign(dx));
+          if (Math.abs(dx) < 11 && Math.abs(dy) < 5 && (Math.abs(dx) > 4.4 || Math.abs(dy) > 4.4)) {
+            reward(state, 'nearMiss', 2.7, Math.sign(dx));
+          }
+        }
+        if (rival.slip) {
+          rival.slip = false;
+          boost(state, 86, 1.52);
+          emit(state, 'slingshot', state.chain);
+        }
+      }
+      if (gap > 3 && gap < 53 && gap < slipDistance && Math.abs(dx) < 5.7 && Math.abs(dy) < 4.8) {
+        behind = rival.id;
+        slipDistance = gap;
+      }
+    }
+    state.rank = rank;
+    if (rank < previousRank) emit(state, 'rank', rank);
+    if (behind < 0 || state.slipRival !== behind) {
+      state.slipRival = behind;
+      state.slipTime = 0;
+    } else if (state.slipTime < .6) {
+      state.slipTime += STEP;
+      if (state.slipTime >= .6 && !state.rivals[behind].slip) {
+        state.rivals[behind].slip = true;
+        boost(state, 48, 1.26);
+        reward(state, 'slipstream', 6);
+      }
+    }
+  }
+  function autopilot(state) {
+    const input = state.pilotInput, {track} = state, count = track.objects.length;
+    let targetX = 0, targetY = 3.2, nearest = 100;
+    sample(track, state.s + 12, state.look);
+    const flying = state.look.kind === 'flight';
+    for (let slot = state.nextObject; slot < Math.min(count * 2, state.nextObject + 32); slot++) {
+      const object = track.objects[slot % count], offset = object.s + Math.floor(slot / count) * track.length - state.s;
+      if (offset > 108) break;
+      if (state.collected[slot] || offset < 1) continue;
+      const weight = offset - (object.type === 'ring' && flying ? 39 : 0);
+      if (weight < nearest && (object.type === 'orb' || object.type === 'pad' || object.type === 'ring')) {
+        targetX = object.x;
+        targetY = object.type === 'ring' || object.type === 'orb' ? object.y : 2.1;
+        nearest = weight;
+      }
+    }
+    if (state.overdrive > .25) {
+      let distance = 70;
+      for (const rival of state.targets) {
+        const relative = rival.s - state.s;
+        if (rival.active === false || relative < 6 || relative >= distance || rival.away > 0 || Math.abs(rival.x - state.x) > 10) continue;
+        targetX = rival.x;
+        targetY = rival.y;
+        distance = relative;
+      }
+    }
+    input.steer = clamp((targetX - state.x) * .14 - state.vx * .023, -.94, .94);
+    input.lift = flying ? clamp((targetY - state.y) * .16 - state.vy * .027, -1, 1) : 0;
+    input.drift = state.phase === 'countdown' ? state.countdown < .23 : state.time % 6.15 > 4.52;
+    if (input.drift && Math.abs(input.steer) < .25 && state.phase === 'race' && nearest > 62) {
+      input.steer += Math.sin(state.time * 4.3) * .42;
+    }
+    input.overdrive = state.energy >= 100 && state.overdrive <= 0;
+    return input;
+  }
+  function grade(track, time, rank) {
+    if (time <= track.limits[0] && rank === 1) return 'S';
+    if (time <= track.limits[1] && rank <= 3) return 'A';
+    if (time <= track.limits[2] && rank <= 8) return 'B';
+    return 'C';
+  }
+  function step(state, input = neutral) {
+    state.events.length = 0;
+    state.prevS = state.s;
+    state.prevX = state.x;
+    state.prevY = state.y;
+    state.prevBank = state.bank;
+    state.prevYaw = state.yaw;
+    state.prevSpeed = state.speed;
+    if (state.phase === 'results') return state.events;
+    if (state.phase === 'countdown') {
+      if (input.drift && !state.holding && state.countdown <= .3) state.rocket = true;
+      state.holding = Boolean(input.drift);
+      state.countdown -= STEP;
+      const number = Math.round(Math.ceil(state.countdown));
+      if (number > 0 && number !== state.countdownNumber) {
+        state.countdownNumber = number;
+        emit(state, 'countdown', number);
+      }
+      if (state.countdown > 0) return state.events;
+      state.phase = 'race';
+      state.speed = state.rocket ? 180 : 92;
+      for (const rival of state.rivals) rival.speed = rival.pace * .78;
+      emit(state, 'go');
+      if (state.rocket) {
+        boost(state, 95, 1.5);
+        reward(state, 'rocket', 8);
+      }
+    }
+    if (state.phase === 'finish') {
+      state.finish += STEP;
+      state.s += state.speed * STEP * .23;
+      if (state.finish >= .8) {
+        state.phase = 'results';
+        emit(state, 'result');
+      }
+      return state.events;
+    }
+    if (state.freeze > 0) {
+      for (const rival of state.targets) {
+        rival.prevS = rival.s;
+        rival.prevX = rival.x;
+      }
+      state.freeze -= STEP;
+      if (state.freeze <= 0 && state.freezeReason === 'overdrive') {
+        state.overdrive = 5;
+        launchSwarm(state);
+        emit(state, 'overdrive');
+      }
+      return state.events;
+    }
+    if (input.overdrive && state.energy >= 100 && state.overdrive <= 0) {
+      state.energy = 0;
+      state.rampage = 0;
+      state.freeze = .12;
+      state.freezeReason = 'overdrive';
+      emit(state, 'charge');
+      return state.events;
+    }
+    state.time += STEP;
+    state.overdrive = Math.max(0, state.overdrive - STEP);
+    state.chainTime = Math.max(0, state.chainTime - STEP);
+    if (state.chain > 0 && state.chainTime === 0) reduceChain(state, .5);
+    state.contact = Math.max(0, state.contact - STEP);
+    state.wall = Math.max(0, state.wall - STEP);
+    state.penalty = Math.min(1, state.penalty + STEP * .5);
+    const steer = clamp(Number(input.steer) || 0, -1, 1), lift = clamp(Number(input.lift) || 0, -1, 1);
+    sample(state.track, state.s, state.road);
+    sample(state.track, state.s + 24, state.look);
+    const flight = state.road.kind === 'flight';
+    const turn = dot(state.look.forward, state.road.right);
+    if (input.drift) {
+      state.drift = Math.min(2.5, state.drift + STEP * (.59 + Math.abs(steer) * 1.32 + Math.abs(turn) * 1.2));
+      const stage = state.drift >= 1.45 ? 3 : state.drift >= .84 ? 2 : state.drift >= .34 ? 1 : 0;
+      if (stage > state.driftStage) emit(state, 'driftStage', stage, Math.sign(steer));
+      state.driftStage = stage;
+    } else if (state.holding) {
+      if (state.driftStage) {
+        boost(state, [0, 42, 71, 110][state.driftStage], 1.12 + .17 * state.driftStage);
+        reward(state, 'drift', 1.8 + state.driftStage * 1.8, state.driftStage);
+      }
+      state.drift = state.driftStage = 0;
+    }
+    state.holding = Boolean(input.drift);
+    const damping = state.holding ? 5.3 : 10.5;
+    const limit = state.road.width - 1.25;
+    const edge = steer * state.x > 0 ? smooth(clamp((Math.abs(state.x) / limit - .7) / .3, 0, 1)) : 0;
+    const lateral = steer * (state.holding ? 38 : 47) * (1 - edge * .8) - turn * (state.holding ? 11 : 7);
+    state.vx += (lateral - state.vx) * STEP * damping;
+    state.x += state.vx * STEP;
+    if (Math.abs(state.x) > limit) {
+      const side = Math.sign(state.x);
+      state.x = side * limit;
+      state.vx = -side * (state.overdrive > 0 ? 8 : 13);
+      if (!flight && state.road.kind !== 'open' && state.wall <= 0) {
+        state.wall = .6;
+        if (state.overdrive <= 0) {
+          state.penalty = Math.min(.95, state.penalty);
+          reduceChain(state, .8);
+          emit(state, 'wall', 0, side);
+        } else {
+          emit(state, 'bounce', 0, side);
+        }
+      }
+    }
+    if (flight) {
+      const ahead = Math.floor(wrap(state.s + state.speed * .25, state.track.length) / state.track.step);
+      const landing = state.track.samples[ahead].kind !== 'flight';
+      const desired = landing ? (2.1 - state.y) * 7 : lift * 37 - (state.y - 4.5) * 1.8;
+      state.vy += (desired - state.vy) * STEP * (landing ? 12 : 8);
+      state.y = clamp(state.y + state.vy * STEP, -14, 24);
+    } else {
+      state.vy *= .91;
+      state.y += (2.1 - state.y) * STEP * 12;
+      state.ringStreak = 0;
+    }
+    state.bank += (-(steer * (state.holding ? .57 : .31) + state.vx * .004) - state.bank) * STEP * 13;
+    state.yaw += ((state.holding ? -steer * .35 : steer * .09) - state.yaw) * STEP * 11;
+    state.boostTime = Math.max(0, state.boostTime - STEP);
+    if (state.boostTime <= 0) state.boostTarget *= Math.exp(-STEP * 3.1 / state.boostDuration);
+    state.boost += (state.boostTarget - state.boost) * STEP * (state.boostTarget > state.boost ? 29 : 9);
+    const target = (state.overdrive > 0 ? 380 : ceiling(state.chain) + state.boost) * state.penalty;
+    state.speed += (target - state.speed) * STEP * (state.overdrive > 0 ? 19 : 8.2);
+    state.s += state.speed * STEP;
+    state.topSpeed = Math.max(state.topSpeed, state.speed);
+    advanceObjects(state, flight);
+    advanceRivals(state);
+    advanceDrones(state);
+    if (!state.demo && state.time >= state.nextTrace) {
+      state.trace.push(Math.round(state.s * 2), Math.round(state.x * 10), Math.round(state.y * 10));
+      state.nextTrace += .20;
+    }
+    if (state.s >= state.track.length && state.lap === 1) {
+      state.lap = 2;
+      state.lapTimes[0] = state.time;
+      emit(state, 'lap', 2);
+    }
+    if (state.s >= state.track.length * 2) {
+      state.finishTime = state.time;
+      state.lapTimes[1] = state.time - state.lapTimes[0];
+      state.phase = 'finish';
+      emit(state, 'finish', state.rank);
+    }
+    return state.events;
+  }
+  globalThis.WarpSim = Object.freeze({STEP, CHAIN_TIME, tracks, create, frame, sample, step, autopilot, ceiling, grade, wrap, mix, clamp, random});
+})();
+</script>
+<script id="view">
+(() => {
+  'use strict';
+  const {STEP, tracks, sample, frame, mix, clamp, wrap, random} = WarpSim;
+  const TAU = Math.PI * 2;
+  const $ = id => document.getElementById(id);
+  const canvas = $('world');
+  const ui = {};
+  for (const id of ['hud','title','pause','results','notice','notice-text','position-value','lap-value','time','speed','chain','chain-value','chain-bar','energy','energy-bar','energy-label','drift-status','announcement','action-text','action-detail','signal','flash','course-best','control-hint','touch-drive','touch-od','touch-pause','result-course','grade','finish-time','result-delta','finish-position','max-chain','takedowns','top-speed','lap-one','lap-two','rank-gap']) ui[id] = $(id);
+  const courses = document.querySelectorAll('.course');
+  const motionButtons = document.querySelectorAll('[data-motion]');
+  const muteButtons = document.querySelectorAll('[data-mute]');
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const settingsKey = 'warp-racer-settings-v1';
+  const bestKey = course => `warp-racer-best-v1-${course}`;
+  function read(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Embedded play can have storage disabled. */ }
+  }
+  const saved = read(settingsKey);
+  let reduced = saved?.reduced ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let muted = saved?.muted ?? false;
+  const best = tracks.map((_, i) => {
+    const record = read(bestKey(i));
+    return record && Number.isFinite(record.time) && record.time > 0 && Number.isInteger(record.rank) &&
+      typeof record.grade === 'string' && Array.isArray(record.trace) && record.trace.length >= 6 ? record : null;
+  });
+  const formatter = new Intl.NumberFormat('ja-JP');
+  const timeText = seconds => {
+    const centis = Math.floor(Math.max(0, seconds) * 100 + .000001);
+    return `${Math.floor(centis / 6000)}:${String(Math.floor(centis / 100) % 60).padStart(2, '0')}.${String(centis % 100).padStart(2, '0')}`;
+  };
+  const setText = (element, text) => { if (element.textContent !== String(text)) element.textContent = text; };
+  const kmh = speed => Math.round(speed * 4.89);
+  const add = (a, b, factor = 1) => [a[0] + b[0] * factor, a[1] + b[1] * factor, a[2] + b[2] * factor];
+  const unit = v => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const colors = {
+    white: [1, .97, .98], cyan: [.19, .99, .95], blue: [.27, .52, 1], amber: [1, .53, .16], pink: [1, .23, .58],
+    gold: [1, .78, .29], purple: [.73, .41, 1], danger: [1, .18, .22], steel: [.35, .51, .66],
+    rivals: [[.34, .69, 1], [1, .35, .24], [.71, .48, .99], [.59, .99, .53], [1, .68, .28], [1, .34, .64]]
+  };
+  const driftColors = [colors.cyan, colors.blue, colors.amber, colors.pink];
+  const fullscreenVertex = `#version 300 es
+    out vec2 vUV;
+    void main() {
+      vUV = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+      gl_Position = vec4(vUV * 2.0 - 1.0, 0.0, 1.0);
+    }`;
+  const fragmentHeader = `#version 300 es
+    precision highp float;
+    precision highp sampler2D;
+    in vec2 vUV;
+    out vec4 pixel;`;
+  const skyBake = fragmentHeader + `
+    uniform int uCourse;
+    const float PI = 3.14159265;
+    float hash(vec3 p) { p = fract(p * .3183099 + .13); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float noise(vec3 p) {
+      vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+      return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+        mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+    }
+    float fbm(vec3 p) {
+      float f = 0., a = .55;
+      for(int i=0;i<5;i++) { f += a*noise(p); p = p*2.13+vec3(14.1,5.5,9.7); a *= .47; }
+      return f;
+    }
+    vec3 stars(vec2 uv,float grid,float rarity) {
+      vec2 p = uv * vec2(grid*2.,grid), id = floor(p), q = fract(p)-.5;
+      float seed = hash(vec3(id,grid)), tint = hash(vec3(id,14.));
+      vec2 jitter = vec2(hash(vec3(id,11.)),hash(vec3(id,23.)))-.5;
+      float d = length(q-jitter*.54), point = exp(-d*d*97.)*smoothstep(rarity,1.,seed);
+      return mix(vec3(.28,.61,1.),vec3(1.,.8,.57),tint) * point;
+    }
+    void main() {
+      float lon = (vUV.x-.5)*2.*PI, lat = (vUV.y-.5)*PI;
+      vec3 dir = vec3(sin(lon)*cos(lat),sin(lat),cos(lon)*cos(lat));
+      vec3 base = vec3(.009,.016,.043), warm = vec3(.42,.058,.22), cool = vec3(.046,.35,.39);
+      if(uCourse==1) { base = vec3(.008,.018,.044); warm = vec3(.18,.22,.43); cool = vec3(.07,.22,.38); }
+      if(uCourse==2) { base = vec3(.029,.013,.026); warm = vec3(.37,.074,.03); cool = vec3(.24,.12,.18); }
+      vec3 nebP = dir*vec3(3.4,5.4,3.5)+float(uCourse)*10.;
+      vec3 bend = vec3(fbm(nebP+3.),fbm(nebP+8.),fbm(nebP+17.));
+      float fog = fbm(nebP*1.55+3.6*bend), detail = fbm(nebP*4.+bend*5.);
+      float band = exp(-pow(abs(dot(dir,normalize(vec3(.17,1.,-.26)))+.055*sin(lon*3.))*2.7,1.38));
+      float clouds = smoothstep(.21,.74,fog) * band;
+      float edge = exp(-abs(fog-.49)*15.) * pow(detail,1.15) * band;
+      vec3 col = base + clouds * mix(cool,warm,smoothstep(.3,.67,bend.x)) * (.61+detail*.75);
+      col += edge * mix(cool,warm,smoothstep(.24,.65,bend.z)) * .27;
+      col *= .69+.4*smoothstep(.27,.65,fbm(nebP*2.8+5.));
+      col += stars(vUV,505.,.84)*.55+stars(vUV,233.,.93)*.75+stars(vUV,131.,.982)*1.3;
+      vec3 center = normalize(uCourse==0 ? vec3(-.35,.20,1.) : uCourse==1 ? vec3(.48,.39,1.) : vec3(.24,.19,1.));
+      vec3 horiz = normalize(cross(vec3(0,1,0),center)), vert = cross(center,horiz);
+      vec2 xy = vec2(dot(dir,horiz),dot(dir,vert));
+      float front = step(0.,dot(dir,center));
+      if(uCourse<2 && front>.5) {
+        float rad = uCourse==0 ? .132 : .237;
+        float r = length(xy);
+        vec3 atmosphere = uCourse==0 ? vec3(.23,.72,.99) : vec3(.66,.77,1.);
+        col += atmosphere * exp(-abs(r-rad)*83.) * (.25+.16*smoothstep(-rad,rad,xy.x));
+        vec2 q = mat2(.94,-.34,.34,.94)*xy;
+        float rings = length(q/vec2(1.,.27));
+        float ringMask = smoothstep(rad*1.26,rad*1.37,rings)*(1.-smoothstep(rad*2.1,rad*2.17,rings));
+        float ringsDetail = .51+.25*sin(rings*192.)+.10*sin(rings*352.)+.09*sin(rings*686.);
+        ringMask *= ringsDetail*(1.-.64*exp(-pow((rings-rad*1.71)*155.,2.)));
+        vec3 ringColor = mix(vec3(.32,.42,.57),vec3(.76,.67,.51),smoothstep(-rad,rad,q.x));
+        if(uCourse==1 && q.y>0.) col = mix(col,ringColor,ringMask*.77);
+        if(r<rad) {
+          vec2 nxy = xy/rad; float nz = sqrt(max(0.,1.-dot(nxy,nxy)));
+          vec3 norm = vec3(nxy,nz);
+          float lit = max(0.,dot(norm,normalize(vec3(-.59,.66,.45))));
+          float strata = fbm(vec3(nxy.x*2.,nxy.y*19.,nz*2.));
+          float layers = .5+.5*sin(nxy.y*63.+strata*6.+fbm(norm*8.)*1.8);
+          float swirl = fbm(norm*7.5+vec3(2.4,1.9,3.)*strata);
+          vec3 surface = uCourse==0 ? mix(vec3(.025,.083,.18),vec3(.33,.61,.76),swirl*1.3) :
+            mix(vec3(.17,.20,.31),vec3(.82,.69,.47),clamp(strata*.82+layers*.25,0.,1.));
+          col = surface * (.084+pow(lit,.72)*.92)+atmosphere*pow(1.-nz,4.)*(.30+.27*lit);
+        }
+        if(uCourse==1 && q.y<=0.) col = mix(col,ringColor,ringMask*.82);
+      }
+      if(uCourse==2 && front>.5) {
+        vec2 q = mat2(.96,-.28,.28,.96)*xy;
+        float r = length(q), disk = length(q/vec2(1.,.24)), hole = .143;
+        float arc = exp(-abs(r-hole)*123.) * (.45+.55*smoothstep(-.13,.14,q.y));
+        float body = smoothstep(.14,.19,disk)*(1.-smoothstep(.38,.61,disk));
+        float threads = .5+.5*sin(disk*137.+fbm(vec3(q*27.,4.))*5.);
+        float hot = body*(.26+.74*pow(threads,3.))*(.61+.39*sin(atan(q.y,q.x)+.7));
+        float lens = exp(-abs(length(vec2(q.x,q.y*.78))-.17)*66.)*.39;
+        if(r<hole) col *= .018;
+        col += vec3(1.,.48,.13)*(arc*.93+lens+hot*.89);
+        col += vec3(1.,.89,.71)*(arc*.62+pow(hot,3.)*.83);
+      }
+      pixel = vec4(col,1.);
+    }`;
+  const skyFragment = fragmentHeader + `
+    uniform sampler2D uSky;
+    uniform vec3 uRight, uUp, uForward;
+    uniform vec2 uSlope;
+    uniform float uWarp, uTime;
+    float hash(float x) { return fract(sin(x*91.712)*43758.545); }
+    void main() {
+      vec2 p = vUV*2.-1.;
+      vec3 d = normalize(uForward+uRight*p.x*uSlope.x+uUp*p.y*uSlope.y);
+      vec2 uv = vec2(atan(d.x,d.z)*.159154943+.5,asin(clamp(d.y,-1.,1.))*.318309886+.5);
+      vec3 col = texture(uSky,uv).rgb * 1.22;
+      if(uWarp>.001) {
+        vec2 q = p*vec2(uSlope.x/uSlope.y,1.);
+        float a = atan(q.y,q.x), r = length(q);
+        float lanes = a*48., id = floor(lanes), seed = hash(id);
+        float line = exp(-abs(fract(lanes)-.5)*39.)*smoothstep(.26,.96,seed);
+        float flow = pow(max(0.,sin(log(max(.03,r))*14.-uTime*(24.+seed*22.)+seed*90.)),2.);
+        col = mix(col,col*vec3(.65,.42,1.5)+vec3(.017,.007,.055),uWarp*.88);
+        col += mix(vec3(.33,.11,.96),vec3(.65,.91,1.25),seed)*line*flow*smoothstep(.13,.66,r)*uWarp*2.1;
+      }
+      pixel = vec4(col,1.);
+    }`;
+  const roadVertex = `#version 300 es
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNormal;
+    layout(location=2) in vec3 aSurface;
+    uniform mat4 uView;
+    out vec3 vWorld, vNormal, vSurface;
+    void main() { vWorld=aPos; vNormal=aNormal; vSurface=aSurface; gl_Position=uView*vec4(aPos,1.); }`;
+  const roadFragment = `#version 300 es
+    precision highp float;
+    in vec3 vWorld, vNormal, vSurface;
+    out vec4 pixel;
+    uniform vec3 uEye, uAccent, uSecondary;
+    uniform float uWarp, uTime;
+    float stripe(float p,float w) { return 1.-smoothstep(w,w+max(.012,fwidth(p)),abs(p)); }
+    void main() {
+      vec3 n=normalize(vNormal), toEye=normalize(uEye-vWorld);
+      vec3 color, edge=mix(uAccent,vec3(.63,.33,1.),uWarp);
+      float s=vSurface.x, x=vSurface.y, m=vSurface.z;
+      float spec=pow(max(0.,dot(n,normalize(toEye+normalize(vec3(-.4,.55,.64))))),11.);
+      float fog=exp(-length(uEye-vWorld)*.00059);
+      float steel=.6+.4*sin(s*.37+x*22.);
+      if(m>5.5) {
+        float check=mod(floor(s*.20)+floor((x+1.)*10.),2.);
+        pixel=vec4(mix(vec3(.019,.04,.072),vec3(.59,.86,.96),check)*fog,1.);
+        return;
+      }
+      if(m<.5) {
+        float ax=abs(x), crossbar=stripe(fract(s/21.)-.5,.022);
+        float panel=stripe(fract(s/9.)-.5,.014)*.24+stripe(fract((x+.02)*5.)-.5,.019)*.25;
+        float tread=stripe(fract(s/4.5+x*1.65)-.5,.065)*smoothstep(.82,.93,ax);
+        float lane=stripe(ax-.52,.010)*smoothstep(.40,.49,fract(s/47.));
+        float arrow=stripe(fract((s-8.*ax)/63.)-.5,.026)*smoothstep(.13,.2,ax)*(1.-smoothstep(.56,.62,ax));
+        float curbs=stripe(fract(s/13.)-.5,.28)*smoothstep(.88,.96,ax);
+        float ribs=stripe(fract(s/32.)-.5,.025)*smoothstep(.69,.85,ax);
+        color=vec3(.030,.052,.081)*(1.+steel*.33+spec*1.7)+uSecondary*spec*.105;
+        color+=edge*(crossbar*.14+panel*.06+lane*.57+arrow*.48+curbs*.20+ribs*.24);
+        color+=edge*pow(ax,9.)*.26;
+      } else if(m<1.5) {
+        color=edge*(1.23+stripe(fract(s/26.)-.5,.20)*.86);
+      } else if(m<2.5) {
+        float panel=stripe(fract(s/18.)-.5,.07);
+        float vent=stripe(fract(s/4.7)-.5,.21);
+        color=vec3(.030,.050,.079)+edge*(.07+panel*.28+vent*.09)+uSecondary*spec*.16;
+      } else if(m<3.5) {
+        float ribs=stripe(fract(s/46.)-.5,.033);
+        float seams=stripe(fract(x*2.)-.5,.012);
+        float fres=pow(1.-abs(dot(toEye,n)),3.);
+        color=edge*(.04+fres*.24+ribs*.68+seams*.15);
+        pixel=vec4(color*fog,clamp(.028+fres*.16+ribs*.29+seams*.1,0.,.62));
+        return;
+      } else if(m<4.5) {
+        float fins=stripe(fract(s/12.)-.5,.13);
+        color=mix(edge*.12,edge*.75,fins)*(.4+spec);
+      } else {
+        float mark=stripe(fract((s+abs(x)*11.)/5.)-.5,.265);
+        color=vec3(.027,.08,.12)+vec3(.15,.94,1.0)*(.16+mark*1.53);
+      }
+      color *= .91+.09*sin(s*.036-uTime*13.)*uWarp;
+      pixel=vec4(mix(uSecondary*.048,color,fog),1.);
+    }`;
+  const objectVertex = `#version 300 es
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNormal;
+    layout(location=2) in vec3 aTint;
+    layout(location=3) in vec4 aOrigin;
+    layout(location=4) in vec4 aRight;
+    layout(location=5) in vec4 aUp;
+    layout(location=6) in vec4 aForward;
+    layout(location=7) in vec4 aColor;
+    uniform mat4 uView;
+    out vec3 vWorld, vNormal, vTint, vColor;
+    out vec4 vMaterial;
+    void main() {
+      mat3 basis=mat3(aRight.xyz,aUp.xyz,aForward.xyz);
+      vWorld=aOrigin.xyz+basis*aPos;
+      vNormal=normalize(mat3(normalize(aRight.xyz),normalize(aUp.xyz),normalize(aForward.xyz))*aNormal);
+      vTint=aTint; vColor=aColor.rgb;
+      vMaterial=vec4(aOrigin.w,aRight.w,aUp.w,aColor.a);
+      gl_Position=uView*vec4(vWorld,1.);
+    }`;
+  const objectFragment = `#version 300 es
+    precision highp float;
+    in vec3 vWorld,vNormal,vTint,vColor;
+    in vec4 vMaterial;
+    uniform vec3 uEye,uAccent,uSecondary;
+    out vec4 pixel;
+    void main() {
+      vec3 view=normalize(uEye-vWorld), n=normalize(vNormal);
+      float sun=max(0.,dot(n,normalize(vec3(-.35,.72,.49))));
+      float fill=max(0.,dot(n,normalize(vec3(.76,-.25,-.55))));
+      float rim=pow(1.-max(0.,dot(view,n)),2.3);
+      float gloss=pow(max(0.,dot(n,normalize(view+normalize(vec3(-.4,.72,.52))))),21.);
+      float soft=clamp(vMaterial.x,0.,1.);
+      vec3 metal=mix(vTint,vTint*vColor*1.86,soft);
+      vec3 lit=metal*(.24+.85*sun+.28*fill)+uAccent*(rim*.16+gloss*.25)+uSecondary*fill*.11;
+      vec3 emissive=vColor*vTint*vMaterial.y;
+      float fog=exp(-length(uEye-vWorld)*.00052);
+      pixel=vec4(mix(uSecondary*.042,(lit+emissive)*vMaterial.z,fog),vMaterial.w);
+    }`;
+  const downFragment = fragmentHeader + `
+    uniform sampler2D uImage;
+    uniform vec2 uPixel;
+    uniform float uExtract;
+    void main() {
+      vec3 c = texture(uImage,vUV).rgb*4.;
+      c+=texture(uImage,vUV+uPixel*vec2(1.,1.)).rgb+texture(uImage,vUV+uPixel*vec2(-1.,1.)).rgb;
+      c+=texture(uImage,vUV+uPixel*vec2(1.,-1.)).rgb+texture(uImage,vUV-uPixel).rgb;
+      c*=.125;
+      if(uExtract>.5) c*=smoothstep(.32,1.15,max(c.r,max(c.g,c.b)));
+      pixel=vec4(c,1.);
+    }`;
+  const upFragment = fragmentHeader + `
+    uniform sampler2D uLow,uHigh;
+    uniform vec2 uPixel;
+    void main() {
+      vec3 c=texture(uLow,vUV).rgb*4.;
+      c+=texture(uLow,vUV+vec2(uPixel.x,0.)).rgb+texture(uLow,vUV-vec2(uPixel.x,0.)).rgb;
+      c+=texture(uLow,vUV+vec2(0.,uPixel.y)).rgb+texture(uLow,vUV-vec2(0.,uPixel.y)).rgb;
+      pixel=vec4(texture(uHigh,vUV).rgb*.77+c*.095,1.);
+    }`;
+  const finishFragment = fragmentHeader + `
+    uniform sampler2D uScene,uBloom;
+    uniform float uSpeed,uReduced,uWarp;
+    vec3 tone(vec3 x) { return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+    void main() {
+      vec2 d=vUV-.5;
+      float r=length(d*vec2(.92,1.18)), peripheral=smoothstep(.17,.69,r);
+      float motion=peripheral*uSpeed*mix(1.,.17,uReduced);
+      vec2 blur=d*motion*.085;
+      vec3 center=texture(uScene,vUV).rgb;
+      vec3 trail=texture(uScene,clamp(vUV-blur,0.,1.)).rgb+texture(uScene,clamp(vUV-blur*.53,0.,1.)).rgb;
+      vec3 c=mix(center,trail*.5,motion*.63);
+      vec2 split=d*motion*.012;
+      c.r=mix(c.r,texture(uScene,vUV+split).r,motion*.8);
+      c.b=mix(c.b,texture(uScene,vUV-split).b,motion*.8);
+      c+=texture(uBloom,vUV).rgb*(.31+uWarp*.10);
+      c*=1.-.46*smoothstep(.24,.79,r);
+      pixel=vec4(pow(tone(c),vec3(.86)),1.);
+    }`;
+  const ribbonVertex = `#version 300 es
+    layout(location=0) in vec4 aPos;
+    layout(location=1) in vec4 aColor;
+    uniform mat4 uView;
+    out float vSide;
+    out vec4 vColor;
+    void main() { vSide=aPos.w; vColor=aColor; gl_Position=uView*vec4(aPos.xyz,1.); }`;
+  const ribbonFragment = `#version 300 es
+    precision highp float;
+    in float vSide;
+    in vec4 vColor;
+    out vec4 pixel;
+    void main() {
+      float q=vSide*vSide, glow=exp(-q*3.6)*(1.-q), core=exp(-q*26.);
+      pixel=vec4(mix(vColor.rgb*1.5,vec3(2.5),core*.72),glow*vColor.a);
+    }`;
+  function modelBuilder() {
+    const data = [];
+    const tri = (a,b,c,tint) => {
+      const n = unit(cross(add(b,a,-1),add(c,a,-1)));
+      data.push(...a,...n,...tint,...b,...n,...tint,...c,...n,...tint);
+    };
+    const quad = (a,b,c,d,tint) => { tri(a,b,c,tint); tri(a,c,d,tint); };
+    function hull(rings, palette) {
+      for (let i = 0; i < rings.length - 1; i++) {
+        const a = rings[i], b = rings[i+1];
+        for (let j = 0; j < a.length; j++) {
+          const k = (j + 1) % a.length;
+          quad(a[j], a[k], b[k], b[j], palette[j % palette.length]);
+        }
+      }
+      for (let j = 1; j < rings[0].length - 1; j++) {
+        const back = rings[0], front = rings[rings.length - 1];
+        tri(back[0], back[j+1], back[j], palette[0]);
+        tri(front[0], front[j], front[j+1], palette[0]);
+      }
+    }
+    return {data,tri,quad,hull};
+  }
+  function octagonal(z, w, low, high, x = 0) {
+    return [[x-w*.58,low,z],[x+w*.58,low,z],[x+w,low*.38,z],[x+w*.79,high*.50,z],
+      [x+w*.40,high,z],[x-w*.40,high,z],[x-w*.79,high*.50,z],[x-w,low*.38,z]];
+  }
+  function shipData(style) {
+    const m = modelBuilder();
+    const white = [.69,.80,.87], slate = [.27,.38,.5], seam = [.10,.15,.22];
+    const hullPalette = [seam,slate,white,[.64,.79,.86],[.90,.93,.95],[.64,.79,.86],white,slate];
+    const width = [1,1.14,.85,1][style], wings = [4.45,4.02,5.1,4.65][style], length = [1,.91,1.13,.93][style];
+    m.hull([octagonal(-4.45*length,1.25*width,-.64,.74), octagonal(-2.25*length,1.77*width,-.83,1.05),
+      octagonal(.48*length,1.38*width,-.63,.99), octagonal(3.22*length,.79*width,-.41,.59),
+      octagonal(5.18*length,.09,-.09,.11)], hullPalette);
+    for (const sign of [-1,1]) {
+      const shape = [[.85,.01,2.4],[2.22,.08,.96],[wings,.25,-2.28],[wings*.92,.36,-3.18],[1.87,.1,-2.44]];
+      const high = shape.map(([x,y,z]) => [sign*x,y,z*length]);
+      const low = high.map(([x,y,z]) => [x,y-.29,z]);
+      for (let k = 1; k < high.length - 1; k++) {
+        if (sign > 0) { m.tri(high[0],high[k],high[k+1],white); m.tri(low[0],low[k+1],low[k],slate); }
+        else { m.tri(high[0],high[k+1],high[k],white); m.tri(low[0],low[k],low[k+1],slate); }
+      }
+      for (let k = 0; k < high.length; k++) {
+        const next = (k+1)%high.length;
+        if (sign > 0) m.quad(high[k],low[k],low[next],high[next],slate);
+        else m.quad(high[next],low[next],low[k],high[k],slate);
+      }
+      const pod = sign * (style === 2 ? 2.67 : 2.03);
+      m.hull([octagonal(-4.06*length,.69,-.58,.84,pod),
+        octagonal(-3.33*length,.79,-.66,.92,pod),octagonal(-1.38*length,.63,-.44,.67,pod),
+        octagonal(-.29*length,.26,-.18,.26,pod)], [seam,slate,white,slate,white,slate,white,slate]);
+      const fin = style === 1 ? 1.45 : style === 3 ? 2.05 : 1.64;
+      const a=[pod,.5,-4.08*length], b=[pod+sign*.45,fin,-3.65*length], c=[pod+sign*.22,.65,-1.75*length];
+      m.tri(a,b,c,white); m.tri(a,c,b,slate);
+      const finBack = [pod+sign*.11,.48,-4.0*length];
+      m.tri(finBack,c,b,slate);
+    }
+    m.hull([octagonal(-1.27*length,.93,.65,1.05),octagonal(-.42*length,.99,.58,1.54),
+      octagonal(.99*length,.81,.54,1.55),octagonal(2.69*length,.36,.31,.72)],
+      [seam,seam,[.09,.23,.38],[.16,.38,.56],[.32,.63,.76],[.11,.32,.49],[.10,.23,.41],seam]);
+    return m.data;
+  }
+  function torusData(radius, thickness, steps, sides, depth = 1) {
+    const m = modelBuilder();
+    function vertex(i,j) {
+      const a = i / steps * TAU, b = j / sides * TAU;
+      const r = radius+thickness*Math.cos(b);
+      return [r*Math.cos(a),r*Math.sin(a),thickness*Math.sin(b)*depth];
+    }
+    for (let i=0;i<steps;i++) for (let j=0;j<sides;j++) {
+      const bright = i % 6 === 0 ? [1,1,1] : [.60,.68,.75];
+      m.quad(vertex(i,j),vertex(i+1,j),vertex(i+1,j+1),vertex(i,j+1),bright);
+    }
+    return m.data;
+  }
+  function gemData() {
+    const m=modelBuilder(), count=7, rings=[];
+    for(const [y,r] of [[-1.25,.03],[-.56,.66],[.11,1],[.66,.62],[1.12,.03]]) {
+      rings.push(Array.from({length:count},(_,i)=>[r*Math.cos(i/count*TAU+y*.27),y,r*Math.sin(i/count*TAU+y*.27)]));
+    }
+    m.hull(rings,[[1,.95,.86],[.89,.75,.43],[1,1,.96],[.66,.53,.25]]);
+    return m.data;
+  }
+  function rockData(seed) {
+    const m=modelBuilder(), rng=random(seed), bands=[];
+    const count=9;
+    for(let j=0;j<=6;j++) {
+      const b=(j/6-.5)*Math.PI;
+      bands.push(Array.from({length:count},(_,i)=>{
+        const a=i/count*TAU+j*.32, r=(.73+rng()*.48)*Math.cos(b);
+        return [Math.cos(a)*r,Math.sin(b)*(.82+rng()*.31),Math.sin(a)*r];
+      }));
+    }
+    for(let j=0;j<bands.length-1;j++) for(let i=0;i<count;i++) {
+      const a=bands[j][i],b=bands[j][(i+1)%count],c=bands[j+1][i],d=bands[j+1][(i+1)%count];
+      const light=.33+rng()*.48, tint=[light*.91,light*.95,light];
+      m.tri(a,c,b,tint); m.tri(b,c,d,[light*.75,light*.79,light*.83]);
+    }
+    return m.data;
+  }
+  function archData() {
+    const m=modelBuilder();
+    const metal=[.33,.42,.54], lid=[.12,.19,.29], light=[.72,.94,1.0], strip=[.49,.67,.83];
+    const posts=[[-21,-1],[-20,8],[-17,15],[-11.5,19.6],[11.5,19.6],[17,15],[20,8],[21,-1]];
+    for(let i=0;i<posts.length-1;i++) {
+      const [x,y]=posts[i], [xx,yy]=posts[i+1], n=unit([yy-y,x-xx,0]);
+      const a=[x,y,-1.8], b=[xx,yy,-1.8], c=add(b,n,1.35), d=add(a,n,1.35);
+      const e=[x,y,1.8], f=[xx,yy,1.8], g=add(f,n,1.35), h=add(e,n,1.35);
+      m.quad(a,b,c,d,metal); m.quad(f,e,h,g,lid); m.quad(a,e,f,b,strip); m.quad(c,g,h,d,metal);
+      const q=add(a,n,.48), r=add(b,n,.48);
+      m.quad(q,r,add(r,n,.22),add(q,n,.22),light);
+    }
+    return m.data;
+  }
+  function pillarData() {
+    const m=modelBuilder();
+    const palette=[[.34,.40,.55],[.22,.27,.42],[.70,.27,.26],[1,.42,.26],[.74,.18,.24],[.47,.23,.33]];
+    const sections=[];
+    for(const [y,r] of [[-.78,.90],[-.58,1.2],[.63,.73],[1.24,.38],[1.42,.12]]) {
+      sections.push(Array.from({length:6},(_,i)=>[r*Math.cos(i/6*TAU)+y*.14,y,r*Math.sin(i/6*TAU)]));
+    }
+    for(let j=0;j<sections.length-1;j++) {
+      for(let i=0;i<6;i++) {
+        const next=(i+1)%6;
+        m.quad(sections[j][next],sections[j][i],sections[j+1][i],sections[j+1][next],palette[(i+j)%palette.length]);
+      }
+    }
+    return m.data;
+  }
+  function needleData() {
+    const m=modelBuilder(), white=colors.white, shaded=[.59,.73,.88];
+    const a=[-1,0,.1], b=[0,1,.1], c=[1,0,.1], d=[0,-1,.1], tip=[0,0,-1];
+    m.tri(a,b,tip,white); m.tri(b,c,tip,white); m.tri(c,d,tip,shaded); m.tri(d,a,tip,shaded);
+    m.tri(a,c,b,white); m.tri(a,d,c,white);
+    return m.data;
+  }
+  function roadData(track) {
+    const opaque=[], tube=[], temporary=frame();
+    function vertex(target,f,x,y,n,s,v,material) {
+      const absolute=x*f.width;
+      target.push(
+        f.p[0]+f.right[0]*absolute+f.up[0]*y, f.p[1]+f.right[1]*absolute+f.up[1]*y, f.p[2]+f.right[2]*absolute+f.up[2]*y,
+        n[0],n[1],n[2],s,v,material
+      );
+    }
+    function strip(target,a,b,x,y,xx,yy,material,va=x,vb=xx,normal='up') {
+      vertex(target,a,x,y,a[normal],a.s,va,material);
+      vertex(target,a,xx,yy,a[normal],a.s,vb,material);
+      vertex(target,b,x,y,b[normal],b.s,va,material);
+      vertex(target,b,x,y,b[normal],b.s,va,material);
+      vertex(target,a,xx,yy,a[normal],a.s,vb,material);
+      vertex(target,b,xx,yy,b[normal],b.s,vb,material);
+    }
+    for(let i=0;i<track.intervals;i++) {
+      const a=track.samples[i],b=track.samples[i+1];
+      if(a.kind==='flight') continue;
+      strip(opaque,a,b,-1,0,1,0,0);
+      for(const side of [-1,1]) {
+        strip(opaque,a,b,side*.979,.045,side*1.016,.045,1);
+        strip(opaque,a,b,side*1.017,.03,side*1.06,-1.05,2);
+        strip(opaque,a,b,side*1.06,-1.05,side*.88,-2.65,4,side,side,'right');
+        if(a.kind==='road') {
+          strip(opaque,a,b,side*1.01,.11,side*1.058,1.67,2,side,side,'right');
+          strip(opaque,a,b,side*1.058,1.67,side*1.10,1.67,1);
+        }
+      }
+      if(a.kind==='tube') {
+        for(let k=0;k<14;k++) {
+          const x=k*Math.PI/14, z=(k+1)*Math.PI/14;
+          strip(tube,a,b,Math.cos(x)*1.04,Math.sin(x)*23,Math.cos(z)*1.04,Math.sin(z)*23,3,k/14,z/Math.PI);
+        }
+      }
+    }
+    const timingLine=track.samples[2];
+    strip(opaque,track.samples[0],timingLine,-.965,.088,.965,.088,6);
+    for(const pad of track.objects) if(pad.type==='pad') {
+      const ends=[pad.s-10,pad.s+10].map(s=>({...sample(track,s,temporary),p:[...temporary.p],up:[...temporary.up],right:[...temporary.right],s}));
+      const [a,b]=ends, w=pad.radius*.88;
+      strip(opaque,a,b,(pad.x-w)/a.width,.1,(pad.x+w)/a.width,.1,5,-1,1);
+    }
+    return {opaque,tube};
+  }
+  const stride=20, instanceCapacity=1100, particleCapacity=980;
+  class Instances {
+    constructor(gl, vertices) {
+      this.gl=gl;
+      this.vao=gl.createVertexArray();
+      this.geometry=gl.createBuffer();
+      this.buffer=gl.createBuffer();
+      this.data=new Float32Array(instanceCapacity*stride);
+      this.size=0;
+      this.vertices=vertices.length/9;
+      gl.bindVertexArray(this.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.geometry);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+      for(let i=0;i<3;i++) {
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,this.data.byteLength,gl.DYNAMIC_DRAW);
+      for(let i=0;i<5;i++) {
+        gl.enableVertexAttribArray(i+3);
+        gl.vertexAttribPointer(i+3,4,gl.FLOAT,false,stride*4,i*16);
+        gl.vertexAttribDivisor(i+3,1);
+      }
+    }
+    push(f,x,y,z,sx,sy,sz,color,tint,emission,light,alpha=1,roll=0,yaw=0,pitch=0) {
+      if(this.size>=instanceCapacity) return;
+      const data=this.data, at=this.size++*stride, c=Math.cos(roll), s=Math.sin(roll);
+      const cy=Math.cos(yaw), syaw=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+      const {p,right,up,forward}=f;
+      for(let i=0;i<3;i++) {
+        data[at+i]=p[i]+right[i]*x+up[i]*y+forward[i]*z;
+        const horizontal=right[i]*cy-forward[i]*syaw, advance=forward[i]*cy+right[i]*syaw;
+        const vertical=up[i]*cp-advance*sp;
+        data[at+4+i]=(horizontal*c+vertical*s)*sx;
+        data[at+8+i]=(vertical*c-horizontal*s)*sy;
+        data[at+12+i]=(advance*cp+up[i]*sp)*sz;
+        data[at+16+i]=color[i];
+      }
+      data[at+3]=tint; data[at+7]=emission; data[at+11]=light; data[at+15]=0; data[at+19]=alpha;
+    }
+    draw() {
+      if(this.size===0) return 0;
+      const gl=this.gl;
+      gl.bindVertexArray(this.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,this.data,0,this.size*stride);
+      gl.drawArraysInstanced(gl.TRIANGLES,0,this.vertices,this.size);
+      return 1;
+    }
+  }
+  const ribbonCapacity=360;
+  class Ribbons {
+    constructor(gl) {
+      this.gl=gl;
+      this.vao=gl.createVertexArray();
+      this.buffer=gl.createBuffer();
+      this.data=new Float32Array(ribbonCapacity*6*8);
+      this.size=0;
+      this.at=frame();
+      this.edges=new Float32Array(12);
+      gl.bindVertexArray(this.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,this.data.byteLength,gl.DYNAMIC_DRAW);
+      for(let i=0;i<2;i++) {
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,i*16);
+      }
+    }
+    vertex(offset,side,color,alpha) {
+      const o=this.size++*8, d=this.data, e=this.edges;
+      d[o]=e[offset]; d[o+1]=e[offset+1]; d[o+2]=e[offset+2]; d[o+3]=side;
+      d[o+4]=color[0]; d[o+5]=color[1]; d[o+6]=color[2]; d[o+7]=alpha;
+    }
+    add(track,distance,x,y,driftX,driftY,length,segments,width,color,intensity,eye) {
+      if(this.size+segments*6>ribbonCapacity*6) return;
+      const e=this.edges, f=this.at;
+      let previousAlpha=0;
+      for(let k=0;k<=segments;k++) {
+        const t=k/segments, d=length*t;
+        sample(track,distance-d,f);
+        const px=x-driftX*d, py=y-driftY*d, w=width*(1-.62*t);
+        const cx=f.p[0]+f.right[0]*px+f.up[0]*py, cy=f.p[1]+f.right[1]*px+f.up[1]*py, cz=f.p[2]+f.right[2]*px+f.up[2]*py;
+        const ex=eye[0]-cx, ey=eye[1]-cy, ez=eye[2]-cz, [fx,fy,fz]=f.forward;
+        let sx=fy*ez-fz*ey, sy=fz*ex-fx*ez, sz=fx*ey-fy*ex;
+        const norm=w/(Math.hypot(sx,sy,sz)||1);
+        sx*=norm; sy*=norm; sz*=norm;
+        e.copyWithin(0,6);
+        e[6]=cx-sx; e[7]=cy-sy; e[8]=cz-sz; e[9]=cx+sx; e[10]=cy+sy; e[11]=cz+sz;
+        const alpha=intensity*(1-t)**1.6;
+        if(k>0) {
+          this.vertex(0,-1,color,previousAlpha); this.vertex(3,1,color,previousAlpha); this.vertex(6,-1,color,alpha);
+          this.vertex(6,-1,color,alpha); this.vertex(3,1,color,previousAlpha); this.vertex(9,1,color,alpha);
+        }
+        previousAlpha=alpha;
+      }
+    }
+    draw() {
+      if(this.size===0) return 0;
+      const gl=this.gl;
+      gl.bindVertexArray(this.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,this.data,0,this.size*8);
+      gl.drawArrays(gl.TRIANGLES,0,this.size);
+      return 1;
+    }
+  }
+  function program(gl,vertex,fragment,names) {
+    function compile(type,source) {
+      const shader=gl.createShader(type);
+      gl.shaderSource(shader,source); gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      return shader;
+    }
+    const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);
+    const p=gl.createProgram();
+    gl.attachShader(p,vs); gl.attachShader(p,fs); gl.linkProgram(p);
+    gl.deleteShader(vs); gl.deleteShader(fs);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const uniforms={};
+    for(const name of names.split(' ')) uniforms[name]=gl.getUniformLocation(p,name);
+    return {p,uniforms};
+  }
+  function target(gl,width,height,hdr,depth=false) {
+    const framebuffer=gl.createFramebuffer(), texture=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,hdr?gl.RGBA16F:gl.RGBA8,width,height,0,gl.RGBA,hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+    let depthBuffer=null;
+    if(depth) {
+      depthBuffer=gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER,depthBuffer);
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,width,height);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthBuffer);
+    }
+    return {width,height,framebuffer,texture,depthBuffer,valid:gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE};
+  }
+  function staticMesh(gl,data) {
+    const array=gl.createVertexArray(), buffer=gl.createBuffer();
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+    for(let i=0;i<3;i++) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);
+    }
+    return {array,buffer,count:data.length/9};
+  }
+  function scenery(track) {
+    const rng=random(9011+track.index*371), props=[];
+    for(let s=50;s<track.length;s+=34) {
+      const f=sample(track,s,frame());
+      if(f.kind==='flight') continue;
+      if(Math.round((s-50)/34)%4===0 && f.kind==='road') {
+        props.push({type:'arch',s,f,x:0,y:0,z:0,scale:1,roll:0});
+      }
+      props.push({type:'marker',s,f,x:-f.width-1.7,y:.03,z:0,scale:1,roll:0});
+      props.push({type:'marker',s,f,x:f.width+1.7,y:.03,z:0,scale:1,roll:0});
+    }
+    const startFrame=sample(track,0,frame());
+    props.push({type:'finishArch',s:0,f:startFrame,x:0,y:0,z:0,scale:1.04,roll:0});
+    function addRock(type,s,f,x,y,z,scale,roll) {
+      const p=add(add(add(f.p,f.right,x),f.up,y),f.forward,z);
+      const clearance=scale+24;
+      for(let i=0;i<track.intervals;i+=3) {
+        const at=track.samples[i].p;
+        if(Math.hypot(p[0]-at[0],p[1]-at[1],p[2]-at[2])<clearance) return;
+      }
+      props.push({type,s,f,x,y,z,scale,roll});
+    }
+    for(let s=33;s<track.length;s+=47) {
+      const f=sample(track,s,frame());
+      const sign=rng()<.5?-1:1;
+      const near=track.index===1 && Math.sin(s*.002)>-.35;
+      addRock('rock',s,f,sign*(near?33+rng()*47:48+rng()*132),(rng()-.46)*78,rng()*24,(near?2.5:5)+rng()*(near?7:19),rng()*TAU);
+      if(Math.round(s/47)%3===0) addRock('farRock',s,f,-sign*(165+rng()*140),(rng()-.47)*160,0,12+rng()*25,rng()*TAU);
+    }
+    return props;
+  }
+
+  class Renderer {
+    constructor(gl) {
+      this.gl=gl;
+      this.quad=gl.createVertexArray();
+      this.hdr=Boolean(gl.getExtension('EXT_color_buffer_float'));
+      this.programs={
+        bake:program(gl,fullscreenVertex,skyBake,'uCourse'),
+        sky:program(gl,fullscreenVertex,skyFragment,'uSky uRight uUp uForward uSlope uWarp uTime'),
+        road:program(gl,roadVertex,roadFragment,'uView uEye uAccent uSecondary uWarp uTime'),
+        object:program(gl,objectVertex,objectFragment,'uView uEye uAccent uSecondary'),
+        ribbon:program(gl,ribbonVertex,ribbonFragment,'uView'),
+        down:program(gl,fullscreenVertex,downFragment,'uImage uPixel uExtract'),
+        up:program(gl,fullscreenVertex,upFragment,'uLow uHigh uPixel'),
+        finish:program(gl,fullscreenVertex,finishFragment,'uScene uBloom uSpeed uReduced uWarp')
+      };
+      this.arch=new Instances(gl,archData());
+      this.gem=new Instances(gl,gemData());
+      this.ring=new Instances(gl,torusData(1,.033,66,6));
+      this.hoop=new Instances(gl,torusData(1,.05,42,5));
+      this.rock=new Instances(gl,rockData(12));
+      this.ice=new Instances(gl,rockData(247));
+      this.marker=new Instances(gl,pillarData());
+      this.needles=new Instances(gl,needleData());
+      this.ghostShip=new Instances(gl,shipData(0));
+      this.ribbons=new Ribbons(gl);
+      this.driftX=0;
+      this.driftY=0;
+      this.ships=[0,1,2,3].map(style=>new Instances(gl,shipData(style)));
+      this.groups=[this.arch,this.gem,this.ring,this.rock,this.ice,this.marker,...this.ships];
+      this.courses=new Array(tracks.length);
+      this.scene=null;
+      this.down=[];
+      this.up=[];
+      this.draws=0;
+      this.view=new Float32Array(16);
+      this.eye=new Float32Array(3);
+      this.right=new Float32Array(3);
+      this.upward=new Float32Array(3);
+      this.forward=new Float32Array(3);
+      this.cam=frame();
+      this.aim=frame();
+      this.ship=frame();
+      this.at=frame();
+      this.particleFrame={p:new Float32Array(3),right:[1,0,0],up:[0,1,0],forward:[0,0,1]};
+      this.eyeSmooth=new Float32Array(3);
+      this.upSmooth=new Float32Array(3);
+      this.cameraReady=false;
+      this.fov=72;
+      this.lag=0;
+      this.warp=0;
+      this.splats=new Float32Array(particleCapacity*10);
+      this.particleColors=new Uint8Array(particleCapacity);
+      this.particlePalette=[colors.cyan,colors.gold,colors.pink,colors.purple,colors.amber,colors.white,colors.blue];
+      this.particleCount=0;
+      this.particleCursor=0;
+      this.rng=random(45112);
+      this.trailClock=0;
+      this.dustClock=0;
+      this.sceneGlError=gl.NO_ERROR;
+    }
+    use(name) {
+      const {p,uniforms}=this.programs[name];
+      this.gl.useProgram(p);
+      return uniforms;
+    }
+    bind(destination) {
+      const gl=this.gl;
+      gl.bindFramebuffer(gl.FRAMEBUFFER,destination?.framebuffer??null);
+      gl.viewport(0,0,destination?.width??canvas.width,destination?.height??canvas.height);
+    }
+    quadDraw() {
+      const gl=this.gl;
+      gl.bindVertexArray(this.quad);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+      this.draws++;
+    }
+    texture(unit,texture) {
+      const gl=this.gl;
+      gl.activeTexture(gl.TEXTURE0+unit);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+    }
+    destroyTarget(entry) {
+      this.gl.deleteFramebuffer(entry.framebuffer);
+      this.gl.deleteTexture(entry.texture);
+      if(entry.depthBuffer) this.gl.deleteRenderbuffer(entry.depthBuffer);
+    }
+    resize(width,height) {
+      const gl=this.gl;
+      if(this.scene?.width===width && this.scene?.height===height) return;
+      if(this.scene) this.destroyTarget(this.scene);
+      for(const entry of this.down) this.destroyTarget(entry);
+      for(const entry of this.up) this.destroyTarget(entry);
+      this.down.length=this.up.length=0;
+      this.scene=target(gl,width,height,this.hdr,true);
+      if(!this.scene.valid && this.hdr) {
+        this.destroyTarget(this.scene);
+        this.hdr=false;
+        this.scene=target(gl,width,height,false,true);
+      }
+      if(!this.scene.valid) throw new Error('描画用のフレームバッファーを作成できません。');
+      for(let i=0;i<4;i++) {
+        const w=Math.max(4,width>>(i+1)),h=Math.max(4,height>>(i+1));
+        this.down.push(target(gl,w,h,this.hdr));
+        if(i<3) this.up.push(target(gl,w,h,this.hdr));
+      }
+    }
+    prepare(track, eager=false) {
+      if(!this.courses[track.index]) {
+        const gl=this.gl;
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.BLEND);
+        const sky=target(gl,1536,768,false);
+        this.bind(sky);
+        gl.uniform1i(this.use('bake').uCourse,track.index);
+        this.quadDraw();
+        this.texture(0,sky.texture);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+        const {opaque,tube}=roadData(track);
+        this.courses[track.index]={sky,road:staticMesh(gl,opaque),tube:staticMesh(gl,tube),props:scenery(track),
+          objectFrames:track.objects.map(object=>sample(track,object.s,frame()))};
+      }
+      if(eager) this.cameraReady=false;
+      return this.courses[track.index];
+    }
+    reset() {
+      this.cameraReady=false;
+      this.lag=0;
+      this.warp=0;
+      this.fov=72;
+      this.splats.fill(0);
+      this.particleCursor=0;
+    }
+    camera(state,distance,x,y,velocity,dt,shake) {
+      const {track}=state;
+      const motion=reduced?.35:1;
+      const travel=clamp((velocity-152)/225,0,1);
+      const targetFov=72+travel*33*motion;
+      this.fov=mix(this.fov,targetFov,1-Math.exp(-dt*5.6));
+      this.lag=mix(this.lag,clamp((velocity-state.prevSpeed)*1.8,0,4.5),1-Math.exp(-dt*5));
+      const rear=16+this.lag-travel*4.6*motion;
+      sample(track,distance-rear,this.cam);
+      sample(track,distance+51,this.aim);
+      const cameraLateral=x*.64, flight=this.ship.kind==='flight';
+      const height=7.5-travel*1.5*motion+(flight ? y*.60 : 0);
+      const cameraBlend=this.cameraReady ? 1-Math.exp(-dt*19) : 1;
+      const rollBlend=this.cameraReady ? 1-Math.exp(-dt*(reduced?6:10)) : 1;
+      const portrait=canvas.height>canvas.width;
+      const sceneryOffset=state.demo && !portrait ? -4.0 : 0;
+      for(let i=0;i<3;i++) {
+        const vibration=this.cam.right[i]*Math.sin(state.time*122)*shake*.43*motion+this.cam.up[i]*Math.cos(state.time*88)*shake*.26*motion;
+        const cameraPosition=this.cam.p[i]+this.cam.right[i]*(cameraLateral+sceneryOffset)+this.cam.up[i]*height;
+        this.eyeSmooth[i]=mix(this.eyeSmooth[i],cameraPosition,cameraBlend);
+        this.eye[i]=this.eyeSmooth[i]+vibration;
+        this.upSmooth[i]=mix(this.upSmooth[i],this.ship.up[i],rollBlend);
+        this.forward[i]=this.aim.p[i]+this.aim.right[i]*(x*.44-sceneryOffset*4)+this.aim.up[i]*(3.8+(flight?y*.34:0))-this.eye[i];
+      }
+      this.cameraReady=true;
+      const normal=Math.hypot(...this.forward)||1;
+      for(let i=0;i<3;i++) this.forward[i]/=normal;
+      const [fx,fy,fz]=this.forward,[ux,uy,uz]=this.upSmooth;
+      this.right[0]=uy*fz-uz*fy; this.right[1]=uz*fx-ux*fz; this.right[2]=ux*fy-uy*fx;
+      const norm=Math.hypot(...this.right)||1;
+      for(let i=0;i<3;i++) this.right[i]/=norm;
+      const [rx,ry,rz]=this.right;
+      this.upward[0]=fy*rz-fz*ry; this.upward[1]=fz*rx-fx*rz; this.upward[2]=fx*ry-fy*rx;
+      const aspect=canvas.width/canvas.height;
+      const slope=Math.tan(this.fov*Math.PI/360);
+      this.slopeX=slope*Math.max(.66,aspect);
+      this.slopeY=this.slopeX/aspect;
+      const near=1.05, far=4300, a=(far+near)/(far-near), b=-2*far*near/(far-near);
+      for(let i=0;i<3;i++) {
+        this.view[i*4]=this.right[i]/this.slopeX;
+        this.view[i*4+1]=this.upward[i]/this.slopeY;
+        this.view[i*4+2]=this.forward[i]*a;
+        this.view[i*4+3]=this.forward[i];
+      }
+      const offset=-dot(this.forward,this.eye);
+      this.view[12]=-dot(this.right,this.eye)/this.slopeX;
+      this.view[13]=-dot(this.upward,this.eye)/this.slopeY;
+      this.view[14]=a*offset+b;
+      this.view[15]=offset;
+    }
+    particle(f,x,y,z,vx,vy,vz,size,life,color) {
+      const index=this.particleCursor;
+      this.particleCursor=(index+1)%particleCapacity;
+      const start=index*10, p=this.splats;
+      for(let i=0;i<3;i++) {
+        p[start+i]=f.p[i]+f.right[i]*x+f.up[i]*y+f.forward[i]*z;
+        p[start+3+i]=f.right[i]*vx+f.up[i]*vy+f.forward[i]*vz;
+      }
+      p[start+6]=life; p[start+7]=life; p[start+8]=size; p[start+9]=1+this.rng()*4;
+      this.particleColors[index]=color;
+    }
+    burst(state,weights,color,side=0,x=state.x,y=state.y,s=state.s) {
+      const f=sample(state.track,s,this.at), rng=this.rng;
+      for(let i=0;i<weights;i++) this.particle(f,x,y,0,
+        (rng()-.5)*84+side*20,(rng()-.44)*67,(rng()-.72)*119,.13+rng()*.45,.19+rng()*.71,color);
+    }
+    effects(state,dt,x,y,velocity) {
+      if(dt<=0) return;
+      const rng=this.rng, f=this.ship;
+      this.trailClock+=dt;
+      if(this.trailClock>.022) {
+        this.trailClock%=.022;
+        const color=state.overdrive>0?3:state.driftStage===3?2:state.driftStage===2?4:state.driftStage===1?6:0;
+        const boost=state.boost>33||state.overdrive>0;
+        for(const side of [-1,1]) {
+          if(boost) this.particle(f,x+side*2.04,y+.09,-4.6,side*rng()*13-6,rng()*12-5,velocity*.72,.11,.2,color);
+          if(state.holding && state.driftStage) this.particle(f,x+side*3.4,y-.7,-2.3,side*rng()*39,-rng()*8,velocity*.36,.21,.36,color);
+        }
+        for(const rival of state.targets) if(rival.spin>0 && rival.spin<.68 && rival.away>0) {
+          const t=rival.spin, sf=sample(state.track,rival.hitS+t*155,this.at);
+          this.particle(sf,rival.hitX+rival.kick*t*35,rival.hitY+t*23,-.5,
+            (rng()-.5)*39,(rng()-.1)*40,65,.23,.46,4);
+        }
+      }
+      this.dustClock+=dt;
+      if(this.dustClock>.034) {
+        this.dustClock%=.034;
+        const at=sample(state.track,state.s+200+rng()*99,this.at);
+        for(let i=0;i<6;i++) this.particle(at,(rng()<.5?-1:1)*(20+rng()*56),(rng()-.36)*48,-rng()*50,
+          0,0,-3-rng()*13,.05+rng()*.10,.84+rng()*.87,state.overdrive>0?3:6);
+      }
+      this.particleCount=0;
+      const p=this.splats, at=this.particleFrame;
+      for(let i=0;i<particleCapacity;i++) {
+        const o=i*10, life=p[o+6];
+        if(life<=0) continue;
+        p[o+6]-=dt;
+        if(p[o+6]<=0) continue;
+        this.particleCount++;
+        for(let j=0;j<3;j++) at.p[j]=p[o+j]+=p[o+3+j]*dt;
+        const outer=(p[o+3]*p[o+3]+p[o+5]*p[o+5])>950;
+        const axis=outer?f:this.cameraParticleBasis;
+        at.right=axis.right; at.up=axis.up; at.forward=axis.forward;
+        const ratio=life/p[o+7], size=p[o+8]*(.46+.54*ratio);
+        const drifting=p[o+3]*p[o+3]+p[o+4]*p[o+4]+p[o+5]*p[o+5]<300 && p[o+8]<.16;
+        const streak=drifting?velocity*(state.overdrive>0?.062:.038):size*p[o+9]*(state.overdrive>0?2.4:1.55);
+        this.needles.push(at,0,0,0,size,size,Math.max(.25,streak),
+          this.particlePalette[this.particleColors[i]],.2,1.25,1,Math.min(1,ratio*1.2));
+      }
+    }
+    place(state,distance,x,y,alpha,dt,time,shock,ghost) {
+      for(const group of this.groups) group.size=0;
+      this.hoop.size=this.needles.size=this.ghostShip.size=this.ribbons.size=0;
+      const {track}=state,{length}=track;
+      const local=wrap(distance,length), visual=this.courses[track.index];
+      for(const entry of visual.props) {
+        let delta=entry.s-local;
+        if(delta>length*.5) delta-=length;
+        else if(delta<-length*.5) delta+=length;
+        if(delta < -125 || delta > 1350) continue;
+        const {f,s,scale,roll}=entry;
+        if(entry.type==='arch'||entry.type==='finishArch') {
+          const finish=entry.type==='finishArch';
+          this.arch.push(f,0,0,0,scale*f.width/18,finish?1.15:1.04,finish?2.4:1,finish?colors.white:track.accent,.73,finish?.72:.22,1);
+        } else if(entry.type==='marker') this.marker.push(f,entry.x,0,0,.75,1.87,.86,track.accent,.34,.38,1,0,0,0);
+        else {
+          const mesh=track.index===1&&entry.type==='rock'?this.ice:this.rock;
+          mesh.push(f,entry.x,entry.y,entry.z,scale,scale*.68,scale*.87,track.secondary,.36,0,.81,1,roll+time*.052,s*.23);
+        }
+      }
+      const objects=track.objects, slots=objects.length;
+      for(let i=0;i<slots;i++) {
+        const object=objects[i];
+        let delta=object.s-local, lap=Math.floor(distance/length);
+        if(delta>length*.5) {delta-=length;lap--;}
+        else if(delta<-length*.5) {delta+=length;lap++;}
+        if(delta < -36 || delta > 830) continue;
+        const f=visual.objectFrames[i], taken=state.collected[lap*slots+i];
+        if(object.type==='orb' && !taken) {
+          const pull=delta>0&&delta<18?clamp((7-Math.abs(x-object.x))/7,0,1):0;
+          const orbit=.2*Math.sin(time*6+i*.93);
+          this.gem.push(f,mix(object.x,x,pull*.18),object.y+orbit,0,1.27,1.27,1.27,colors.gold,.63,1.59,1,0,time*2.1+i*.28);
+        } else if(object.type==='ring') {
+          this.ring.push(f,object.x,object.y,0,object.radius,object.radius,3.4,taken?track.accent:colors.cyan,.6,taken?.48:1.63,1,0,0);
+        } else if(object.type==='rock' && taken!==2) {
+          const size=object.radius;
+          this.rock.push(f,object.x,object.y,0,size,size*.9,size*.88,colors.danger,.65,.22,1,time*.29+i,i*.73);
+        } else if(object.type==='pillar' && taken!==2) {
+          const size=object.radius;
+          this.marker.push(f,object.x,object.y,0,size*.52,size*.90,size*.61,colors.danger,.78,.57,1,.05*i,0);
+        }
+      }
+      for(const rival of state.targets) {
+        if(rival.active===false) continue;
+        const exploding=rival.away>0;
+        if(exploding&&rival.spin>.72) continue;
+        const age=rival.spin;
+        const s=exploding?rival.hitS+age*155:mix(rival.prevS,rival.s,alpha);
+        let relative=s-distance;
+        if(state.phase==='finish'||state.phase==='results') relative=wrap(relative+length*.5,length)-length*.5;
+        if(relative < -70 || relative > 590) continue;
+        const f=sample(track,s,this.at), color=rival.id<state.rivals.length?colors.rivals[rival.id%colors.rivals.length]:colors.danger;
+        const rx=exploding?rival.hitX+rival.kick*age*35:mix(rival.prevX,rival.x,alpha);
+        const ry=exploding?rival.hitY+age*23:rival.y;
+        this.ships[1+rival.id%3].push(f,rx,ry,0,.81,.79,.85,color,.82,exploding?.74:.24,1,1,
+          exploding?age*12:Math.sin(s*.012+rival.phase)*.15,exploding?age*7:0);
+        if(!exploding) {
+          this.needles.push(f,rx-1.67,ry,-3.6,.34,.34,2.7,color,.34,1.5,1,.85);
+          this.needles.push(f,rx+1.67,ry,-3.6,.34,.34,2.7,color,.34,1.5,1,.85);
+          this.ribbons.add(track,s-3.4,rx,ry+.1,0,0,34,7,1.15,color,.62,this.eye);
+        } else this.ribbons.add(track,s,rx,ry,rival.kick*.23,.15,38,8,1.9,colors.amber,1,this.eye);
+      }
+      if(ghost?.trace?.length && state.phase==='race') {
+        const index=Math.min(ghost.trace.length/3-2,Math.floor(state.time/.20)), at=Math.max(0,index)*3;
+        const t=wrap(state.time,.20)/.20, trace=ghost.trace;
+        const s=mix(trace[at],trace[at+3],t)*.5;
+        if(Math.abs(s-distance)<210 && state.time<ghost.time) {
+          const f=sample(track,s,this.at), gx=mix(trace[at+1],trace[at+4],t)*.1,gy=mix(trace[at+2],trace[at+5],t)*.1;
+          this.ghostShip.push(f,gx,gy,0,1.03,1.03,1.03,colors.purple,.95,.38,1,.29);
+        }
+      }
+      const roll=mix(state.prevBank,state.bank,alpha), yaw=mix(state.prevYaw,state.yaw,alpha);
+      const boost=state.boost>31||state.overdrive>0;
+      const playerColor=state.overdrive>0?colors.purple:colors.cyan;
+      this.ships[0].push(this.ship,x,y,0,1,1,1,playerColor,.33,state.overdrive>0?.39:.06,1,1,roll,yaw);
+      const jet=state.overdrive>0?8:boost?5.7:2.65;
+      for(const side of [-1,1]) {
+        const cx=x+side*2.02*Math.cos(roll), cy=y+.17+side*2.02*Math.sin(roll);
+        this.needles.push(this.ship,cx,cy,-4.15,.53,.48,jet*(.86+.14*Math.sin(time*94+side)),playerColor,.27,2.4,1,.86,roll,yaw);
+        this.needles.push(this.ship,cx,cy,-4.20,.29,.26,jet*.76,colors.white,.12,2.8,1,.97,roll,yaw);
+        this.needles.push(this.ship,x+side*4.13,y+.26+side*4.13*Math.sin(roll),-2.17,.19,.15,1.15,side<0?colors.cyan:colors.pink,.4,2.15,1,.93,roll,yaw);
+      }
+      const follow=1-Math.exp(-dt*9), pace=Math.max(90,state.speed);
+      this.driftX=mix(this.driftX,state.vx/pace*1.7,follow);
+      this.driftY=mix(this.driftY,state.vy/pace*1.5,follow);
+      const warping=state.overdrive>0, trailColor=state.driftStage?driftColors[state.driftStage]:playerColor;
+      for(const side of [-1,1]) {
+        const lift=Math.sin(roll)*side;
+        this.ribbons.add(track,distance-4,x+side*2.02*Math.cos(roll),y+.17+lift*2.02,this.driftX,this.driftY,
+          warping?30:boost?25:17,12,warping?1.25:boost?1:.62,trailColor,warping||boost?1:.6,this.eye);
+        this.ribbons.add(track,distance-2.4,x+side*4.1*Math.cos(roll),y+.26+lift*4.1,this.driftX,this.driftY,
+          22,12,state.holding?.42:.2,trailColor,state.holding||boost?.95:.5,this.eye);
+      }
+      if(shock>0) {
+        const age=1-shock, radius=4+age*42;
+        this.hoop.push(this.ship,x,y,7+age*53,radius,radius,9.5,colors.purple,.55,1.9,1,shock*.73,0,0);
+        this.hoop.push(this.ship,x,y,5+age*34,radius*.87,radius*.87,5.8,colors.white,.5,1.25,1,shock*.39,0,0);
+      }
+      if(!this.cameraParticleBasis) this.cameraParticleBasis={right:this.right,up:this.upward,forward:this.forward};
+      this.effects(state,dt,x,y,state.speed);
+    }
+    render(state,alpha,dt,time,shake,shock,ghost) {
+      this.draws=0;
+      const gl=this.gl, visuals=this.prepare(state.track);
+      const distance=mix(state.prevS,state.s,alpha), x=mix(state.prevX,state.x,alpha), y=mix(state.prevY,state.y,alpha);
+      const speed=mix(state.prevSpeed,state.speed,alpha);
+      sample(state.track,distance,this.ship);
+      this.camera(state,distance,x,y,speed,dt,shake);
+      this.warp=mix(this.warp,state.overdrive>0?1:0,1-Math.exp(-dt*6));
+      this.place(state,distance,x,y,alpha,dt,time,shock,ghost);
+      this.bind(this.scene);
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      let u=this.use('sky');
+      this.texture(0,visuals.sky.texture); gl.uniform1i(u.uSky,0);
+      gl.uniform3fv(u.uRight,this.right); gl.uniform3fv(u.uUp,this.upward); gl.uniform3fv(u.uForward,this.forward);
+      gl.uniform2f(u.uSlope,this.slopeX,this.slopeY); gl.uniform1f(u.uWarp,this.warp*(reduced?.36:1)); gl.uniform1f(u.uTime,time);
+      this.quadDraw();
+      gl.enable(gl.DEPTH_TEST);
+      const sceneUniforms=uniforms=>{
+        gl.uniformMatrix4fv(uniforms.uView,false,this.view); gl.uniform3fv(uniforms.uEye,this.eye);
+        gl.uniform3fv(uniforms.uAccent,state.track.accent); gl.uniform3fv(uniforms.uSecondary,state.track.secondary);
+      };
+      u=this.use('road'); sceneUniforms(u);
+      gl.uniform1f(u.uWarp,this.warp); gl.uniform1f(u.uTime,time);
+      gl.bindVertexArray(visuals.road.array);
+      gl.drawArrays(gl.TRIANGLES,0,visuals.road.count); this.draws++;
+      u=this.use('object'); sceneUniforms(u);
+      for(const group of this.groups) this.draws+=group.draw();
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      this.draws+=this.ghostShip.draw();
+      if(visuals.tube.count) {
+        this.use('road');
+        gl.bindVertexArray(visuals.tube.array);
+        gl.drawArrays(gl.TRIANGLES,0,visuals.tube.count); this.draws++;
+        this.use('object');
+      }
+      gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+      this.draws+=this.needles.draw()+this.hoop.draw();
+      gl.uniformMatrix4fv(this.use('ribbon').uView,false,this.view);
+      this.draws+=this.ribbons.draw();
+      gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+      let source=this.scene;
+      for(let i=0;i<this.down.length;i++) {
+        const dest=this.down[i];
+        this.bind(dest);
+        u=this.use('down'); this.texture(0,source.texture); gl.uniform1i(u.uImage,0);
+        gl.uniform2f(u.uPixel,1/source.width,1/source.height); gl.uniform1f(u.uExtract,i===0?1:0);
+        this.quadDraw(); source=dest;
+      }
+      for(let i=this.up.length-1;i>=0;i--) {
+        this.bind(this.up[i]);
+        u=this.use('up'); this.texture(0,source.texture); this.texture(1,this.down[i].texture);
+        gl.uniform1i(u.uLow,0); gl.uniform1i(u.uHigh,1);
+        gl.uniform2f(u.uPixel,1/source.width,1/source.height);
+        this.quadDraw(); source=this.up[i];
+      }
+      this.bind(null);
+      u=this.use('finish');
+      this.texture(0,this.scene.texture); this.texture(1,source.texture);
+      gl.uniform1i(u.uScene,0); gl.uniform1i(u.uBloom,1);
+      gl.uniform1f(u.uSpeed,clamp((speed-161)/188,0,1)); gl.uniform1f(u.uReduced,reduced?1:0);
+      gl.uniform1f(u.uWarp,this.warp);
+      this.quadDraw();
+    }
+  }
+  const minorScale=[0,2,3,5,7,8,10];
+  // 旋律は短音階の度数を 8 分音符ごとに並べる。null は前の音を伸ばす
+  const songs=[
+    {tempo:164,tonic:50,chords:[0,5,2,6,5,6,0,6],wave:'sawtooth',melody:[
+      [4,null,null,4,3,4,null,2],[2,null,null,7,null,6,null,5],[4,null,null,4,3,4,null,6],[8,null,7,null,6,null,4,3],
+      [7,null,null,7,8,9,null,7],[8,null,null,6,null,8,null,9],[11,null,null,9,null,null,7,null],[8,null,null,6,null,4,6,null]]},
+    {tempo:168,tonic:47,chords:[5,6,0,2,5,6,0,6],wave:'square',melody:[
+      [9,null,7,null,9,null,11,null],[10,null,8,null,6,null,8,null],[11,null,null,9,null,null,7,null],[9,null,null,null,11,null,13,null],
+      [14,null,12,null,9,null,12,null],[13,null,10,null,8,null,10,null],[11,null,null,null,null,9,10,11],[10,null,null,null,8,null,6,null]]},
+    {tempo:174,tonic:48,chords:[0,0,5,6,3,5,6,4],wave:'sawtooth',melody:[
+      [7,7,null,9,null,7,null,11],[10,null,9,null,7,null,6,null],[7,7,null,9,null,7,null,12],[10,null,8,null,10,null,13,null],
+      [12,null,null,10,null,null,7,null],[9,null,null,12,null,null,14,null],[13,null,null,10,null,null,8,null],[11,null,13,null,15,null,13,null]]}
+  ];
+  const degreeSemitone=degree=>minorScale[wrap(degree,7)]+12*Math.floor(degree/7);
+  const midiHz=note=>440*2**((note-69)/12);
+  class Music {
+    constructor(ac,destination,noise) {
+      this.ac=ac; this.noise=noise;
+      this.song=songs[0]; this.mode='title'; this.key=0; this.tick=0; this.next=ac.currentTime+.06;
+      this.level=ac.createGain(); this.level.gain.value=0;
+      this.tone=ac.createBiquadFilter(); this.tone.type='lowpass'; this.tone.frequency.value=900; this.tone.Q.value=.9;
+      this.tone.connect(this.level).connect(destination);
+      this.duck=ac.createGain(); this.duck.connect(this.tone);
+      this.layers={};
+      for(const name of ['drums','hats','bass','arp','lead','pad']) {
+        const layer=this.layers[name]=ac.createGain();
+        layer.gain.value=0;
+        layer.connect(name==='drums'||name==='hats'?this.tone:this.duck);
+      }
+      const echo=ac.createDelay(1), feedback=ac.createGain(), wet=ac.createGain();
+      this.echo=echo; echo.delayTime.value=.27; feedback.gain.value=.36; wet.gain.value=.32;
+      this.layers.arp.connect(echo); this.layers.lead.connect(echo);
+      echo.connect(feedback).connect(echo); echo.connect(wet).connect(this.duck);
+    }
+    begin(course,mode) {
+      this.song=songs[course]; this.mode=mode; this.key=0; this.tick=0;
+      this.next=this.ac.currentTime+.03;
+      this.echo.delayTime.value=60/this.song.tempo*.75;
+    }
+    mix(state,mode,silent) {
+      const now=this.ac.currentTime, racing=mode==='race'&&state.phase==='race', chain=state.chain;
+      const warp=racing&&state.overdrive>0, charging=racing&&state.freeze>0&&state.freezeReason==='overdrive';
+      const set=(name,value)=>this.layers[name].gain.setTargetAtTime(value,now,.09);
+      const calm=!racing;
+      set('drums',racing?1:0);
+      set('hats',racing?(chain>=3||warp?1:.35):0);
+      set('bass',racing?1:0);
+      set('arp',racing?(warp?1:clamp((chain-4)/8,0,.85)):mode==='title'?.35:.5);
+      set('lead',racing?(warp?1.1:clamp((chain-14)/12,0,.9)):0);
+      set('pad',calm?.8:warp?.8:.45);
+      const brightness=charging?160:warp?17000:racing?1500+clamp((state.speed-120)/190,0,1)**1.5*9500:mode==='race'?620:2600;
+      this.tone.frequency.setTargetAtTime(brightness,now,charging?.018:warp?.03:.16);
+      this.level.gain.setTargetAtTime(silent?0:charging?.12:calm?.55:.6,now,charging?.02:.06);
+    }
+    pump(until) {
+      if(this.next<this.ac.currentTime-.05) this.next=this.ac.currentTime+.03;
+      while(this.next<until) {
+        this.play(this.tick,this.next);
+        this.tick++;
+        this.next+=15/this.song.tempo;
+      }
+    }
+    tune(type,note,at,time,volume,layer,detune=0,cutoff=0) {
+      const ac=this.ac, osc=ac.createOscillator(), gain=ac.createGain();
+      osc.type=type; osc.frequency.value=midiHz(note); osc.detune.value=detune;
+      gain.gain.setValueAtTime(.0001,at);
+      gain.gain.linearRampToValueAtTime(volume,at+Math.min(.008,time*.2));
+      gain.gain.setTargetAtTime(.0001,at+time*.55,time*.18);
+      let filter=null;
+      if(cutoff) {
+        filter=ac.createBiquadFilter(); filter.type='lowpass'; filter.Q.value=3.5;
+        filter.frequency.setValueAtTime(cutoff,at); filter.frequency.exponentialRampToValueAtTime(Math.max(120,cutoff*.28),at+time);
+        osc.connect(filter).connect(gain);
+      } else osc.connect(gain);
+      gain.connect(this.layers[layer]);
+      osc.onended=()=>{ osc.disconnect(); filter?.disconnect(); gain.disconnect(); };
+      osc.start(at); osc.stop(at+time*1.6);
+    }
+    hiss(at,time,volume,frequency,kind,layer) {
+      const ac=this.ac, source=ac.createBufferSource(), filter=ac.createBiquadFilter(), gain=ac.createGain();
+      source.buffer=this.noise; filter.type=kind; filter.frequency.value=frequency; filter.Q.value=.8;
+      gain.gain.setValueAtTime(volume,at); gain.gain.exponentialRampToValueAtTime(.0001,at+time);
+      source.connect(filter).connect(gain).connect(this.layers[layer]);
+      source.onended=()=>{ source.disconnect(); filter.disconnect(); gain.disconnect(); };
+      source.start(at,(this.tick*.137)%1.4); source.stop(at+time+.01);
+    }
+    kick(at) {
+      const ac=this.ac, osc=ac.createOscillator(), gain=ac.createGain(), beat=60/this.song.tempo;
+      osc.frequency.setValueAtTime(168,at); osc.frequency.exponentialRampToValueAtTime(47,at+.085);
+      gain.gain.setValueAtTime(.92,at); gain.gain.exponentialRampToValueAtTime(.0001,at+.25);
+      osc.connect(gain).connect(this.layers.drums);
+      osc.onended=()=>{ osc.disconnect(); gain.disconnect(); };
+      osc.start(at); osc.stop(at+.26);
+      this.duck.gain.setValueAtTime(.22,at);
+      this.duck.gain.linearRampToValueAtTime(1,at+beat*.72);
+    }
+    play(tick,at) {
+      const {song}=this, step=tick%16, bar=Math.floor(tick/16), phrase=bar%8, sixteenth=15/song.tempo;
+      const tonic=song.tonic+this.key, chord=song.chords[phrase], racing=this.mode==='race';
+      const tone=(offset,octave=0)=>tonic+degreeSemitone(chord+offset)+12*octave;
+      if(step===0) {
+        const root=degreeSemitone(chord)>6?0:1;
+        for(const offset of [0,2,4]) for(const detune of [-9,9]) {
+          this.tune('sawtooth',tone(offset,root),at,sixteenth*16,.095,'pad',detune,2300);
+        }
+      }
+      const climb=[0,2,4,7,4,2,7,9,4,7,9,11,9,7,4,2][step];
+      if(racing||step%2===0) this.tune(song.wave,tone(climb,1),at,sixteenth*.95,song.wave==='square'?.17:.23,'arp',step%2?5:-5,racing?5200:1900);
+      if(!racing) return;
+      const fill=phrase===7&&step>=12;
+      if(step%4===0&&!fill) this.kick(at);
+      if(step%8===4||fill) {
+        this.hiss(at,.15,fill?.35+.12*(step-12):.62,1900,'bandpass','drums');
+        this.hiss(at,.09,1.1,5200,'highpass','drums');
+      }
+      this.hiss(at,step%4===2?.13:.035,step%4===2?2.6:1.1,8200,'highpass','hats');
+      if(step===0&&phrase%4===0) this.hiss(at,1.5,1.6,5600,'highpass','drums');
+      if(step%4!==0) {
+        const low=degreeSemitone(chord)>6?-2:-1;
+        this.tune('sawtooth',tone(0,low+(step%4===3&&step>8?1:0)),at,sixteenth*.92,.23,'bass',0,1150);
+        this.tune('sine',tone(0,low),at,sixteenth*.95,.17,'bass');
+      }
+      if(step%2===0) {
+        const line=song.melody[phrase], index=step/2, degree=line[index];
+        if(degree!==null) {
+          let held=1;
+          while(index+held<8&&line[index+held]===null) held++;
+          const note=tonic+degreeSemitone(degree)+12, time=sixteenth*2*held*.94;
+          for(const detune of [-13,0,13]) this.tune('sawtooth',note,at,time,.17,'lead',detune,4800);
+          this.tune('square',note+12,at,time*.6,.06,'lead',4);
+        }
+      }
+    }
+  }
+  class Sound {
+    constructor() {
+      this.context=null;
+      this.voices=0;
+      this.lastOrb=0;
+    }
+    unlock() {
+      if(this.context) {
+        if(this.context.state==='suspended') this.context.resume().catch(()=>{});
+        return;
+      }
+      const Ctx=window.AudioContext||window.webkitAudioContext;
+      if(!Ctx) return;
+      try {
+        const ac=this.context=new Ctx(), compressor=ac.createDynamicsCompressor();
+        compressor.threshold.value=-18; compressor.knee.value=19; compressor.ratio.value=4; compressor.release.value=.19;
+        this.master=ac.createGain(); this.master.gain.value=muted?0:.68;
+        this.master.connect(compressor).connect(ac.destination);
+        const noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate), data=noise.getChannelData(0);
+        const rng=random(93971);
+        let previous=0;
+        for(let i=0;i<data.length;i++) {
+          previous=previous*.67+(rng()-.5)*.55;
+          data[i]=previous;
+        }
+        this.noise=noise;
+        this.engine=ac.createOscillator(); this.engine.type='sawtooth'; this.engine.frequency.value=44;
+        this.low=ac.createOscillator(); this.low.type='triangle'; this.low.frequency.value=32;
+        this.motorFilter=ac.createBiquadFilter(); this.motorFilter.type='lowpass'; this.motorFilter.frequency.value=130;
+        this.motorFilter.Q.value=.63;
+        this.motorLevel=ac.createGain(); this.motorLevel.gain.value=0;
+        this.engine.connect(this.motorFilter); this.low.connect(this.motorFilter);
+        this.motorFilter.connect(this.motorLevel).connect(this.master);
+        this.wind=ac.createBufferSource(); this.wind.buffer=noise; this.wind.loop=true;
+        this.windFilter=ac.createBiquadFilter(); this.windFilter.type='bandpass'; this.windFilter.frequency.value=350;
+        this.windFilter.Q.value=.5;
+        this.windLevel=ac.createGain(); this.windLevel.gain.value=0;
+        this.wind.connect(this.windFilter).connect(this.windLevel).connect(this.master);
+        this.engine.start(); this.low.start(); this.wind.start();
+        this.music=new Music(ac,this.master,noise);
+        this.music.begin(selected,'title');
+        setInterval(()=>{ if(ac.state==='running') this.music.pump(ac.currentTime+.16); },30);
+        ac.resume().catch(()=>{});
+      } catch { this.context=null; }
+    }
+    sync(state,active,mode='title') {
+      const ac=this.context;
+      if(!ac) return;
+      const now=ac.currentTime, speed=state.speed/380, warp=state.overdrive>0;
+      const live=active&&!muted;
+      const compression=state.freeze>0?.1:1;
+      this.master.gain.setTargetAtTime(muted?0:.68,now,.035);
+      this.music.mix(state,mode,mode==='pause'||mode==='notice');
+      this.engine.frequency.setTargetAtTime(43+speed*89,now,.09);
+      this.low.frequency.setTargetAtTime(30+speed*54,now,.12);
+      this.motorFilter.frequency.setTargetAtTime(106+speed*310+state.driftStage*62+(warp?310:0),now,.12);
+      this.motorLevel.gain.setTargetAtTime(live?(.022+speed*.048)*compression:0,now,.07);
+      this.windFilter.frequency.setTargetAtTime(254+speed*1550,now,.12);
+      this.windLevel.gain.setTargetAtTime(live?(speed*.19+(warp?.05:0))*compression:0,now,.13);
+    }
+    voice({from,to=from,time=.12,volume=.13,type='triangle',noise=false,side=0,delay=0}) {
+      const ac=this.context;
+      if(!ac||muted||ac.state!=='running'||this.voices>=18) return;
+      const at=ac.currentTime+delay, source=noise?ac.createBufferSource():ac.createOscillator(), level=ac.createGain();
+      let output=source, filter=null, pan=null;
+      if(noise) {
+        source.buffer=this.noise;
+        filter=ac.createBiquadFilter(); filter.type='bandpass'; filter.Q.value=.74;
+        filter.frequency.setValueAtTime(from,at); filter.frequency.exponentialRampToValueAtTime(Math.max(20,to),at+time);
+        source.connect(filter); output=filter;
+      } else {
+        source.type=type;
+        source.frequency.setValueAtTime(Math.max(20,from),at);
+        source.frequency.exponentialRampToValueAtTime(Math.max(20,to),at+time);
+      }
+      level.gain.setValueAtTime(.0001,at);
+      level.gain.exponentialRampToValueAtTime(volume,at+Math.min(.022,time*.31));
+      level.gain.exponentialRampToValueAtTime(.0001,at+time);
+      output.connect(level);
+      if(side&&ac.createStereoPanner) {
+        pan=ac.createStereoPanner(); side=clamp(side,-1,1); pan.pan.setValueAtTime(-side*.56,at);
+        pan.pan.linearRampToValueAtTime(side*.89,at+time*.70);
+        level.connect(pan).connect(this.master);
+      } else level.connect(this.master);
+      this.voices++;
+      source.onended=()=>{ this.voices--; source.disconnect(); filter?.disconnect(); level.disconnect(); pan?.disconnect(); };
+      source.start(at); source.stop(at+time+.012);
+    }
+    event(event,course,chain) {
+      if(!this.context) return;
+      const {type,value,side}=event;
+      if(type==='go') this.music.begin(course,'race');
+      else if(type==='lap') this.music.key=2;
+      else if(type==='finish') this.music.begin(course,'results');
+      const voice=options=>this.voice(options);
+      const unpitched=(from,to,time,volume)=>voice({from,to,time,volume,noise:true,side});
+      if(type==='orb') {
+        if(this.context.currentTime-this.lastOrb<.054) return;
+        this.lastOrb=this.context.currentTime;
+        const degrees=[0,2,4,7,9], degree=Math.max(0,chain-1), root=[349.23,293.66,311.13][course]*2**(this.music.key/12);
+        const pitch=root*2**((degrees[degree%5]+12*Math.min(2,Math.floor(degree/5)))/12);
+        voice({from:pitch,to:pitch*1.013,time:.12,volume:.084});
+      } else if(type==='boost'||type==='rocket'||type==='ring'||type==='slingshot'||type==='drift') {
+        unpitched(520,2660,.23,.24);
+        voice({from:128,to:271,time:.25,volume:.15,type:'sine'});
+      } else if(type==='nearMiss'||type==='slipstream'||type==='overtake') {
+        unpitched(2540,565,.18,type==='overtake'?.12:.38);
+      } else if(type==='driftStage') {
+        voice({from:[0,380,550,710][value],to:[0,560,790,1090][value],time:.19,volume:.13});
+        unpitched(1200,2700,.14,.11);
+      } else if(type==='charge') {
+        unpitched(3620,190,.12,.44);
+        voice({from:175,to:32,time:.115,volume:.33,type:'sine'});
+      } else if(type==='overdrive'||type==='finish') {
+        voice({from:95,to:25,time:.55,volume:.54,type:'sine'});
+        unpitched(3670,300,.62,.51);
+      } else if(type==='impact'||type==='wall'||type==='bump'||type==='takedown'||type==='shatter'||type==='explode') {
+        unpitched(type==='wall'?1950:930,type==='wall'?320:106,.26,.34);
+        voice({from:127,to:37,time:.23,volume:type==='takedown'?.35:.18,type:'sine'});
+        if(type==='takedown') {
+          const pitch=[349.23,293.66,311.13][course]*2**(([0,2,4,7,9][value%5]+12+this.music.key)/12);
+          voice({from:pitch,to:pitch,time:.2,volume:.1,type:'square'});
+        }
+      } else if(type==='countdown'||type==='go'||type==='lap'||type==='perfect'||type==='milestone'||type==='resultTick') {
+        const pitch=type==='go'?880:type==='lap'?680:type==='resultTick'?415+value*142:type==='countdown'?425:935;
+        voice({from:pitch,to:pitch*1.035,time:type==='resultTick'?.055:.22,volume:type==='resultTick'?.068:.17});
+      }
+    }
+  }
+
+  const sound=new Sound();
+  const keys=new Set(), controls={steer:0,lift:0,drift:false,overdrive:false};
+  const touches={left:null,right:null,od:null,x:0,y:0,originX:0,originY:0};
+  const pad={x:0,y:0,drift:false,od:false,start:false,previousStart:false,selectX:0};
+  const query=new URLSearchParams(location.search);
+  const debug=query.has('debug');
+  let selected=0, state=WarpSim.create(0,513,{demo:true}), screen='title', paused=false, contextLost=false;
+  let loopPaused=false, automatic=false, interpolation=0, accumulator=0, lastFrame=0, elapsed=0, frameMs=16.7;
+  let scale=1, lastQuality=0, slowFrames=0, fastFrames=0, renderFrames=0, deviceScale=1, glError=0;
+  let shake=0, shock=0, flash=0, lastFlash=-5, signal=0, announcement=0, announcementAge=0, rankPulse=0, chainPulse=0, shownChain=0;
+  let actionPriority=0, resultStart=0, resultTicks=-1, renderer=null, gl=null;
+  const dramatic={
+    rocket:['ROCKET START',1,colors.cyan], boost:['BOOST',1,colors.cyan], perfect:['PERFECT',2,colors.gold], drift:['DRIFT BOOST',2,colors.cyan],
+    nearMiss:['NEAR MISS',2,colors.gold], slipstream:['SLIPSTREAM',2,colors.cyan], slingshot:['SLINGSHOT',3,colors.cyan],
+    overtake:['OVERTAKE',1,colors.cyan], ring:['FLIGHT RING',1,colors.cyan], lap:['FINAL LAP',7,colors.cyan],
+    overdrive:['OVERDRIVE',8,colors.purple], takedown:['TAKEDOWN',7,colors.pink], finish:['FINISH',9,colors.cyan]
+  };
+  const cssColor = color => `rgb(${Math.round((.28+color[0]*.72)*255)} ${Math.round((.28+color[1]*.72)*255)} ${Math.round((.28+color[2]*.72)*255)})`;
+  function updateSettings() {
+    for(const button of motionButtons) button.setAttribute('aria-pressed',String(reduced));
+    for(const button of muteButtons) button.setAttribute('aria-pressed',String(muted));
+    save(settingsKey,{reduced,muted});
+  }
+  function setScreen(next) {
+    screen=next;
+    ui.title.hidden=next!=='title';
+    ui.pause.hidden=next!=='pause';
+    ui.results.hidden=next!=='results';
+    ui.notice.hidden=next!=='notice';
+    ui.hud.hidden=next!=='race';
+    ui['touch-od'].hidden=ui['touch-pause'].hidden=ui['touch-drive'].hidden=next!=='race';
+  }
+  function clearInputs() {
+    keys.clear();
+    touches.left=touches.right=touches.od=null;
+    touches.x=touches.y=0;
+    Object.assign(controls,{steer:0,lift:0,drift:false,overdrive:false});
+    Object.assign(pad,{x:0,y:0,drift:false,od:false});
+  }
+  function select(course,focus=false) {
+    const next=wrap(course,tracks.length);
+    if(next!==selected || !state.demo) {
+      selected=next;
+      state=WarpSim.create(selected,513,{demo:true});
+      renderer?.reset();
+      accumulator=0;
+    }
+    for(const button of courses) button.setAttribute('aria-pressed',String(Number(button.dataset.course)===selected));
+    const record=best[selected];
+    setText(ui['course-best'],record?`自己ベスト　${timeText(record.time)}　${record.rank} 位　${record.grade}`:'自己ベスト　—');
+    if(focus) courses[selected].focus({preventScroll:true});
+  }
+  function start(course=selected,quick=false) {
+    if(!renderer||contextLost) return;
+    selected=clamp(Math.floor(course),0,tracks.length-1);
+    state=WarpSim.create(selected,427,{quick});
+    setScreen('race');
+    document.activeElement?.blur();
+    paused=false;
+    accumulator=interpolation=0;
+    shake=shock=flash=signal=announcement=rankPulse=0;
+    actionPriority=0;
+    ui.signal.hidden=ui.announcement.hidden=true;
+    renderer.reset();
+    syncHud();
+  }
+  function openTitle() {
+    clearInputs();
+    paused=false;
+    setScreen('title');
+    select(selected);
+  }
+  function togglePause() {
+    if(screen!=='race'&&screen!=='pause') return;
+    paused=!paused;
+    setScreen(paused?'pause':'race');
+    clearInputs();
+    if(!paused) document.activeElement?.blur();
+    sound.sync(state,screen==='race',screen);
+  }
+  function announce(text,detail,color,priority,duration=1.25) {
+    if(announcement>.34&&priority<actionPriority) return;
+    actionPriority=priority;
+    announcement=duration;
+    announcementAge=0;
+    ui.announcement.classList.toggle('minor-action',priority<=1);
+    ui.announcement.classList.toggle('major-action',priority>=7);
+    setText(ui['action-text'],text); setText(ui['action-detail'],detail);
+    ui['action-text'].style.color=cssColor(color);
+    ui.announcement.hidden=false;
+  }
+  function pulse(value) {
+    if(elapsed-lastFlash<.38) return;
+    flash=Math.min(.28,value)*(reduced?.30:1);
+    lastFlash=elapsed;
+  }
+  function showResult() {
+    if(screen==='results') return;
+    const recordBefore=best[selected];
+    const resultGrade=WarpSim.grade(state.track,state.finishTime,state.rank);
+    const isBest=!recordBefore||state.finishTime<recordBefore.time;
+    if(isBest) {
+      const record={time:state.finishTime,rank:state.rank,grade:resultGrade,trace:state.trace};
+      best[selected]=record;
+      save(bestKey(selected),record);
+    }
+    setText(ui['result-course'],state.track.name);
+    setText(ui.grade,resultGrade);
+    setText(ui['lap-one'],timeText(state.lapTimes[0]));
+    setText(ui['lap-two'],timeText(state.lapTimes[1]));
+    const delta=state.finishTime-(recordBefore?.time??state.finishTime);
+    setText(ui['result-delta'],!recordBefore?'自己ベストを記録':`自己ベスト差　${delta<0?'−':'+'}${Math.abs(delta).toFixed(2)} 秒${isBest?'　更新':''}`);
+    const next={C:['B',2,8],B:['A',1,3],A:['S',0,1]}[resultGrade];
+    let gap='';
+    if(next) {
+      const seconds=Math.max(0,state.finishTime-state.track.limits[next[1]]);
+      const positions=Math.max(0,state.rank-next[2]);
+      const conditions=[];
+      if(seconds>.005) conditions.push(`${seconds.toFixed(2)} 秒`);
+      if(positions) conditions.push(`${positions} 順位`);
+      gap=conditions.length?`あと ${conditions.join('、')} で ${next[0]}`:`${next[0]} は ${next[2]} 位以内`;
+    }
+    setText(ui['rank-gap'],gap);
+    resultStart=elapsed;
+    resultTicks=-1;
+    clearInputs();
+    setScreen('results');
+    syncResult();
+  }
+  function syncResult() {
+    const progress=clamp((elapsed-resultStart)/.52,0,1);
+    const ratio=1-(1-progress)**2.2;
+    setText(ui['finish-time'],timeText(state.finishTime*ratio));
+    setText(ui['finish-position'],`${Math.max(1,Math.round(20+(state.rank-20)*ratio))} 位`);
+    setText(ui['max-chain'],formatter.format(Math.round(state.maxChain*ratio)));
+    setText(ui.takedowns,Math.round(state.takedowns*ratio));
+    setText(ui['top-speed'],`${formatter.format(Math.round(kmh(state.topSpeed)*ratio))} km/h`);
+    const tick=Math.min(4,Math.floor(progress*5));
+    if(tick>resultTicks) {
+      resultTicks=tick;
+      sound.event({type:'resultTick',value:tick},selected,0);
+    }
+  }
+  function eventEffects(event,audible) {
+    const {type,value,side}=event;
+    if(audible) sound.event(event,selected,state.chain);
+    const action=dramatic[type];
+    if(action && !state.demo) {
+      let [text,priority,color]=action;
+      let detail='';
+      if(type==='lap') detail=`LAP 1　${timeText(state.lapTimes[0])}`;
+      if(type==='ring'&&state.ringStreak>1) detail=`${state.ringStreak} RINGS`;
+      if(type==='takedown') {
+        text=['TAKEDOWN','DOUBLE','TRIPLE'][state.rampage-1]??'RAMPAGE';
+        detail=state.rampage>3?`${state.rampage} 連続`:'';
+      }
+      announce(text,detail,color,priority,type==='lap'?1.8:1.05);
+    }
+    if(type==='countdown'||type==='go') {
+      setText(ui.signal,type==='go'?'GO':value);
+      signal=type==='go'?.68:.97;
+    }
+    if(type==='rank') rankPulse=.29;
+    if(type==='milestone'&&!state.demo) {
+      announce(`CHAIN × ${value}`,'',colors.gold,3);
+      renderer?.burst(state,18,1);
+    }
+    if(type==='orb') renderer?.burst(state,4,1,0,state.x,state.y,state.s+4);
+    if(type==='boost'||type==='drift'||type==='rocket'||type==='ring') {
+      shake=Math.max(shake,.28);
+      renderer?.burst(state,type==='ring'?17:12,type==='drift'?Math.min(6,side===1?6:side===2?4:2):0);
+    }
+    if(type==='wall'||type==='impact'||type==='bounce') {
+      shake=Math.max(shake,.65);
+      renderer?.burst(state,25,4,side);
+    }
+    if(type==='debris') {
+      const object=state.track.objects[value%state.track.objects.length];
+      renderer?.burst(state,38,4,side,object.x,object.y,object.s);
+    }
+    if(type==='explode') {
+      const rival=state.targets[value];
+      renderer?.burst(state,40,4,rival.kick,rival.hitX+rival.kick*rival.spin*35,rival.hitY+rival.spin*23,rival.hitS+rival.spin*155);
+      renderer?.burst(state,15,2,rival.kick,rival.hitX+rival.kick*rival.spin*35,rival.hitY+rival.spin*23,rival.hitS+rival.spin*155);
+    }
+    if(type==='takedown') {
+      shake=.96;
+      renderer?.burst(state,30,4,side);
+      if(audible && coarse && typeof navigator.vibrate==='function') navigator.vibrate(27);
+    }
+    if(type==='overdrive'||type==='finish') {
+      shock=1; shake=1; pulse(type==='finish'?.24:.20);
+      renderer?.burst(state,type==='finish'?100:51,3);
+      if(audible && coarse && typeof navigator.vibrate==='function') navigator.vibrate(34);
+    }
+    if(type==='result'&&!state.demo) showResult();
+  }
+  function simulate(input,audible=true) {
+    for(const event of WarpSim.step(state,input)) eventEffects(event,audible);
+    if(state.demo&&state.phase==='results') {
+      state=WarpSim.create(selected,513,{demo:true});
+      renderer?.reset();
+    }
+  }
+  function syncHud() {
+    setText(ui['position-value'],state.rank);
+    setText(ui['lap-value'],`${state.lap} / 2`);
+    setText(ui.time,timeText(state.finishTime||state.time));
+    setText(ui.speed,formatter.format(kmh(state.speed)));
+    ui.chain.hidden=state.chain===0;
+    setText(ui['chain-value'],state.chain);
+    ui['chain-bar'].style.transform=`scaleX(${state.chainTime/WarpSim.CHAIN_TIME})`;
+    const active=state.overdrive>0;
+    const ready=state.energy>=100;
+    ui.energy.classList.toggle('active',active);
+    ui.energy.classList.toggle('ready',ready);
+    ui['touch-od'].classList.toggle('ready',ready);
+    ui['touch-od'].disabled=!ready;
+    ui['energy-bar'].style.transform=`scaleX(${active?clamp(state.overdrive/5,0,1):state.energy/100})`;
+    setText(ui['energy-label'],active?'OVERDRIVE':ready?(coarse?'OVERDRIVE READY':'SHIFT / X で発動'):'OVERDRIVE');
+    const stages=['','DRIFT I','DRIFT II','DRIFT III'];
+    setText(ui['drift-status'],stages[state.driftStage]);
+    ui['drift-status'].style.color=cssColor(driftColors[state.driftStage]);
+    ui['position-value'].style.display='inline-block';
+    ui['position-value'].style.transform=`scale(${1+(reduced?.12:.32)*Math.sin(rankPulse/.29*Math.PI)})`;
+    ui.signal.hidden=signal<=0;
+    ui.signal.style.opacity=String(clamp(signal*4.2,0,1));
+    ui.announcement.hidden=announcement<=0;
+    ui.announcement.style.opacity=String(clamp(announcement*4.7,0,1));
+    const pop=reduced?0:Math.exp(-announcementAge*17)*.75-Math.exp(-announcementAge*9)*Math.sin(announcementAge*26)*.16;
+    ui.announcement.style.transform=`translateX(-50%) scale(${1+pop})`;
+    if(state.chain>shownChain) chainPulse=.16;
+    shownChain=state.chain;
+    ui['chain-value'].style.transform=`scale(${1+(reduced?.08:.3)*chainPulse/.16+Math.min(.45,state.chain/260)})`;
+  }
+  const gameKeys=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','ShiftLeft','ShiftRight','KeyX','KeyR','KeyP','Escape','KeyM','Enter']);
+  addEventListener('keydown',event=>{
+    const {code}=event;
+    if(!gameKeys.has(code)||event.metaKey||event.ctrlKey||event.altKey) return;
+    if((screen==='title'||screen==='pause'||screen==='results')&&event.target instanceof HTMLButtonElement &&
+      (code==='Enter'||code==='Space')) return;
+    event.preventDefault();
+    sound.unlock();
+    const initial=!keys.has(code)&&!event.repeat;
+    keys.add(code);
+    if(!initial) return;
+    if(code==='KeyM') { muted=!muted; updateSettings(); }
+    else if(code==='KeyR'&&screen!=='notice') start(selected,true);
+    else if(code==='KeyP'||code==='Escape') togglePause();
+    else if(screen==='title') {
+      if(code==='Space'||code==='Enter') start();
+      else if(code==='ArrowUp'||code==='ArrowLeft') select(selected-1,true);
+      else if(code==='ArrowDown'||code==='ArrowRight') select(selected+1,true);
+    } else if(screen==='results'&&(code==='Space'||code==='Enter')) start(selected,true);
+  });
+  addEventListener('keyup',event=>keys.delete(event.code));
+  function onBlur() {
+    clearInputs();
+    if(screen==='race') togglePause();
+  }
+  addEventListener('blur',onBlur);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) onBlur(); });
+  for(const button of courses) button.addEventListener('click',()=>{ sound.unlock(); select(Number(button.dataset.course)); });
+  for(const button of motionButtons) button.addEventListener('click',()=>{ sound.unlock(); reduced=!reduced; updateSettings(); });
+  for(const button of muteButtons) button.addEventListener('click',()=>{ sound.unlock(); muted=!muted; updateSettings(); });
+  $('start').addEventListener('click',()=>{ sound.unlock(); start(); });
+  $('retry').addEventListener('click',()=>{ sound.unlock(); start(selected,true); });
+  $('restart').addEventListener('click',()=>start(selected,true));
+  $('resume').addEventListener('click',()=>{ sound.unlock(); togglePause(); });
+  $('leave').addEventListener('click',openTitle);
+  $('leave-results').addEventListener('click',openTitle);
+  if(coarse) {
+    $('retry-hint').hidden=true;
+    ui['control-hint'].textContent='左半分をドラッグして操舵　右半分を長押ししてドリフト　OD でオーバードライブ';
+  }
+  function capture(event,name) {
+    touches[name]=event.pointerId;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+    sound.unlock();
+  }
+  canvas.addEventListener('pointerdown',event=>{
+    if(screen!=='race'||event.pointerType==='mouse'&&event.button!==0) return;
+    const left=event.clientX<canvas.clientWidth*.5;
+    const side=left?'left':'right';
+    if(touches[side]!==null) return;
+    capture(event,side);
+    if(left) {
+      touches.originX=event.clientX; touches.originY=event.clientY;
+      touches.x=touches.y=0;
+    }
+  });
+  canvas.addEventListener('pointermove',event=>{
+    if(event.pointerId!==touches.left) return;
+    const radius=Math.max(40,Math.min(canvas.clientWidth,canvas.clientHeight)*.125);
+    touches.x=clamp((event.clientX-touches.originX)/radius,-1,1);
+    touches.y=clamp((touches.originY-event.clientY)/radius,-1,1);
+  });
+  function releasePointer(event) {
+    if(event.pointerId===touches.left) { touches.left=null; touches.x=touches.y=0; }
+    if(event.pointerId===touches.right) touches.right=null;
+    if(event.pointerId===touches.od) touches.od=null;
+  }
+  for(const name of ['pointerup','pointercancel','lostpointercapture']) {
+    canvas.addEventListener(name,releasePointer);
+    ui['touch-od'].addEventListener(name,releasePointer);
+  }
+  ui['touch-od'].addEventListener('pointerdown',event=>{ if(!ui['touch-od'].disabled) capture(event,'od'); });
+  ui['touch-pause'].addEventListener('click',()=>{ sound.unlock(); togglePause(); });
+  function gamepad() {
+    const device=navigator.getGamepads?.();
+    let controller;
+    if(device) for(const entry of device) if(entry?.connected) { controller=entry; break; }
+    if(!controller) { pad.x=pad.y=0; pad.drift=pad.od=pad.previousStart=false; return; }
+    const deadzone=value=>Math.sign(value||0)*clamp((Math.abs(value||0)-.15)/.85,0,1);
+    pad.x=deadzone(controller.axes[0]); pad.y=-deadzone(controller.axes[1]);
+    const drift=Boolean(controller.buttons[0]?.pressed);
+    pad.od=Boolean(controller.buttons[2]?.pressed||controller.buttons[5]?.pressed);
+    pad.start=Boolean(controller.buttons[9]?.pressed);
+    if((pad.start&&!pad.previousStart)||(drift&&!pad.drift)||(pad.od&&!controls.overdrive)) sound.unlock();
+    if(pad.start&&!pad.previousStart) {
+      if(screen==='title'||screen==='results') start(selected,screen==='results');
+      else togglePause();
+    } else if(drift&&!pad.drift&&screen==='results') start(selected,true);
+    const direction=Math.abs(pad.x)>.72?Math.sign(pad.x):0;
+    if(screen==='title'&&direction!==0&&direction!==pad.selectX) select(selected+direction);
+    pad.selectX=direction;
+    pad.previousStart=pad.start; pad.drift=drift;
+  }
+  function readControls() {
+    const left=keys.has('KeyA')||keys.has('ArrowLeft'),right=keys.has('KeyD')||keys.has('ArrowRight');
+    const up=keys.has('KeyW')||keys.has('ArrowUp'),down=keys.has('KeyS')||keys.has('ArrowDown');
+    controls.steer=clamp(Number(right)-Number(left)+touches.x+pad.x,-1,1);
+    controls.lift=clamp(Number(up)-Number(down)+touches.y+pad.y,-1,1);
+    controls.drift=keys.has('Space')||touches.right!==null||pad.drift;
+    controls.overdrive=keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyX')||touches.od!==null||pad.od;
+    return controls;
+  }
+  function showNotice(message) {
+    setText(ui['notice-text'],message);
+    setScreen('notice');
+  }
+  function resize() {
+    const originalScale=Math.min(devicePixelRatio||1,2);
+    deviceScale=originalScale*scale;
+    const w=Math.max(1,Math.floor(canvas.clientWidth*deviceScale)), h=Math.max(1,Math.floor(canvas.clientHeight*deviceScale));
+    if(canvas.width!==w||canvas.height!==h) { canvas.width=w; canvas.height=h; }
+    renderer.resize(w,h);
+  }
+  function draw(dt,time,alpha=interpolation) {
+    if(!renderer||contextLost) return;
+    resize();
+    renderer.render(state,alpha,dt,time,shake,shock,state.demo?null:best[selected]);
+    renderFrames++;
+    if(debug||renderFrames%120===0) glError=gl.getError();
+  }
+  function frameLoop(now) {
+    requestAnimationFrame(frameLoop);
+    if(loopPaused||contextLost||!renderer) { lastFrame=now; return; }
+    const delta=lastFrame?now-lastFrame:16.7;
+    lastFrame=now;
+    const dt=Math.min(.075,delta*.001);
+    elapsed+=dt;
+    frameMs=mix(frameMs,delta,.045);
+    gamepad();
+    if(!paused) {
+      accumulator+=dt;
+      const input=readControls();
+      while(accumulator>=STEP) {
+        if(state.phase!=='results') simulate(state.demo||automatic?WarpSim.autopilot(state):input,screen==='race');
+        accumulator-=STEP;
+      }
+      interpolation=accumulator/STEP;
+      shake*=Math.exp(-dt*5.5);
+      shock=Math.max(0,shock-dt*1.75);
+      flash*=Math.exp(-dt*9);
+      signal=Math.max(0,signal-dt);
+      announcement=Math.max(0,announcement-dt);
+      announcementAge+=dt;
+      chainPulse=Math.max(0,chainPulse-dt);
+      rankPulse=Math.max(0,rankPulse-dt);
+      ui.flash.style.opacity=String(flash);
+      if(screen==='race') syncHud();
+      if(screen==='results') syncResult();
+    }
+    if(frameMs>18.2) { slowFrames++; fastFrames=0; }
+    else if(frameMs<16.95) { fastFrames++; slowFrames=0; }
+    else { slowFrames=0; fastFrames=0; }
+    if(now-lastQuality>1000 && (slowFrames>28||fastFrames>165)) {
+      scale=clamp(scale+(slowFrames>28?-.09:.05),.5,1);
+      lastQuality=now; slowFrames=fastFrames=0;
+    }
+    sound.sync(state,screen==='race'&&!paused,screen);
+    draw(paused?0:dt,elapsed);
+  }
+  function bootstrap() {
+    gl=canvas.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance'});
+    if(!gl) {
+      showNotice('このブラウザでは WebGL 2 を使用できません。WebGL 2 を利用できるブラウザで開いてください。');
+      return;
+    }
+    try {
+      renderer=new Renderer(gl);
+      draw(1/60,0,1);
+    } catch(error) {
+      renderer=null;
+      console.error('Warp Racer WebGL',error);
+      showNotice('3D 画面を初期化できませんでした。ページを開き直してください。');
+    }
+  }
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    contextLost=true;
+    paused=screen==='race'||screen==='pause';
+    clearInputs();
+    sound.sync(state,false);
+    showNotice('3D 画面の接続を復旧しています。');
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+    contextLost=false;
+    bootstrap();
+    if(renderer) {
+      if(paused) setScreen('pause');
+      else if(state.phase==='results'&&!state.demo) setScreen('results');
+      else setScreen('title');
+    }
+  });
+  select(0);
+  updateSettings();
+  bootstrap();
+  if(renderer) requestAnimationFrame(frameLoop);
+  if(debug) window.__dbg={
+    Music, songs, sound,
+    get sim() { return state; },
+    start(courseIndex=0) { start(courseIndex); },
+    advance(seconds,{autopilot=false,input}={}) {
+      const steps=Math.max(0,Math.round(seconds/STEP));
+      for(let i=0;i<steps;i++) {
+        simulate(autopilot?WarpSim.autopilot(state):typeof input==='function'?input(state,i):input,false);
+        elapsed+=STEP;
+        shake*=.956; shock=Math.max(0,shock-STEP*1.75);
+        signal=Math.max(0,signal-STEP); announcement=Math.max(0,announcement-STEP);
+      }
+      interpolation=1;
+      if(screen==='race') syncHud();
+      if(screen==='results') syncResult();
+      return state;
+    },
+    render() { draw(1/60,elapsed,1); },
+    setAutopilot(enabled) { automatic=Boolean(enabled); },
+    pauseLoop(enabled) { loopPaused=Boolean(enabled); },
+    stats() {
+      return {frameTime:frameMs,scale,deviceScale,width:canvas.width,height:canvas.height,
+        particles:renderer?.particleCount??0,drawCalls:renderer?.draws??0,glError,hdr:renderer?.hdr??false};
+    }
+  };
+})();
+</script>
+</body>
+</html>
