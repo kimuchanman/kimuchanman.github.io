@@ -281,7 +281,7 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     <div id="specials"></div>
     <p>数字を足して、かぜ → かれは → ばいばい の順に計算するよ。山が足りなくなったら全部混ぜ直すよ。</p>
     <h3>顔を読むヒント</h3>
-    <p>目がまんまるなら 6 以上、にやっとしたら 1 以下、首をかしげたら特別な葉っぱかも。</p>
+    <p>目がまんまるなら 6 以上、にやっとしたら 1 以下、首をかしげたら特別な葉っぱかも。すまし顔は 2〜5 か、隠しているとき。</p>
     <div id="personalities"></div>
     <h3>操作</h3>
     <p>↑ ↓ で数を変える。Enter で宣言、Space で「まゆつば！」。相手の番と種明かしの演出はタップかキーで早送りできるよ。</p>
@@ -749,7 +749,7 @@ function fx(type) {
 
 let game, view, tells, decisions, stats, screen='title', picked=1, hintSeat=0, speaking=0;
 let opened=false, settled=false, frozen=false, quick=false, first=!saved('intro'), teaching=false;
-let timer, pending;
+let timer, pending, turnStarted=0;
 const names = seat => game.players[seat].name;
 const persona = seat => S.CAST[game.players[seat].id];
 const choose = seat => S.decide(S.viewFor(game,seat),persona(seat),game.rand);
@@ -851,6 +851,7 @@ function turn() {
   renderStage();
   renderBid();
   if (!seat) {
+    turnStarted=performance.now();
     if (teaching) {
       coach('合計をこえない数を言おう。前の人が言いすぎなら「まゆつば！」');
       teaching=first=false;
@@ -1110,6 +1111,8 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
   if (e.repeat && (e.key==='Enter' || e.key===' ')) return;
   if (canAct()) {
+    // 相手の番を早送りする連打で、そのまま宣言してしまうのを防ぐ。
+    if (['Enter',' '].includes(e.key) && performance.now()-turnStarted<350) return;
     if (e.key==='ArrowUp') change(1);
     if (e.key==='ArrowDown') change(-1);
     if (e.key==='Enter') $('say').click();
