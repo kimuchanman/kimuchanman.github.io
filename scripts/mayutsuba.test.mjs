@@ -327,12 +327,28 @@ function checkOpening(result, spectators, count) {
   const cues = story.opening(result, spectators);
   const comments = cues.filter(c => c.step === 'secret');
   assert.equal(comments.length, count);
-  assert.deepEqual(Array.from(comments, c => c.seat), [...result.seats.slice(1), ...spectators]);
+  assert.deepEqual(Array.from(comments, c => c.seat), [...result.seats.filter(i => i !== 0), ...spectators]);
   comments.forEach((cue, i) => {
     assert.equal(cue.row, i);
     assert.equal(cue.ms, i === count - 1 ? 0 : 600);
   });
   const counting = cues.filter(c => c.step === 'count');
+  if (!result.seats.includes(0)) {
+    const stages = ['shout','duel',...(result.drawn ? ['special'] : []),'judge','gasp','loser','secret'];
+    assert.deepEqual([...new Set(cues.map(c => c.step))], stages);
+    const gasp = cues.find(c => c.step === 'gasp');
+    assert.equal(gasp.seat, result.loser);
+    assert.equal(gasp.ms, 1800);
+    if (result.drawn) {
+      const effects = ['wind','moon','wither','double'].filter(k => result.keys.includes(k) || result.drawn === k);
+      assert.deepEqual(Array.from(cues.filter(c => c.action === 'apply'), c => c.kind), effects);
+      const subtotal = cues.find(c => c.action === 'subtotal');
+      assert.equal(subtotal.ms, 600);
+      assert.equal(cues.indexOf(subtotal), 4);
+    }
+    checkRunningTotals(result, cues);
+    return;
+  }
   const duration = list => list.reduce((ms, cue) => ms + cue.ms, 0);
   assert.deepEqual(Array.from(counting.filter(c => ['light','later'].includes(c.action)), c => c.seat), [...result.seats]);
   if (result.keys.length >= 5) {
@@ -351,6 +367,8 @@ function checkRunningTotals(result, cues) {
   const cards = [...result.keys];
   let total = 0;
   for (const cue of cues) {
+    if (cue.action === 'subtotal') total = cards.reduce((n,k) => n + S.TYPE[k].value, 0);
+    if (cue.action === 'compare' && !result.seats.includes(0) && !result.drawn) total = S.resolve(cards).total;
     if (cue.action === 'fly') {
       const {kind, value} = S.TYPE[cards[result.seats.indexOf(cue.seat)]];
       assert.equal(kind, 'num');
@@ -389,8 +407,12 @@ function checkReviews(s, spectators, seed) {
   const out = result.seats.find(i => !players[i].lives);
   const missed = bids.find(b => b.n > result.total && b !== last);
   const cards = Array.from(result.keys, k => k === 'wind' ? result.drawn : k);
-  const valid = [[], [], [], ['leaf', 'sum'], ['cheer']];
-  if (s.phase === 'over') valid[0].push(players[0].lives ? 'youWin' : 'youOut');
+  const valid = [[], [], [], ['sum'], ['cheer']];
+  const alive = S.alive(s);
+  if (result.seats.includes(0)) valid[3].push('leaf');
+  else assert.ok(topics.every(topic => topic !== 'leaf' && !topic.startsWith('you')));
+  if (out === 0) valid[0].push('youOut');
+  if (alive.length === 1) valid[0].push(alive[0] === 0 ? 'youWin' : 'champion');
   if (out) valid[0].push('farewell');
   if (missed) valid[0].push('missed');
   if (diff === 0) valid[1].push('exact');
@@ -416,7 +438,7 @@ function checkReviews(s, spectators, seed) {
   const name = i => i === 0 ? 'きみ' : players[i].name;
   const words = {
     A:name(caller), B:name(last.seat), L:name(result.loser), X:missed && name(missed.seat), N:missed?.n,
-    bid:last.n, T:String(result.total).replace('-', '−'), D:Math.abs(diff), K:story.label(players[0].card),
+    bid:last.n, T:String(result.total).replace('-', '−'), D:Math.abs(diff), K:players[0].card && story.label(players[0].card),
     F:highest, W:result.drawn && story.label(result.drawn), C:bids.length
   };
   for (const seat of spectators) {
@@ -425,7 +447,8 @@ function checkReviews(s, spectators, seed) {
     assert.ok(text.length && text.length <= 26);
     const expected = story.remarks[topic];
     assert.equal(face, expected.face);
-    assert.equal(text, expected.lines[players[seat].id].replace(/\{(\w+)\}/g, (_, key) => words[key]));
+    const values = topic === 'champion' ? {...words, W:name(alive[0])} : words;
+    assert.equal(text, expected.lines[players[seat].id].replace(/\{(\w+)\}/g, (_, key) => values[key]));
   }
 }
 
@@ -438,14 +461,15 @@ test('相手3〜6匹で各60試合、全ラウンドの山札・途中の合計�
       const seed = 7919 * i + count;
       const s = S.create({cast, seed});
       assert.ok(s.players.every(p => p.lives === 3));
-      while (s.phase !== 'over') {
+      let rank, expectedRank;
+      while (S.alive(s).length > 1) {
         S.deal(s);
         assert.ok(s.round < s.players.length * 3);
         checkDeck(s);
         const spectators = [];
         for (let seat = 1; seat <= count; seat++) {
           if (!s.players[seat].card) spectators.push(seat);
-          else S.reaction(S.viewFor(s,seat), S.CAST[s.players[seat].id], s.rand);
+          else if (s.players[0].card) S.reaction(S.viewFor(s,seat), S.CAST[s.players[seat].id], s.rand);
         }
         while (s.phase === 'bid') {
           const view = S.viewFor(s, s.turn);
@@ -456,6 +480,13 @@ test('相手3〜6匹で各60試合、全ラウンドの山札・途中の合計�
         checkDeck(s);
         checkOpening(s.result, spectators, count);
         checkReviews(s, spectators, seed);
+        const remaining = S.alive(s);
+        if (s.result.loser === 0 && !s.players[0].lives) expectedRank = remaining.length + 1;
+        if (remaining.length === 1 && remaining[0] === 0) expectedRank = 1;
+        const placement = story.standings(s, rank);
+        rank = placement.rank;
+        assert.equal(rank, expectedRank);
+        assert.equal(placement.winner, remaining.length === 1 ? remaining[0] : undefined);
       }
     }
   }
@@ -466,7 +497,7 @@ test('全話題と全動物の感想は長い名前と数でも26字以内に収
     A:'カワウソ', B:'カワウソ', L:'カワウソ', X:'カワウソ', N:198, bid:199,
     T:'−34', D:233, K:'ばいばい', F:18, W:'ばいばい', C:199
   };
-  assert.equal(Object.keys(story.remarks).length, 23);
+  assert.equal(Object.keys(story.remarks).length, 24);
   for (const {lines} of Object.values(story.remarks)) {
     for (const id of Object.keys(S.CAST)) {
       const text = lines[id].replace(/\{(\w+)\}/g, (_, key) => longest[key]);
@@ -492,4 +523,122 @@ test('一騎打ちの観客5匹でも感想は重ならず、対戦の乱数を�
   assert.equal(s.result.total, 11);
   checkReviews(s, [1,2,3,4,5], seed);
   assert.equal(s.rand(), control.rand());
+});
+
+function watchRound(keys, draw = 'n1') {
+  const s = S.create({cast:Object.keys(S.CAST), seed:4});
+  s.players.forEach((p,i) => { if (!i || i > keys.length) p.lives = 0 });
+  s.starter = 1;
+  S.deal(s);
+  s.deck = deck.slice();
+  keys.forEach((key,i) => {
+    s.players[i+1].card = key;
+    s.deck.splice(s.deck.indexOf(key), 1);
+  });
+  s.deck.push(...s.deck.splice(s.deck.indexOf(draw), 1));
+  checkDeck(s);
+  return s;
+}
+
+test('観戦中の一騎打ちで特別な話題がなくても、おやすみの4匹が別々の感想を言う', () => {
+  const s = watchRound(['n6','n5']);
+  S.bid(s, 3);
+  S.bid(s, 7);
+  S.call(s);
+  checkReviews(s, [3,4,5,6], 4);
+  checkOpening(s.result, [3,4,5,6], 6);
+});
+
+test('観戦中はかぜの回だけ数字の小計から特殊な葉っぱを適用し、優勝と引き札を区別する', () => {
+  for (const keys of [['n-9','wither','n12','double'], ['wind','wither','n-9','double'], ['wind','n6']]) {
+    const s = watchRound(keys, 'n18');
+    s.players[2].lives = 1;
+    S.bid(s, 1);
+    const result = S.call(s);
+    const spectators = Array.from({length:6-keys.length}, (_,i) => keys.length+i+1);
+    checkOpening(result, spectators, 6);
+    checkReviews(s, spectators, 4);
+    if (keys.length === 2) {
+      const reviews = story.review({...s, spectators, seed:4});
+      const topics = Object.values(reviews).map(r => r.topic);
+      assert.ok(topics.includes('champion') && topics.includes('wind'));
+    }
+  }
+});
+
+test('観戦席の合計はかぜの引き先を知らず、宣言が合計に届く前後で文が変わる', () => {
+  const view = S.viewFor(watchRound(['n12','n6','double','wither']), 0);
+  for (const [bid,line] of [[0,'12 をこえたら言いすぎ'],[9,'あと 3'],[12,'ちょうど！ 次は言いすぎ'],[14,'もう 2 超えてる！']]) {
+    const score = story.watchScore(view, bid);
+    assert.equal(score.total, 12);
+    assert.equal(score.over, bid > 12);
+    assert.equal(score.line, line);
+    const windy = draw => story.watchScore(S.viewFor(watchRound(['n12','n6','double','wither','wind'], draw),0),bid);
+    assert.equal(windy('n18').line, '今のままなら ' + line);
+    assert.equal(windy('n18').total, 12);
+    assert.deepEqual(windy('n18'), windy('n-9'));
+  }
+  for (const key of ['n-4','n0']) {
+    assert.equal(story.watchScore(S.viewFor(watchRound([key,'n0']),0),0).line, 'どの数でも言いすぎ！');
+  }
+});
+
+test('各動物の見積もりは宣言を反映した分布の中央値で、自分の札を交換しても変わらない', () => {
+  const s = watchRound(['n9','n-4','n3','wind','n0','double'], 'n18');
+  S.bid(s, 10);
+  S.bid(s, 14);
+  for (const seat of S.alive(s)) {
+    const view = S.viewFor(s, seat);
+    const distribution = S.totals(view, S.belief(view, S.CAST[view.cast[seat]].trust));
+    const median = story.estimate(view);
+    const mass = limit => distribution.reduce((sum,[value,p]) => sum + (value <= limit ? p : 0), 0);
+    assert.ok(mass(median) >= .5 && mass(median - 1) < .5);
+    const card = s.players[seat].card;
+    s.players[seat].card = s.deck.pop();
+    s.deck.push(card);
+    assert.equal(story.estimate(S.viewFor(s,seat)), median);
+  }
+});
+
+test('観戦時の心の声と種明かしは26字以内で、見積もりと自分の葉っぱに合わせる', () => {
+  function check(line) {
+    assert.ok(line.length > 0 && line.length <= 26, line);
+    assert.doesNotMatch(line, /[{}]|undefined|null|きみ|顔/);
+  }
+  for (const id of Object.keys(S.CAST)) {
+    for (const mind of ['sure','torn','bluff']) {
+      for (const pace of paceOrder) {
+        const bid = {id, mind, pace, estimate:-34, n:199, type:'bid', bluff:mind === 'bluff'};
+        const voice = story.voice(bid);
+        assert.ok((S.CAST[id].name+'「'+voice+'」').length <= 26);
+        assert.doesNotMatch(voice, /[{}]|undefined|null/);
+        assert.equal(voice.includes('ふり'), id === 'kitsune' && mind === 'sure' && pace === 'long');
+        for (const key of Object.keys(S.TYPE)) {
+          check(story.watchSecret(key, 0));
+          for (const total of [-34,-30,0]) check(story.watchSecret(key, total, bid));
+          if (!bid.bluff) check(story.watchSecret(key, 0, {...bid,type:'call',over:1}));
+        }
+      }
+    }
+  }
+  const bid = {type:'bid',estimate:23,pace:'normal',mind:'sure'};
+  assert.equal(story.watchSecret('n-9', 18, bid), '23 だと思ってた。自分が −9 とはね');
+  assert.equal(story.watchSecret('n-9', 23, bid), '23 だと思ってた。ぴったり！');
+  assert.equal(story.watchSecret('n-9', 27, bid), '23 くらいだと思ってたよ');
+  assert.equal(story.watchSecret('n-9', 27), '自分は −9 だったんだね。出番なしかあ');
+});
+
+test('4位で脱落したあと観戦を続けても、優勝した動物と本人の順位は別に残る', () => {
+  const s = S.create({lives:1});
+  s.starter = 0;
+  let rank;
+  for (const loser of [0,1,2]) {
+    S.deal(s);
+    S.bid(s, 199);
+    assert.equal(S.call(s).loser, loser);
+    const placement = story.standings(s, rank);
+    rank = placement.rank;
+    assert.equal(rank, 4);
+    assert.equal(placement.winner, loser === 2 ? 3 : undefined);
+  }
 });

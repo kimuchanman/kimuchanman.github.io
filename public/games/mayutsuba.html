@@ -305,6 +305,54 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     }
   }
 }
+#quit { position:absolute; bottom:4px; right:0; width:32%; max-width:10em; font-size:clamp(13px,2svh,17px);
+  border-radius:12px; color:#695238; border:1px solid #8c704975; background:#fff9df80 }
+#quit:active { background:#edd8ab }
+#panel:has(#quit:not([hidden])) #next { width:64%; min-width:0; justify-self:start; white-space:nowrap }
+#table.watching {
+  height:100svh;
+  & #stage { min-height:0 }
+  & .beast.out:not(.lit) { opacity:.58; filter:none }
+  & #controls { width:100% }
+  & #watchNav,& #tap { display:grid; place-items:center; min-height:52px; width:64%; color:#695238; font-size:clamp(12px,1.9svh,16px) }
+  & #status { font-size:clamp(13px,min(3.8vw,2.25svh),20px); min-height:1.7em; letter-spacing:0; padding-inline:.2em }
+  & .speak { right:8%; transform-origin:90% 50%; white-space:nowrap }
+  & .speak.shout { font-size:clamp(12px,min(3.4vw,2.6svh),22px); padding:.4em }
+  &[data-step="gasp"] .speak { top:calc(50% + min(5vw,3.6svh)) }
+  & .speak.snap { animation-name:bounce }
+  &[data-step=""] {
+    & #stage { padding-top:max(42px,7svh); row-gap:max(40px,6svh) }
+    & #hand { margin:.8svh auto }
+    & #seen { margin:0; color:var(--moss); font:900 clamp(17px,2.7svh,25px)/1.25 var(--serif) }
+    & #seen b { vertical-align:middle; font:900 clamp(40px,7svh,72px)/1 system-ui }
+    & #relation { margin-top:.5em; font:800 clamp(15px,min(4.2vw,2.5svh),22px)/1.4 system-ui; color:var(--ink) }
+    & #relation.over { color:var(--red) }
+  }
+  & #panel:has(#tap:not([hidden])) {
+    height:clamp(174px,32svh,340px);
+    grid-template-rows:1fr 24% 0 56px;
+  }
+  & #panel:has(#tap:not([hidden])) #hand { display:none }
+  & #tap { grid-row:4 }
+}
+.thought { position:absolute; bottom:calc(100% + 7px); left:50%; translate:-50% 0; padding:.23em .53em;
+  white-space:nowrap; color:var(--ink); background:#fffef0; border-radius:46% 55% 44% 51%;
+  box-shadow:-.33em .06em #fffef0,.33em .1em #fffef0,0 -.15em #fffef0,0 3px 4px #15203450;
+  text-shadow:none; font:900 clamp(17px,min(5vw,3.5svh),32px)/1 system-ui }
+.thought:after { content:""; position:absolute; background:#fffef0; border-radius:50%; width:.4em; height:.4em;
+  right:10%; top:98%; box-shadow:.4em .4em 0 -.06em #fffef0 }
+.worry>.breathe { animation:worry .44s ease-in-out infinite alternate }
+@keyframes worry { from { transform:rotate(-6deg) } to { transform:rotate(6deg) } }
+#finale { display:flex; justify-content:center; width:min(94%,90svh) }
+#finale svg { min-width:0; height:auto }
+#champion { display:flex; justify-content:center; align-items:center; gap:.6em; color:var(--moss) }
+#champion svg { width:min(22vw,12svh) }
+@media (max-width:600px) {
+  body:has(#table.watching) #round { font-size:1.05em; white-space:nowrap }
+  #table.watching #hint { min-height:2.8em }
+  #table.watching #stage .speak.shout { right:5%; font-size:min(3.35vw,2svh) }
+  #table.watching #stage .speak { transform:rotate(3deg) }
+}
 @media (prefers-reduced-motion:reduce) {
   .smoke { display:none }
   *,*:before,*:after { animation:none !important; transition:none !important }
@@ -372,12 +420,14 @@ dialog h2 button { position:absolute; right:4px; top:0 }
         <button class="action" id="call"></button>
       </div>
       <div id="keys">↑ ↓ で数を変える　Enter で言う　Space でまゆつば！</div>
+      <div id="watchNav" hidden>タップで早送り</div>
       <div id="tap" hidden>タップで進む</div>
       <div id="finish" hidden>
         <h3>― 種明かし ―</h3>
         <div id="comments"></div>
         <button class="action" id="next"></button>
       </div>
+      <button id="quit" hidden></button>
     </div>
   </div>
   <div id="shout" hidden aria-hidden="true"><div></div></div>
@@ -386,6 +436,7 @@ dialog h2 button { position:absolute; right:4px; top:0 }
   <div id="finale"></div>
   <div class="paper" id="score">
     <h2></h2>
+    <div id="champion" hidden></div>
     <p>まゆつばが当たった数　<b id="hits"></b> 回</p>
     <p>はったりが通った数　<b id="bluffs"></b> 回</p>
     <button class="action primary" id="restart">もういちど</button>
@@ -399,7 +450,7 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     <p>親から順に、前の人より大きい数を言おう。最初は 1 以上。合計を超えそうでも、次の人が数を言えば、はったり成功！</p>
     <h3>言いすぎだと思ったら「まゆつば！」</h3>
     <p>宣言が合計より大きければ、宣言した人の負け。同じか小さければ、疑った人の負け。</p>
-    <p>負けるとろうそくが 1 本消えて、次の親になるよ。3 本消えたら次の人が親。おやすみの動物は種明かしで感想を言うよ。きみのろうそくが全部消えたらおしまい。最後の 1 人になったら優勝！</p>
+    <p>負けるとろうそくが 1 本消えて、次の親になるよ。3 本消えたら次の人が親。おやすみの動物は種明かしで感想を言うよ。きみのろうそくが全部消えたら、全員の葉っぱを見ながら観戦できるよ。最後の 1 人になったら優勝！</p>
     <h3 id="count"></h3>
     <div id="numbers"></div>
     <div id="specials"></div>
@@ -620,7 +671,16 @@ dialog h2 button { position:absolute; right:4px; top:0 }
 </script>
 <script id="story">
 (() => {
-  const { TYPE, mood, CAST, decide, random } = OdekoSim;
+  const { TYPE, mood, CAST, decide, random, belief, totals, resolve, alive } = OdekoSim;
+  const animals = seats => seats.filter(seat => seat !== 0);
+  const winnerOf = remaining => remaining.length === 1 ? remaining[0] : undefined;
+  function standings(game, rank) {
+    const remaining = alive(game);
+    const winner = winnerOf(remaining);
+    if (winner === 0) rank = 1;
+    if (!game.players[0].lives) rank ??= remaining.length + 1;
+    return {winner, rank};
+  }
   const special = {
     moon:['つきよ','0 として数える。このラウンドの後に山を全部混ぜ直す'],
     double:['ばいばい','合計が 2 倍になる'],
@@ -635,6 +695,39 @@ dialog h2 button { position:absolute; right:4px; top:0 }
       sum:keys.reduce((sum,key) => sum + TYPE[key].value, 0),
       extras:keys.filter(key => special[key]).map(label)
     };
+  }
+  function watchScore(view, bid) {
+    const keys = Object.values(view.seen);
+    const {total} = resolve(keys);
+    const wind = keys.includes('wind');
+    const over = bid > 0 && bid > total;
+    let line;
+    if (!bid) line = total > 0 ? total + ' をこえたら言いすぎ' : 'どの数でも言いすぎ！';
+    else if (over) line = 'もう ' + (bid - total) + ' 超えてる！';
+    else if (bid === total) line = 'ちょうど！ 次は言いすぎ';
+    else line = 'あと ' + (total - bid);
+    return {wind, total, over, line:(wind ? '今のままなら ' : '') + line};
+  }
+  function estimate(view) {
+    const persona = CAST[view.cast[view.seat]];
+    const dist = totals(view, belief(view, persona.trust));
+    let cumulative = 0;
+    for (const [total, p] of dist) {
+      cumulative += p;
+      if (cumulative >= .5) return total;
+    }
+  }
+  const voices = {
+    tanuki:  {sure:'だいたい {E} かなあ',   torn:'{E}…？ どうしよう…',   bluff:'ばれませんように…'},
+    kitsune: {sure:'{E} だね。見えてるよ',   torn:'{E} のはず…だけど',     bluff:'ここは、はったりだね', fake:'なやんだふり、なやんだふり'},
+    kawauso: {sure:'{E} くらいでしょ！',     torn:'{E}？ あれ、ちがう？',  bluff:'いっちゃえー！'},
+    neko:    {sure:'{E}。たぶん',            torn:'{E}…。自信がない',      bluff:'顔に出さない…'},
+    usagi:   {sure:'{E} くらい…だよね？',    torn:'{E}…？ こわいよう…',    bluff:'えいっ…！'},
+    kuma:    {sure:'{E} くらいかなあ',       torn:'{E} かなあ…ううーん',   bluff:'ばれないかなあ'}
+  };
+  function voice({id, mind, pace, estimate}) {
+    const fake = id === 'kitsune' && mind === 'sure' && pace === 'long';
+    return voices[id][fake ? 'fake' : mind].replace('{E}', numeral(estimate));
   }
   const tempos = {
     tanuki: {sure: [.30, .65, .05], torn: [0, .25, .75], bluff: [0, .15, .85]},
@@ -693,7 +786,18 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     if (decision && face === 'calm') return decision.n + ' と言ったよ。顔はすましてた';
     return 'きみの ' + label(key) + ' を見て、' + lines[face];
   }
+  function watchSecret(key, total, decision) {
+    if (!decision) return '自分は ' + label(key) + ' だったんだね。出番なしかあ';
+    if (decision.type === 'call' || decision.bluff || timingLine(decision)) return secret(key, 'calm', decision);
+    const guess = numeral(decision.estimate);
+    if (Math.abs(decision.estimate - total) >= 5) return guess + ' だと思ってた。自分が ' + label(key) + ' とはね';
+    if (decision.estimate === total) return guess + ' だと思ってた。ぴったり！';
+    return guess + ' くらいだと思ってたよ';
+  }
   const remarks = {
+    champion: {face:'win', lines:{
+      tanuki:'{W}、優勝おめでとう！', kitsune:'{W}の優勝か。やるね', kawauso:'{W}、優勝だー！',
+      neko:'優勝は{W}。見ごたえがあった', usagi:'{W}、すごい…！', kuma:'{W}、よかったなあ'}},
     youWin: {face:'win', lines:{
       tanuki:'優勝おめでとう！ うれしいねえ', kitsune:'みごと。次は負けないからね', kawauso:'優勝だー！ 胴あげだー！',
       neko:'最後まで残ったね。おめでとう', usagi:'勝っちゃった！ すごいよ！', kuma:'おめでとう。ごちそうにしよう'}},
@@ -775,34 +879,36 @@ dialog h2 button { position:absolute; right:4px; top:0 }
   }
   function review({bids, result, players, spectators, seed, round}) {
     if (!spectators.length) return {};
-    const {caller, bidder, bid, total, over, loser, steps, keys, drawn} = result;
+    const {caller, bidder, bid, total, over, loser, steps, drawn} = result;
     const out = players[loser].lives === 0;
-    const won = players[0].lives > 0 && players.slice(1).every(p => !p.lives);
+    const winner = winnerOf(alive({players}));
+    const own = players[0].card;
     const missed = bids.slice(0, -1).find(b => b.n > total);
     const difference = Math.abs(bid - total);
     const wither = steps.find(s => s.kind === 'wither');
     const groups = [
-      [won && 'youWin', out && (loser ? 'farewell' : 'youOut'), missed && 'missed'],
+      [winner === 0 && 'youWin', winner && 'champion', out && (loser ? 'farewell' : 'youOut'), missed && 'missed'],
       [difference === 0 && 'exact', difference >= 1 && difference <= 2 && 'close',
        !caller && (over ? 'youHit' : !out && 'youMiss'), !bidder && (over ? 'youCaught' : 'youSafe'),
        steps.some(s => s.kind === 'double' && s.from !== s.to) && 'double',
        wither && 'wither', drawn && 'wind', difference >= 10 && 'far'],
       [bids.length === 1 && 'quick', bids.length >= 6 && 'long',
        caller && (over ? 'callerHit' : 'callerMiss'), bidder && (over ? 'bidderOver' : 'bidderSafe')],
-      ['leaf', 'sum'],
+      [own && 'leaf', 'sum'],
       ['cheer']
     ];
     const name = seat => seat ? players[seat].name : 'きみ';
     const words = {
       A:name(caller), B:name(bidder), L:name(loser), X:missed && name(missed.seat), N:missed?.n,
-      bid, T:numeral(total), D:difference, K:label(keys[0]), F:wither?.from, W:drawn && label(drawn), C:bids.length
+      bid, T:numeral(total), D:difference, K:own && label(own), F:wither?.from, W:drawn && label(drawn), C:bids.length
     };
     const rand = random(seed ^ (round << 16) ^ 0x726576);
     const topics = groups.flatMap(group => shuffled(group.filter(Boolean), rand));
     return Object.fromEntries(shuffled(spectators, rand).map((seat, i) => {
       const topic = topics[i];
       const {face, lines} = remarks[topic];
-      const text = lines[players[seat].id].replace(/\{(\w+)\}/g, (_, key) => words[key]);
+      const values = topic === 'champion' ? {W:name(winner)} : words;
+      const text = lines[players[seat].id].replace(/\{(\w+)\}/g, (_, key) => values[key]);
       return [seat, {topic, face, text}];
     }));
   }
@@ -812,17 +918,34 @@ dialog h2 button { position:absolute; right:4px; top:0 }
       bluffs:bids.slice(0,-1).filter(b => !b.seat && b.n > result.total).length
     };
   }
-  function opening({keys, seats, steps, drawn}, spectators = []) {
+  function opening({keys, seats, steps, drawn, total:finalTotal, loser}, spectators = []) {
     const cues = [];
     const add = (step, action, ms, data) => cues.push({step, action, ms, ...data});
     add('shout', 'shout', 900);
     add('duel', 'bubbles', 600);
     add('duel', 'flyBid', 450);
     add('duel', 'landBid', 350);
-    add('own', 'back', 1200);
-    add('own', 'flip', 700);
-    add('own', 'wonder', 2500);
-
+    const watching = !seats.includes(0);
+    let total;
+    if (!watching) {
+      add('own', 'back', 1200);
+      add('own', 'flip', 700);
+      add('own', 'wonder', 2500);
+      total = countLeaves(keys, seats, add);
+    } else if (drawn) {
+      total = keys.reduce((sum, key) => sum + TYPE[key].value, 0);
+      add('special', 'subtotal', 600, {total});
+    }
+    if (!watching || drawn) addSpecials(keys, seats, steps, drawn, total, add);
+    add('judge', 'compare', 900, {total:finalTotal});
+    add('judge', 'verdict', 1500);
+    if (watching) add('gasp', 'gasp', 1800, {seat:loser});
+    add('loser', 'lose', 1400);
+    const order = animals(seats).concat(spectators);
+    order.forEach((seat, row) => add('secret', 'comment', row === order.length - 1 ? 0 : 600, {seat, row}));
+    return cues;
+  }
+  function countLeaves(keys, seats, add) {
     let total = 0;
     const countTime = ms => Math.round(ms * Math.min(1, 5 / keys.length));
     keys.forEach((key, i) => {
@@ -838,6 +961,9 @@ dialog h2 button { position:absolute; right:4px; top:0 }
       add('count', 'land', countTime(400), {total});
     });
 
+    return total;
+  }
+  function addSpecials(keys, seats, steps, drawn, total, add) {
     const cards = keys.slice();
     for (const kind of ['wind', 'moon', 'wither', 'double']) {
       const index = cards.indexOf(kind);
@@ -865,21 +991,16 @@ dialog h2 button { position:absolute; right:4px; top:0 }
       add('special', 'explain', 900, {kind, seat, text, total:before});
       add('special', 'apply', 1300, {kind, seat, target, total});
     }
-    add('judge', 'compare', 900, {total});
-    add('judge', 'verdict', 1500);
-    add('loser', 'lose', 1400);
-    const order = seats.slice(1).concat(spectators);
-    order.forEach((seat, row) => add('secret', 'comment', row === order.length - 1 ? 0 : 600, {seat, row}));
-    return cues;
   }
-  globalThis.Story = { special, label, visible, tempos, feeling, tempo, plan, secret, tally, opening, review, remarks, shuffled };
+  globalThis.Story = { special, numeral, label, visible, tempos, feeling, tempo, plan, secret, tally, opening, review, remarks, shuffled,
+    animals, standings, watchScore, estimate, voice, watchSecret };
 })();
 </script>
 <script>
 (() => {
 'use strict';
 const S = OdekoSim;
-const { special, label, visible, plan, secret, tally, opening, review } = Story;
+const { special, label, visible, plan, secret, tally, opening, review, animals, numeral } = Story;
 const $ = id => document.getElementById(id);
 const svg = (w,h,body,attrs='') => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" ${attrs}>${body}</svg>`;
 const path = (d,fill,stroke='none',w=1) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -1129,11 +1250,18 @@ function fx(type) {
 let game, gameSeed, view, tells, decisions, bidMarks, stats, screen='title', picked=1, hintSeat=0;
 let opened=false, settled=false, flippedAt=0, frozen=false, quick=false, first=!saved('intro'), teaching=false;
 let step='', cues=[], reviews={}, flight, announcing=false;
-let timer, pending, turnStarted=0;
+let timer, pending, turnStarted=0, skippedAt=-Infinity;
+const watching = () => view && !view.seats.includes(0);
+const resting = () => game.players.flatMap((p,seat)=>seat && !p.card ? [seat] : []);
 const names = seat => game.players[seat].name;
 const persona = seat => S.CAST[game.players[seat].id];
 const paceMarks = {snap:'即答',long:'長考'};
-const choose = seat => plan(S.viewFor(game,seat),game.rand,gameSeed,game.round);
+function choose(seat) {
+  const input=S.viewFor(game,seat);
+  const move=plan(input,game.rand,gameSeed,game.round);
+  if (watching()) move.estimate=Story.estimate(input);
+  return move;
+}
 const canAct = () => screen==='you' && !frozen && !game.turn && game.phase==='bid';
 const afterCall = () => screen==='call' || screen==='reveal';
 const duration = ms => quick ? ms/20 : ms;
@@ -1191,6 +1319,7 @@ function wait(ms,fn,skipTo=fn) {
 }
 function skip() {
   if (frozen || $('guide').open) return;
+  skippedAt=performance.now();
   if (afterCall()) {
     if (opened && performance.now()-flippedAt<600) return;
     if (step==='own' && !opened) return advance();
@@ -1227,7 +1356,9 @@ function start({seed,cast=players()}={}) {
   game=S.create({seed,cast});
   $('table').dataset.opponents=cast.length;
   $('table').style.setProperty('--opponents',cast.length);
-  stats={hits:0,bluffs:0};
+  stats={hits:0,bluffs:0,rank:undefined};
+  $('champion').textContent='';
+  $('champion').hidden=true;
   $('home').hidden=$('end').hidden=true;
   $('table').hidden=false;
   deal();
@@ -1242,16 +1373,22 @@ function deal() {
   opened=settled=announcing=false;
   hintSeat=0;
   screen='deal';
-  for (const seat of view.seats.slice(1)) tells[seat]=S.reaction(S.viewFor(game,seat),persona(seat),game.rand);
-  $('round').textContent='第 '+game.round+' 回';
+  for (const seat of animals(view.seats)) tells[seat]=watching()?'calm':S.reaction(S.viewFor(game,seat),persona(seat),game.rand);
+  $('table').classList.toggle('watching',watching());
+  $('round').textContent='第 '+game.round+' 回'+(watching()?'　観戦中':'');
   $('tap').hidden=$('opening').hidden=$('finish').hidden=$('shout').hidden=true;
   $('comments').textContent=$('verdict').textContent=$('declared').textContent=$('total').textContent=$('live').textContent='';
-  $('picker').hidden=$('bidding').hidden=$('actions').hidden=$('keys').hidden=false;
+  $('bidding').hidden=false;
+  $('seen').textContent='';
+  $('self').hidden=$('picker').hidden=$('actions').hidden=$('keys').hidden=watching();
+  $('quit').hidden=$('watchNav').hidden=!watching();
+  $('quit').textContent=watching()?'観戦をやめる':'';
   coach('');
   renderStage();
   renderBid();
   fx('leaf');
   wait(970,()=>{
+    if (watching()) return turn();
     if (!teaching) return react();
     coach('みんなの数字は見える。きみのだけ見えない');
     wait(1800,react);
@@ -1261,7 +1398,7 @@ function react() {
   screen='reaction';
   coach(teaching?'きみの葉っぱを見た顔。ヒントになるけど、うそつきもいる':'');
   $('status').textContent='みんながあなたの葉っぱを見たよ';
-  const seats=view.seats.slice(1);
+  const seats=animals(view.seats);
   function glance(i) {
     const seat=seats[i], actor=place(seat);
     focusOn([seat]);
@@ -1284,14 +1421,16 @@ function coach(text) {
   $('coach').hidden=!text;
   $('statement').hidden=!!text && !game.bids.length;
 }
-function turn() {
+function turn(preview) {
   coach('');
   announcing=false;
   clearBubbles();
   $('stage').querySelectorAll('.glance').forEach(el=>el.classList.remove('glance'));
   const seat=game.turn;
   screen=seat?'cpu':'you';
-  for (const other of view.seats.slice(1)) showTell(other);
+  if (!watching()) {
+    for (const other of animals(view.seats)) showTell(other);
+  }
   focusOn(seat?[seat]:[]);
   renderBid();
   if (!seat) {
@@ -1305,28 +1444,40 @@ function turn() {
     fx('wood');
     return;
   }
-  const move=choose(seat);
-  think(seat,move.pace,move.ms,()=>{
-    place(seat).querySelector('.portrait').classList.remove('glance');
+  const move=preview ?? choose(seat);
+  think(seat,move,()=>{
+    place(seat).querySelector('.portrait').classList.remove('glance','worry');
+    clearBubbles();
     decisions[seat]=move;
     if (move.type==='call') challenge();
     else declare(move.n,move.pace);
   });
   return move;
 }
-function think(seat,pace,ms,finishMove) {
+function think(seat,move,finishMove) {
+  const {pace,ms}=move;
   if (pace==='snap') $('status').textContent=names(seat)+'の番';
   else face(seat,'think');
+  if (watching()) {
+    const thought=document.createElement('span');
+    thought.className='thought';
+    thought.textContent=numeral(move.estimate)+'？';
+    place(seat).querySelector('.portrait').append(thought);
+    if (pace!=='snap') $('status').textContent=names(seat)+'「'+Story.voice(move)+'」';
+  }
   if (pace!=='long') return wait(ms,finishMove);
   wait(1800,()=>{
-    $('status').textContent=names(seat)+'「うーん…」';
-    place(seat).querySelector('.portrait').classList.add('glance');
+    if (!watching()) $('status').textContent=names(seat)+'「うーん…」';
+    place(seat).querySelector('.portrait').classList.add(watching()?'worry':'glance');
     wait(1100,()=>{
-      place(seat).querySelector('.accent').insertAdjacentHTML('beforeend',
-        path('M199 88C192 101 178 118 195 123C213 127 211 106 199 88Z','#83d9fa',ink,3));
+      sweat(seat);
       wait(ms-2900,finishMove);
     },finishMove);
   },finishMove);
+}
+function sweat(seat) {
+  place(seat).querySelector('.accent').insertAdjacentHTML('beforeend',
+    path('M199 88C192 101 178 118 195 123C213 127 211 106 199 88Z','#83d9fa',ink,3));
 }
 function statement(seat,n,mark) {
   $('statement').innerHTML=`<span>${names(seat)}の宣言</span><b>${n}</b>`+(mark?`<small>${mark}</small>`:'');
@@ -1344,7 +1495,7 @@ function declare(n,pace) {
   focusOn([seat]);
   $('status').textContent=pace==='snap'?names(seat)+'、即答！':'宣言中';
   $('live').textContent=names(seat)+'が '+n+' と宣言'+(mark?'、'+mark:'');
-  renderPicker();
+  if (!watching()) renderPicker();
   const source=speak(seat,n,pace);
   fx('bid');
   wait(450,sendBid);
@@ -1359,6 +1510,7 @@ function declare(n,pace) {
     const number=$('statement').querySelector('b');
     number.textContent=n;
     bounce(number);
+    if (watching()) renderWatch(true);
     wait(400,turn);
   }
 }
@@ -1371,7 +1523,7 @@ function faceMark(face) {
 const place = seat => seat ? $('stage').children[seat-1] : $('self');
 const card = seat => place(seat).querySelector('.card');
 function clearBubbles() {
-  $('table').querySelectorAll('.speak').forEach(el=>el.remove());
+  $('table').querySelectorAll('.speak,.thought').forEach(el=>el.remove());
 }
 function speak(seat,text,pace) {
   const el=document.createElement('span');
@@ -1400,7 +1552,7 @@ function face(seat,mood) {
   const portrait=place(seat).querySelector('.portrait');
   portrait.querySelector('.ponder')?.remove();
   // 動物の絵の中で点滅させると、Safari が動物全体を毎フレーム描き直す。
-  if (mood==='think') portrait.insertAdjacentHTML('beforeend',
+  if (mood==='think' && !watching()) portrait.insertAdjacentHTML('beforeend',
     svg(240,224,repeat(3,i=>oval(194+i*14,47-i*6,4+i,4+i,cream)),'class="ponder"'));
 }
 function showTell(seat) {
@@ -1414,12 +1566,18 @@ function showTell(seat) {
 function renderStage() {
   $('stage').innerHTML=game.players.slice(1).map(({id,name},i)=>{
     const seat=i+1, key=view.seen[seat];
+    const trait=watching() && !key?'おやすみ':traits[id][1];
+    const mark=watching()?'':'<span class="tell">'+(key?'…':'おやすみ')+'</span>';
     const caption=key ? name+'、'+label(key)+'、ろうそく '+view.lives[seat]+' 本' : name+'、おやすみ';
     return `<button class="beast ${key?'':'out'}" data-seat="${seat}" aria-label="${caption}" ${key?'':'disabled'}>
       <span class="portrait">${animal(id,'calm',key,!frozen,i*90)}</span>
       <span class="identity">${name}${candles(view.lives[seat])}</span>
-      <span class="trait">${traits[id][1]}</span><span class="tell">${key?'…':'おやすみ'}</span></button>`;
+      <span class="trait">${trait}</span>${mark}</button>`;
   }).join('');
+  if (watching()) {
+    $('self').textContent='';
+    return;
+  }
   $('self').innerHTML=svg(155,86,group('',leaf(null,!frozen,250),'card'))+candles(view.lives[0])+
     `<span class="sr">あなたの葉っぱは裏向き、ろうそく ${view.lives[0]} 本</span>`;
 }
@@ -1430,13 +1588,28 @@ function hint(seat) {
     return;
   }
   const {sum,extras}=visible(view,seat);
-  $('hint').textContent=names(seat)+'に見えている合計: '+sum+' + あなた'+(extras.length?'（'+extras.join('・')+' あり）':'');
+  $('hint').textContent=names(seat)+'に見えている合計: '+sum+(watching()?' + 自分の葉っぱ':' + あなた')+(extras.length?'（'+extras.join('・')+' あり）':'');
 }
 $('stage').onclick=e=>{
   const seat=Number(e.target.closest('[data-seat]')?.dataset.seat);
   if (view.seen[seat] && !afterCall()) hint(seat);
 };
 const effects={つきよ:'0',ばいばい:'合計が 2 倍',かれは:'最大が 0 に',かぜ:'開くと変わる'};
+function renderWatch(animate=false) {
+  const {total,wind,over,line}=Story.watchScore(view,S.lastBid(game));
+  const seen=$('seen');
+  if (!seen.querySelector('#relation')) {
+    seen.innerHTML=(wind?'かぜを引くまで':'本当の合計')+' <b>'+numeral(total)+'</b><div id="relation"></div>';
+  }
+  const relation=$('relation');
+  if (relation.textContent===line) return;
+  relation.textContent=line;
+  relation.classList.toggle('over',over);
+  if (over && animate) bounce(relation);
+  if (over && !wind) {
+    for (const seat of resting()) face(seat,'small');
+  }
+}
 function renderBid() {
   const last=game.bids.at(-1), {sum,extras}=visible(view);
   if (last) statement(last.seat,last.n,bidMarks[last.n]);
@@ -1447,6 +1620,7 @@ function renderBid() {
   $('status').classList.toggle('focus',screen==='you');
   $('status').textContent=screen==='deal'?'葉っぱを配っているよ':screen==='you'?'あなたの番':
     names(game.turn)+'が考え中…　タップで早送り';
+  if (watching()) return renderWatch();
   $('seen').innerHTML='あなたに見えている合計: <b>'+sum+'</b>'+(extras.length?'<small>'+extras.map(name=>'<span>'+name+'（'+effects[name]+'）</span>').join(' ')+'</small>':'');
   picked=last?last.n+1:Math.max(1,sum);
   renderPicker();
@@ -1467,24 +1641,29 @@ function change(delta) {
   renderPicker();
 }
 
-function challenge() {
+function resolveCall() {
   const result=S.call(game);
+  Object.assign(stats,Story.standings(game,stats.rank));
   const delta=tally(game.bids,result);
   stats.hits+=delta.hits;
   stats.bluffs+=delta.bluffs;
+  return result;
+}
+function challenge() {
+  const result=resolveCall();
   screen='call';
   clearBubbles();
   focusOn();
   face(result.caller,tells[result.caller]);
-  for (const seat of view.seats.slice(1)) place(seat).disabled=true;
+  for (const seat of animals(view.seats)) place(seat).disabled=true;
   const mark=paceMarks[decisions[result.caller]?.pace] ?? '';
   $('live').textContent=names(result.caller)+'が、まゆつば！'+mark;
-  $('actions').hidden=$('keys').hidden=$('bidding').hidden=$('picker').hidden=true;
+  $('watchNav').hidden=$('actions').hidden=$('keys').hidden=$('bidding').hidden=$('picker').hidden=true;
   $('opening').hidden=$('tap').hidden=false;
   $('seen').textContent='';
   $('status').textContent=mark?names(result.caller)+'、'+mark+'！':'';
   $('total').textContent='？';
-  const spectators=game.players.map((_,seat)=>seat).filter(seat=>seat && !tells[seat]);
+  const spectators=resting();
   reviews=review({bids:game.bids,result,players:game.players,spectators,seed:gameSeed,round:game.round});
   cues=opening(result,spectators);
   playCue();
@@ -1506,7 +1685,8 @@ function playCue(skipStep) {
   if (cues.length) wait(cue.ms,playCue);
 }
 function showCue(cue,animate) {
-  const {keys,caller,bidder,bid,over,loser,drawn}=game.result;
+  const {caller,bidder,bid,over,loser,drawn}=game.result;
+  const own=game.players[0].card;
   const {action,seat,total,kind,target}=cue;
   if (step!==cue.step) {
     step=$('table').dataset.step=cue.step;
@@ -1544,10 +1724,10 @@ function showCue(cue,animate) {
     case 'flip': {
       opened=true;
       flippedAt=performance.now();
-      turnLeaf(0,keys[0],!frozen);
+      turnLeaf(0,own,!frozen);
       const {sum,extras}=visible(view);
-      $('seen').innerHTML='見えていた <b>'+sum+'</b>'+(extras.length?'（'+extras.join('・')+'）':'')+' ＋ あなた <b>'+label(keys[0])+'</b>';
-      $('live').textContent='あなたの葉っぱは '+label(keys[0])+'！';
+      $('seen').innerHTML='見えていた <b>'+sum+'</b>'+(extras.length?'（'+extras.join('・')+'）':'')+' ＋ あなた <b>'+label(own)+'</b>';
+      $('live').textContent='あなたの葉っぱは '+label(own)+'！';
       fx('leaf');
       break;
     }
@@ -1565,7 +1745,9 @@ function showCue(cue,animate) {
     case 'fly':
       if (animate) flyNumber(cue.value,card(seat).querySelector('text'),$('total'),cue.ms);
       break;
+    case 'subtotal':
     case 'land':
+      if (action==='subtotal') $('status').textContent='数字の葉っぱの合計';
       focusOn([],$('total'));
       land(total,animate);
       break;
@@ -1592,7 +1774,16 @@ function showCue(cue,animate) {
       $('verdict').textContent=over?'言いすぎ！':'セーフ！';
       if (animate) bounce($('verdict'));
       break;
+    case 'gasp': {
+      const key=label(game.players[loser].card);
+      focusOn([loser]);
+      face(loser,'big');
+      speak(loser,key+'！？');
+      $('status').textContent=names(loser)+'「自分が '+key+' だったの！？」';
+      break;
+    }
     case 'lose': {
+      clearBubbles();
       settled=true;
       focusOn([loser]);
       face(loser,'lose');
@@ -1615,7 +1806,9 @@ function showCue(cue,animate) {
       const speaker=remark
         ? '<b class="spectator"><i aria-hidden="true">☾</i><span class="sr">おやすみ中の</span>'+names(seat)+'</b>'
         : '<b>'+names(seat)+'</b>';
-      const line=remark?.text ?? secret(keys[0],tells[seat],decisions[seat]);
+      const line=remark?.text ?? (watching()
+        ? Story.watchSecret(game.players[seat].card,game.result.total,decisions[seat])
+        : secret(own,tells[seat],decisions[seat]));
       row.innerHTML=speaker+'<span>'+line+'</span>';
       focusOn([seat],row);
       if (cue.row===$('comments').childElementCount-1) $('next').classList.add('focus');
@@ -1638,15 +1831,23 @@ function land(total,animate) {
   }
 }
 function finish() {
-  const {keys,drawn,steps,values,total}=game.result;
-  const sum=values.map((n,i)=>(i?'':'<b>')+(n<0?'('+n+')':n)+(i?'':'</b>')).join(' + ');
+  const {seats,drawn,steps,values,total}=game.result;
+  const sum=values.map((n,i)=>{
+    const value=n<0?'('+n+')':n;
+    return seats[i] ? value : '<b>'+value+'</b>';
+  }).join(' + ');
   const formula=steps.some(step=>step.kind==='double')?'('+sum+') × 2':sum;
-  $('seen').innerHTML='あなたの葉っぱは <b>'+label(keys[0])+'</b>'+(drawn?'　かぜ → '+label(drawn):'')+
+  const own=game.players[0].card;
+  $('seen').innerHTML=(own?'あなたの葉っぱは <b>'+label(own)+'</b>':'')+(drawn?'　かぜ → '+label(drawn):'')+
     '<div>'+formula+' = '+total+'</div>';
   $('tap').hidden=true;
   $('finish').hidden=false;
   $('comments').innerHTML=repeat(game.players.length-1,()=>'<div></div>');
-  $('next').textContent=game.phase==='over'?'順位を見る':'次のラウンドへ';
+  const over=stats.winner!==undefined;
+  const eliminated=own && !game.players[0].lives;
+  $('next').textContent=over?'順位を見る':eliminated?'観戦する':'次のラウンドへ';
+  $('quit').hidden=over || (!eliminated && !watching());
+  $('quit').textContent=watching()?'観戦をやめる':'順位を見る';
 }
 function end() {
   resetStory();
@@ -1654,12 +1855,16 @@ function end() {
   $('table').hidden=true;
   $('round').textContent='';
   $('end').hidden=false;
-  const rank=game.players[0].lives?1:S.alive(game).length+1;
-  $('finale').innerHTML=animal(game.players[1].id,rank===1?'win':'calm',view.seen[1]);
+  const {rank,winner}=stats;
+  const finalists=winner===undefined ? S.alive(game) : winner===0 ? [1] : [];
+  $('finale').innerHTML=finalists.map(seat=>animal(game.players[seat].id,rank===1?'win':'calm',view.seen[seat])).join('');
+  $('finale').hidden=!finalists.length;
+  $('champion').hidden=!winner;
+  if (winner) $('champion').innerHTML=animal(game.players[winner].id,'win',view.seen[winner])+'優勝は '+names(winner);
   $('score').querySelector('h2').textContent=rank===1?'1 位　優勝！':'あなたは '+rank+' 位';
   $('hits').textContent=stats.hits;
   $('bluffs').textContent=stats.bluffs;
-  $('live').textContent=Array.from($('score').querySelectorAll('h2,p'),el=>el.textContent).join('。');
+  $('live').textContent=Array.from($('score').querySelectorAll('h2,p,#champion:not([hidden])'),el=>el.textContent).join('。');
   $('restart').before($('opponents'));
   fx(rank===1?'win':'lose');
 }
@@ -1678,15 +1883,24 @@ $('call').onclick=()=>{ if (canAct() && game.bids.length) challenge() };
 $('next').onclick=()=>{
   if (frozen || step!=='secret') return;
   teaching=false;
-  if (game.phase==='over') end();
+  if (stats.winner!==undefined) end();
   else deal();
+};
+$('quit').onclick=()=>{
+  if (frozen || $('quit').hidden || screen==='end') return;
+  if (performance.now()-skippedAt<350) {
+    $('quit').blur();
+    skippedAt=performance.now();
+    return;
+  }
+  end();
 };
 $('table').addEventListener('click',e=>{
   if (!e.target.closest('button, #history') && step!=='secret') skip();
 });
 document.addEventListener('keydown',e=>{
   if ($('guide').open || e.altKey || e.metaKey || e.ctrlKey || e.isComposing) return;
-  if (e.target.closest('header') && e.target.matches(':focus-visible') && ['Enter',' '].includes(e.key)) return;
+  if (e.target.closest('header,#quit') && e.target.matches(':focus-visible') && ['Enter',' '].includes(e.key)) return;
   if (!['ArrowUp','ArrowDown','Enter',' '].includes(e.key) || screen==='title' || screen==='end') return;
   e.preventDefault();
   if (e.repeat && (e.key==='Enter' || e.key===' ')) return;
@@ -1702,17 +1916,32 @@ document.addEventListener('keydown',e=>{
 
 if (new URLSearchParams(location.search).has('debug')) {
   function snapshot() {
+    const spectating=screen!=='end' && !!watching();
+    const known=opened || (spectating && (!Object.values(view.seen).includes('wind') || ['judge','gasp','loser','secret'].includes(step)));
     return {
       screen,step,phase:game?.phase??'ready',round:game?.round??0,turn:game?.turn??0,
       lives:game?(settled?game.players.map(p=>p.lives):[...view.lives]):[],
       bids:game?.bids.map(b=>({...b}))??[],canAct:canAct(),seen:{...view?.seen},
-      tells:screen==='deal'?{}:{...tells},...(opened?{total:game.result.total}:{})
+      watching:spectating,
+      tells:screen==='deal'?{}:{...tells},...(known?{total:game.result?.total ?? Story.watchScore(view).total}:{})
     };
   }
   function show(name,cast=['tanuki','kitsune','kawauso']) {
     frozen=true;
     const seed=name==='special'?4:cast.length>3?30:3;
     start({seed,cast});
+    if (name==='watch') {
+      game.players[0].lives=0;
+      stats.rank=cast.length+1;
+      game.reshuffle=true;
+      deal();
+      const opener=choose(game.turn);
+      decisions[game.turn]=opener;
+      declare(opener.n,opener.pace);
+      turn({...choose(game.turn),pace:'long',mind:'torn'});
+      sweat(game.turn);
+      return;
+    }
     if (name==='deal') return;
     react();
     if (name==='reaction') return;
@@ -1734,11 +1963,11 @@ if (new URLSearchParams(location.search).has('debug')) {
       if (name===step && cue.action!=='back' && name!=='secret' && cue.action!=='compare') break;
     }
     if (name==='end') {
-      while (game.phase!=='over') {
+      while (stats.winner===undefined) {
         deal();
         while (game.phase==='bid') {
           const move=game.turn?choose(game.turn):{type:'bid',n:S.lastBid(game)+1};
-          if (move.type==='call') S.call(game);
+          if (move.type==='call') resolveCall();
           else S.bid(game,move.n);
         }
       }
