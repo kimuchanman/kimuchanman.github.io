@@ -71,8 +71,49 @@ h1 svg { display: block; width: 100%; overflow: visible }
 #hud button { pointer-events: auto }
 #pause { position: absolute; top: var(--top); right: max(12px,env(safe-area-inset-right)); font-size: 18px; padding: 6px 12px }
 #progress { position: absolute; top: 0; left: 0; height: 6px; background: var(--red); width: 100%; transform-origin: left }
-#hint { display: inline-block; max-width: calc(100% - 100px); padding: 6px 10px; background: var(--paper); border: 3px solid; border-radius: 12px; font-size: clamp(.85rem,2.1vw,1.1rem) }
-#skip { position: absolute; bottom: var(--bottom); left: 50%; translate: -50% }
+#door { flex-direction: column; justify-content: space-between; align-items: center; gap: 18px }
+#door h2,#banner,#praise,#call {
+  display: inline-block; border: 4px solid var(--ink); border-radius: 16px; box-shadow: 0 5px var(--ink);
+  padding: .06em .55em; background: var(--gold); font-weight: 900; transform: rotate(-2deg);
+  font-size: clamp(21px,min(7vw,6.6vh),54px); line-height: 1.4;
+}
+#door p,#hint,#marks,#guideLabel {
+  background: var(--paper); padding: 4px 12px; border: 3px solid; border-radius: 20px;
+  font-size: clamp(13px,min(3.8vw,3.1vh),20px); width: fit-content; margin: 10px auto 0;
+}
+#door footer { display: grid; justify-items: center; gap: 12px }
+#go { border-radius: 50px; padding: 8px 24px 8px 10px; font-size: clamp(19px,4.8vw,30px); display: flex; align-items: center; gap: 12px }
+#go::before { content: '▶'; color: var(--paper); border: 3px solid var(--ink); background: var(--red); border-radius: 50%; width: 2em; line-height: 2 }
+#curtain { position: absolute; inset: 0; background: var(--ink) }
+#instructions { position: relative; max-width: calc(100% - 94px); margin: auto }
+#banner { min-width: min(40vw,350px); background: var(--red); color: var(--paper) }
+#hint { margin-top: 7px }
+#marks { display: inline-flex; gap: 7px; padding: 6px 13px; margin-top: 6px }
+#marks i { width: clamp(14px,3vh,26px); aspect-ratio: 1; border: 3px solid; border-radius: 50% }
+#marks .earned { background: var(--red); box-shadow: inset 0 0 0 2px var(--paper) }
+#praise { margin-left: 10px; font-size: clamp(16px,min(5vw,4.8vh),34px) }
+#call { position: absolute; top: 21%; left: 50%; translate: -50%; font-size: min(14vw,12vh); background: var(--paper); white-space: nowrap }
+#guide { position: absolute; bottom: calc(var(--bottom) + 6px); left: 50%; translate: -50% }
+#pad {
+  position: relative; width: clamp(54px,min(20vw,14vh),108px); aspect-ratio: 1; margin: auto;
+  border: 4px solid; border-radius: 50%; box-shadow: 0 7px var(--ink); background: var(--red);
+  display: grid; place-items: center;
+}
+#pad.down { translate: 0 6px; box-shadow: 0 1px var(--ink),0 0 0 7px var(--paper); background: var(--gold) }
+#pad b { background: var(--paper); font-size: clamp(9px,min(2.7vw,1.8vh),15px); padding: .2em; border: 2px solid; border-radius: 5px; box-shadow: 0 3px }
+#pad svg { width: 62%; display: none }
+@media (pointer: coarse) { #pad b { display: none } #pad svg { display: block } }
+#ring { position: absolute; inset: -7%; border-radius: 50%; border: 4px solid var(--gold); box-shadow: 0 0 0 2px var(--ink),inset 0 0 0 2px var(--ink) }
+#guideLabel { display: block; white-space: nowrap; padding: 1px 8px }
+@media (min-aspect-ratio: 6/5) { #guide { left: 24% } }
+#skip { position: absolute; bottom: var(--bottom); right: max(8px,env(safe-area-inset-right)); background: var(--gold); font-size: clamp(12px,3.4vw,18px); padding: 10px }
+@media (max-height: 510px) {
+  #marks { margin-top: 2px }
+  #hint { display: inline-block; margin-left: 6px }
+  #call { top: 32% }
+  #guide { left: 23% }
+  #instructions { max-width: calc(100% - 68px); margin-left: 0 }
+}
 #pauseMenu,#results,#countdown { background: #1F2A5266 }
 #count { margin: auto; font-size: min(35vw,35vh); line-height: 1; color: var(--paper); -webkit-text-stroke: 5px var(--ink) }
 #tapResume { margin: auto }
@@ -132,9 +173,28 @@ h1 svg { display: block; width: 100%; overflow: visible }
     <a id="back" href="/games/">← ブログのゲーム一覧へ</a>
   </div>
 </section>
+<section hidden id="door">
+  <header><h2 id="gameName"></h2><p id="how"></p></header>
+  <footer>
+    <button class="primary" id="go">押してはじめる</button>
+    <div class="row"><button id="lesson">練習する</button><button data-home>一覧へ</button></div>
+  </footer>
+</section>
 <section hidden id="hud">
+  <div id="curtain" hidden></div>
+  <div id="instructions">
+    <div id="banner" hidden></div><p id="hint" hidden></p>
+    <div><span id="marks" hidden><i></i><i></i><i></i></span><span id="praise" hidden></span></div>
+  </div>
+  <div id="call" hidden></div>
+  <div id="guide" hidden>
+    <div id="pad"><div id="ring"></div><b>スペース</b>
+      <svg viewBox="0 0 60 64" aria-hidden="true"><path fill="#FFF3D6" stroke="#1F2A52" stroke-width="4" d="M20 53L5 34Q1 23 12 26L20 34V8Q25 -1 30 8V24Q36 18 40 25Q46 21 49 28Q58 25 56 37L52 54Q50 61 41 61H31Q24 61 20 53Z"/></svg>
+    </div>
+    <span id="guideLabel"></span>
+  </div>
   <div id="progress"></div><button id="pause" aria-label="一時停止">Ⅱ</button>
-  <div id="hint" hidden></div><button hidden id="skip" class="sub">練習をとばす</button>
+  <button hidden id="skip">練習をとばす</button>
 </section>
 <section hidden id="pauseMenu">
   <div class="panel">
@@ -168,39 +228,58 @@ h1 svg { display: block; width: 100%; overflow: visible }
 (() => {
   'use strict';
   const patterns = {
-    letter: { cues: [0,1], hits: [2], hint: 'ド・ミの次に１回押そう' },
-    express: { cues: [0,.5], hits: [1,1.5], hint: 'ピピッの続きで２回押そう' },
-    parcel: { cues: [0,1,2,3], hits: [4], hint: '太鼓が４つ鳴ったら、次で押そう' }
+    letter: { cues:[0], hits:[1] },
+    express: { cues:[0,.5], hits:[1,1.5] },
+    triple: { cues:[0,.5,1], hits:[1,1.5,2] },
+    parcel: { cues:[0,1,2], hits:[3] }
   };
   function mailChart(sequence) {
-    const cues = [], targets = [];
+    const cues=[], targets=[];
     for (const [start,kind] of sequence) {
-      const pattern = patterns[kind];
-      pattern.cues.forEach((offset,index) => cues.push({ beat:start+offset, kind, index, start }));
-      pattern.hits.forEach((offset,index) => targets.push({ beat:start+offset, kind:'tap', pattern:kind, index, start }));
+      const pattern=patterns[kind];
+      pattern.cues.forEach((offset,index)=>cues.push({beat:start+offset,kind,index,start}));
+      pattern.hits.forEach((offset,index)=>targets.push({
+        beat:start+offset,kind:'tap',pattern:kind,index,start,route:targets.length%4
+      }));
     }
-    return { cues,targets };
+    return {cues,targets};
   }
-  const cat = {
-    id:'cat', title:'ネコのスタンプ係', bpm:116, length:120,
+  function deliveries(...bars) {
+    const sequence=[];
+    bars.forEach((bar,i)=>bar.forEach((kind,beat)=>{
+      if (kind) sequence.push([4*i+beat,kind]);
+    }));
+    return mailChart(sequence);
+  }
+  const letters=['letter','letter','letter','letter'];
+  const threeLetters=letters.slice(0,3);
+  const express=['letter','letter','express'];
+  const doubleExpress=['express',null,'express'];
+  const triple=['triple',null,null,'letter'];
+  const parcel=['parcel'];
+  const cat={
+    id:'cat', title:'ネコのスタンプ係', bpm:126, length:132,
     sections:[
-      { beat:0, name:'intro' }, { beat:8, name:'letters' }, { beat:24, name:'rush' },
-      { beat:48, name:'chorus' }, { beat:72, name:'break' }, { beat:80, name:'offbeat' },
-      { beat:96, name:'chorus' }
+      {beat:0,name:'letters'},{beat:16,name:'rush'},{beat:32,name:'triple'},
+      {beat:48,name:'chorus'},{beat:64,name:'bridge'},{beat:80,name:'rush'},{beat:96,name:'chorus',bpm:138},
+      {beat:128,name:'outro'}
     ],
-    ...mailChart([
-      [8,'letter'],[11,'letter'],[14,'letter'],[17,'letter'],[20,'letter'],[23,'letter'],
-      [26,'express'],[28,'letter'],[31,'express'],[33,'express'],[35,'letter'],
-      [38,'express'],[40,'express'],[42,'letter'],[45,'express'],
-      [48,'letter'],[51,'express'],[53,'express'],[55,'letter'],[58,'express'],[60,'letter'],[63,'express'],[66,'parcel'],
-      [80.5,'letter'],[83.5,'express'],[85.5,'express'],[88,'letter'],[91.5,'express'],[93.5,'express'],
-      [96,'express'],[98,'letter'],[101,'express'],[103,'express'],[105,'letter'],
-      [108,'express'],[110,'express'],[112,'express'],[114,'parcel']
-    ]),
-    practice:Object.keys(patterns).map(kind => ({
-      hint:patterns[kind].hint, length:kind==='parcel'?7:kind==='express'?4:5,
-      ...mailChart([[1,kind]])
-    }))
+    ...deliveries(
+      letters,letters,letters,threeLetters,
+      express,letters,express,threeLetters,
+      triple,letters,express,['triple'],
+      parcel,letters,doubleExpress,triple,
+      letters,express,triple,threeLetters,
+      doubleExpress,triple,letters,letters.slice(0,2),
+      express,triple,doubleExpress,letters,
+      triple,doubleExpress,letters,[null,'parcel']
+    ),
+    practice:[
+      {hint:'ヒュッの次に、ポン！',length:4,...deliveries(threeLetters)},
+      {hint:'速達は２回！',length:4,...deliveries(doubleExpress)},
+      {hint:'三連便は３回！',length:4,...deliveries(['triple'])},
+      {hint:'太鼓３つの次にドン！',length:5,...deliveries(parcel)}
+    ]
   };
   function noodleChart(bars) {
     const cues=[], targets=[], models=[];
@@ -249,6 +328,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
       'three','omote','roll','big'
     ]),
     practice:[
+      {hint:'２人に合わせて３回！',...noodleChart(['demo','three'])},
       {hint:'緑の２人を見て、４回、次は３回',...noodleChart(['demo','four','three'])},
       {hint:'札が下りたら裏拍、次の札で表拍へ',...noodleChart(['demo','three','ura','four','three','omote'])},
       {hint:'太鼓が３つ、１拍休んで大湯切り！',...noodleChart(['roll','big'])}
@@ -324,6 +404,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
       [96,2],[100,2],[104,2],[108,2],[112,2],[116,2],[120,4]
     ]),
     practice:[
+      {hint:'白旗の次に長押し、２拍で離そう',...rocketChart(10,[[0,2],[5,2]])},
       {hint:'白旗でピッピッ、次で押して２拍後に離す',...rocketChart(7,[[1,2]])},
       {hint:'赤旗と低い音なら、４拍後に離そう',...rocketChart(9,[[1,4]])},
       {hint:'白は２拍、赤は４拍。離すと発射！',...rocketChart(14,[[1,2],[6,4]])}
@@ -349,23 +430,20 @@ h1 svg { display: block; width: 100%; overflow: visible }
     }
     return {length,parts,cues,targets,models,phrases,tonic:67};
   }
-  const openingMail=['cat',8,mailChart([
-    [0,'letter'],[3,'letter'],[6,'express'],[8,'letter'],[11,'express'],[13,'letter'],
-    [16,'express'],[18,'express'],[20,'letter'],[23,'express'],[26,'parcel']
-  ]),124];
+  const openingMail=['cat',8,deliveries(letters,express,letters,triple,doubleExpress,letters,threeLetters,parcel),124];
   const festival=['yukiri',8,noodleChart(['demo','four','three','ura','three','omote','roll','big']),124];
   const firstCalls=['yamabiko',8,echoChart(32,[
     [0,0,55,hello],[2,0,55,bounce],[4,1,55,longCall,8]
   ]),124];
   const firstLaunch=['penguin',4,rocketChart(16,[[0,2],[5,2],[10,2]]),132];
-  const rushMail=['cat',4,mailChart([[0,'express'],[2,'letter'],[5,'express'],[7,'letter'],[10,'parcel']]),132];
+  const rushMail=['cat',4,deliveries(doubleExpress,triple,threeLetters,parcel),132];
   const quickDance=['yukiri',4,noodleChart(['demo','three','ura','three']),132];
   const duet=['yamabiko',4,echoChart(16,[[0,0,57,skip],[2,0,55,bounce]]),132];
   const orbit=['penguin',2,rocketChart(8,[[0,4]]),144];
-  const lastMail=['cat',2,mailChart([[0,'letter'],[3,'express'],[5,'express']]),144];
+  const lastMail=['cat',2,deliveries(['letter','express'],['triple']),144];
   const lastDance=['yukiri',2,noodleChart(['demo','three']),144];
   const lastCall=['yamabiko',2,echoChart(8,[[0,0,55,goodbye]]),144];
-  const together=['all',2,mailChart([[0,'parcel']]),144];
+  const together=['all',2,mailChart([[1,'parcel']]),144];
   const rehearsal=(hint,sequence)=>({hint,...medley(sequence.map(([id,bars,chart])=>[id,bars,chart,124]))});
   const zenbu={
     id:'zenbu',title:'ぜんぶのせ',bpm:124,
@@ -378,7 +456,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
         ['yamabiko',6,echoChart(24,[[0,0,55,hello],[2,1,55,longCall,8]])],
         ['penguin',4,rocketChart(16,[[0,2],[6,4]])]
       ]),
-      rehearsal('紙がめくれたら交代。最後は太鼓４つの次に１回',[quickDance,together])
+      rehearsal('紙がめくれたら交代。最後は太鼓３つの次に１回',[quickDance,together])
     ]
   };
   const games = [cat,yukiri,yamabiko,penguin,zenbu];
@@ -395,43 +473,79 @@ h1 svg { display: block; width: 100%; overflow: visible }
   }
   const seconds = (game,beat) => convert(game,beat,true);
   const beats = (game,time) => convert(game,time,false);
-  const windowSize=.115, epsilon=1e-9;
+  const windowSize=.140, epsilon=1e-9;
+  function countIn(game) {
+    const down=Math.floor(game.targets[0].beat/4)*4;
+    return {start:down-4,down};
+  }
   function create(game) {
     return {
       firstCueTime:game.cues?.length?seconds(game,game.cues[0].beat):-Infinity,
       game, targets:game.targets.map(t => ({...t,time:seconds(game,t.beat),judgment:null})),
-      streak:0, layers:0, holding:null, owner:null, buttons:new Set(), offsets:[], counts:{ perfect:0, close:0, miss:0, empty:0 }
+      streak:0, nori:0, layers:0, failures:0, changes:[], autoOffset:0, rawOffsets:[],
+      holding:null, owner:null, buttons:new Set(), offsets:[], counts:{ perfect:0, close:0, miss:0, empty:0 }
     };
   }
+  function autoCorrection(raw,previous) {
+    if (raw.length<5) return previous;
+    const target=-median(raw.slice(-15));
+    const step=Math.max(-4,Math.min(4,(target-previous)*.2));
+    return Math.max(-80,Math.min(80,previous+step));
+  }
+  function stageAt(s,time) {
+    for (let i=s.changes.length-1;i>=0;i--) {
+      if (s.changes[i].time<=time+epsilon) return s.changes[i].stage;
+    }
+    return 0;
+  }
+  function groove(s,type,time) {
+    const success=type==='perfect'||type==='close';
+    // 返事や長押しで的の少ない曲でも、サビまでに伴奏が増えるようにする。
+    const gain=(s.targets.length<60?220:175)/Math.max(40,s.targets.length);
+    s.failures=success?0:s.failures+1;
+    s.nori=Math.max(0,Math.min(100,s.nori+(success?gain*(type==='perfect'?1:.72):-3)));
+    const change=s.changes.at(-1);
+    const level=change?.stage??0;
+    const desired=[s.game.id==='cat'?5:15,45,80].filter(min=>s.nori>=min).length;
+    if (desired===level||desired<level&&s.failures<2) return;
+    // 先読みした伴奏と絵が同じ小節で変わるようにする。
+    const bar=Math.ceil(beats(s.game,time+.16)/4)*4;
+    const at=seconds(s.game,bar);
+    if (change?.time===at) s.changes.pop();
+    s.changes.push({time:at,beat:bar,stage:desired});
+  }
   function judge(s,target,time,type) {
-    const offset=target ? (time-target.time)*1000 : null;
-    if (!type) type=Math.abs(offset)<=50+epsilon ? 'perfect' : 'close';
+    const offset=target?(time-target.time)*1000:null;
+    const actual=time-s.autoOffset/1000;
+    if (!type) type=Math.abs(offset)<=75+epsilon?'perfect':'close';
     if (target) target.judgment=type;
     if (type==='perfect'||type==='close') {
-      target.hitTime=time;
+      target.hitTime=actual;
       s.offsets.push(offset);
+      s.rawOffsets.push(offset-s.autoOffset);
+      s.autoOffset=autoCorrection(s.rawOffsets,s.autoOffset);
     }
     s.counts[type]++;
-    if (type==='perfect') {
-      if (++s.streak%4===0) s.layers=Math.min(3,s.layers+1);
-    } else {
-      s.layers=Math.max(0,s.layers-1);
-      s.streak=0;
-    }
+    s.streak=type==='perfect'?s.streak+1:0;
+    groove(s,type,actual);
     if (target===s.holding) s.holding=s.owner=null;
-    return {type,target,time,offset,direction:type==='close' ? offset<0?'early':'late' : null};
+    return {type,target,time:actual,offset,direction:type==='close'?offset<0?'early':'late':null};
   }
   function advance(s,time) {
+    const actual=time;
+    time+=s.autoOffset/1000;
     const events=[];
     for (const t of s.targets) {
       if (t.time+windowSize+epsilon>=time) break;
       if (!t.judgment) events.push(judge(s,t,t.time+windowSize,'miss'));
     }
+    s.layers=stageAt(s,actual);
     return events;
   }
   function press(s,time) {
     if (time<s.firstCueTime) return [];
     const events=advance(s,time);
+    time+=s.autoOffset/1000;
     let nearest=null, distance=windowSize+epsilon;
     for (const t of s.targets) {
       if (t.time>time+windowSize+epsilon) break;
@@ -447,6 +561,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
   }
   function release(s,time) {
     const events=advance(s,time);
+    time+=s.autoOffset/1000;
     const end=s.holding;
     if (end) events.push(judge(s,end,time,time<end.time-windowSize-epsilon?'miss':null));
     return events;
@@ -455,7 +570,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
     if (kind==='press') {
       if (s.buttons.has(id)) return [];
       s.buttons.add(id);
-      if (s.holding&&time<=s.holding.time+windowSize+epsilon) return [];
+      if (s.holding&&time+s.autoOffset/1000<=s.holding.time+windowSize+epsilon) return [];
       const events=press(s,time);
       if (s.holding) s.owner=id;
       return events;
@@ -480,12 +595,16 @@ h1 svg { display: block; width: 100%; overflow: visible }
     const n=s.offsets.length;
     const total=s.targets.filter(t=>t.judgment!=='skipped').length;
     const rate=total?(perfect+close*.5-empty*.25)/total:0;
-    const rank=rate>=.9?2:rate>=.65?1:0;
+    const rank=rate>=.95?2:rate>=.6?1:0;
     const mean=n?s.offsets.reduce((a,b)=>a+b,0)/n:0;
     const spread=n?Math.sqrt(s.offsets.reduce((a,b)=>a+(b-mean)**2,0)/n):0;
+    const recent=s.rawOffsets.slice(-16);
+    const center=recent.length?median(recent):0;
+    const residual=center+s.autoOffset;
+    const steady=recent.length>=8&&recent.every(v=>Math.abs(v-center)<=40);
     const all=total>0&&perfect===total&&empty===0;
     return { ...s.counts,rate,rank,grade:grades[rank],all,badge:all?'ぜんぶピタッ！':'',mean,spread,
-      correction:n>=8&&Math.abs(mean)>=25-epsilon&&spread<=22 ? -Math.round(mean) : 0 };
+      correction:steady&&Math.abs(residual)>=25-epsilon ? -Math.round(residual) : 0 };
   }
   function median(values) {
     const a=[...values].sort((a,b)=>a-b);
@@ -514,7 +633,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
     return {offset:limitOffset(data?.offset),muted:data?.muted===true,reduced:data?.reduced===true,best,played};
   }
   globalThis.PitattoSim={games,seconds,beats,create,press,release,button,pause,advance,result,perfectInputs,grades,
-    calibrate,calibrationTap,limitOffset,normalizeSettings};
+    countIn,autoCorrection,stageAt,calibrate,calibrationTap,limitOffset,normalizeSettings};
 })();
 </script>
 <script>
@@ -549,7 +668,10 @@ h1 svg { display: block; width: 100%; overflow: visible }
   }
   function instrument(ctx,muted=false) {
     const buffers=samples(ctx);
-    const bus=ctx.createGain(), chords=ctx.createGain(), master=ctx.createGain();
+    const band=ctx.createGain(), keys=ctx.createGain(), master=ctx.createGain();
+    const dynamics=ctx.createGain();
+    const duck=ctx.createGain(), player=ctx.createGain();
+    let bus=band, chords=keys;
     const compressor=ctx.createDynamicsCompressor();
     compressor.threshold.value=-9;
     compressor.ratio.value=2.3;
@@ -565,7 +687,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
     wet.gain.value=.105;
     repeat.gain.value=.085;
     chords.connect(bus);
-    bus.connect(room).connect(wet).connect(compressor);
+    bus.connect(duck).connect(room).connect(wet).connect(compressor);
     chords.connect(echo).connect(repeat).connect(bus);
     function mix(when,bpm,level) {
       echo.delayTime.setValueAtTime(45/bpm,when);
@@ -578,7 +700,15 @@ h1 svg { display: block; width: 100%; overflow: visible }
       node.connect(output);
       return node;
     }
-    bus.connect(compressor).connect(limiter).connect(master).connect(ctx.destination);
+    player.connect(compressor);
+    duck.connect(compressor).connect(limiter).connect(dynamics).connect(master).connect(ctx.destination);
+    function volume(when,gain,restAfter) {
+      dynamics.gain.setValueAtTime(gain,when);
+      if (restAfter) {
+        dynamics.gain.setValueAtTime(gain,when+restAfter-.035);
+        dynamics.gain.linearRampToValueAtTime(0,when+restAfter);
+      }
+    }
     const live=new Set();
     function play(source,when,duration,volume,output=bus,attack=.003,sustain=0) {
       const envelope=ctx.createGain();
@@ -655,8 +785,21 @@ h1 svg { display: block; width: 100%; overflow: visible }
         }
       }
     }
+    function strings(when,notes,duration) {
+      for (const side of [-1,1]) {
+        const filter=ctx.createBiquadFilter();
+        filter.frequency.value=3500;
+        filter.connect(stereo(side*.64,chords));
+        for (const note of notes) {
+          const osc=ctx.createOscillator();
+          osc.type='sawtooth';
+          osc.frequency.value=pitch(note+12+side*.064);
+          play(osc,when,duration,.019,filter,.096,.83);
+        }
+      }
+    }
     function voice(when,note,vowel,duration,volume,pan=0) {
-      const formants={a:[810,1290],o:[510,950],u:[390,1050],e:[550,2070]};
+      const formants={a:[810,1290],o:[510,950],u:[390,1050],e:[550,2070],i:[310,2380]};
       const out=stereo(pan);
       const osc=ctx.createOscillator(), source=ctx.createGain();
       osc.type='sawtooth';
@@ -684,11 +827,11 @@ h1 svg { display: block; width: 100%; overflow: visible }
       charging.out.gain.setTargetAtTime(0,when,.004);
       charging=null;
     }
-    function charge(when,span,bpm,root,detune) {
+    function charge(when,span,bpm,root) {
       const duration=span*60/bpm;
       const out=ctx.createGain();
       out.connect(bus);
-      charging={out,root:root+detune,climb:span===2?[7,11]:[0,4,7,11]};
+      charging={out,root,climb:span===2?[7,11]:[0,4,7,11]};
       const osc=ctx.createOscillator();
       osc.type='triangle';
       osc.frequency.setValueAtTime(pitch(root-12),when);
@@ -703,14 +846,52 @@ h1 svg { display: block; width: 100%; overflow: visible }
       tone(when,note,.36,.31,'square',0,out);
       tone(when,note+12,.26,.19,'sine',0,out);
     }
+    function strike(when,type,hit) {
+      const level=type==='perfect'?1:.8;
+      duck.gain.cancelScheduledValues(when);
+      duck.gain.setValueAtTime(.56,when);
+      duck.gain.setValueAtTime(.56,when+.08);
+      duck.gain.linearRampToValueAtTime(1,when+.15);
+      const out=ctx.createGain();
+      out.gain.value=level;
+      out.connect(player);
+      bus=chords=out;
+      const punch=ctx.createOscillator();
+      punch.frequency.setValueAtTime(120,when);
+      punch.frequency.exponentialRampToValueAtTime(50,when+.09);
+      play(punch,when,.094,.56,out,.001,.48);
+      noise(when,.065,.63,4000,'bandpass');
+      hit();
+      bus=band;
+      chords=keys;
+    }
+    function ring(when,note,big,sparkle) {
+      const osc=ctx.createOscillator();
+      osc.type='triangle';
+      osc.frequency.value=pitch(note);
+      play(osc,when,big?.59:.31,.57,bus,.002,big?.4:.34);
+      tone(when,note-12,.33,.25,'sine');
+      if (sparkle) {
+        tone(when,note+12,.22,.17,'sine');
+        tone(when+.021,note+24,.14,.074,'sine');
+      }
+    }
     function stop() {
       master.disconnect();
       for (const src of live) src.stop();
       live.clear();
     }
-    return {tone,noise,kick,chord,pluck,organ,brass,voice,drum,mix,charge,chargeStep,endCharge,stop};
+    return {strike,ring,strings,volume,stereo,tone,noise,kick,chord,pluck,organ,brass,voice,drum,mix,charge,chargeStep,endCharge,stop};
   }
-  function score(game,arrangement,auto) {
+  const success=event=>event?.type==='perfect'||event?.type==='close';
+  const accent=target=>target?.pattern==='parcel'||target?.pattern==='big'||target?.final||
+    target?.kind==='release'&&target.span===4;
+  function perform(scene,sound,when,game,event) {
+    const hit=()=>scene.hit(sound,when,game,event);
+    if (success(event)) sound.strike(when,event.type,hit);
+    else hit();
+  }
+  function score(game,arrangement,events=[]) {
     const notes=[];
     const at=(beat,play,layer=0,cue=null)=>notes.push({beat,time:S.seconds(game,beat),play,layer,cue});
     const buildUps=[];
@@ -718,11 +899,18 @@ h1 svg { display: block; width: 100%; overflow: visible }
     for (const section of game.sections) {
       bpm=section.bpm??bpm;
       const tempo=bpm, chorus=section.name==='chorus';
-      const level=chorus?.98:['intro','break'].includes(section.name)?.48:.71;
+      const level=game.id==='cat'?(chorus?.36:.32):chorus?.51:['intro','break'].includes(section.name)?.39:.46;
       at(section.beat,(s,w)=>s.mix(w,tempo,level));
       if (chorus) {
         buildUps.push(section.beat-4);
         for (let i=0;i<12;i++) {
+          if (game.id==='cat') {
+            at(section.beat-4+i/4,(s,w)=>{
+              s.noise(w,.15,.46+i*.061,2150,'bandpass',i%2?.31:-.31);
+              s.noise(w+.014,.1,.38+i*.036,4500);
+            });
+            continue;
+          }
           if (i<6&&i%2) continue;
           at(section.beat-4+i/4,(s,w)=>{
             s.noise(w,.165,.09+i*.022,2300,'bandpass',.38-i*.063);
@@ -735,20 +923,22 @@ h1 svg { display: block; width: 100%; overflow: visible }
         });
       }
     }
-    if (!game.sections.length) at(0,(s,w)=>s.mix(w,bpm,.76));
+    if (!game.sections.length) at(0,(s,w)=>s.mix(w,bpm,.44));
     const accompany=(beat,play,layer)=>{
-      if (!buildUps.some(start=>beat>=start+2&&beat<start+4)) at(beat,play,layer);
+      if (!buildUps.some(start=>beat>=start+(game.id==='cat'?0:2)&&beat<start+4)) at(beat,play,layer);
     };
     arrangement.arrange(game,accompany,at);
     for (const cue of game.cues) {
       at(cue.beat,(s,w)=>arrangement.cue(s,w,game,cue),0,cue);
     }
     for (const target of game.targets) {
-      if (auto) at(target.beat,(s,w)=>arrangement.hit(s,w,game,{type:'perfect',target}));
       if (target.kind==='hold') for (let i=1;i<target.span;i++) {
         at(target.beat+i,(s,w)=>s.chargeStep(w,i));
       }
     }
+    for (const event of events) notes.push({
+      time:event.time,play:(s,w)=>perform(arrangement,s,w,game,event)
+    });
     return notes.sort((a,b)=>a.time-b.time);
   }
   const scheduled=[];
@@ -756,108 +946,116 @@ h1 svg { display: block; width: 100%; overflow: visible }
     while (track.notes[track.index]?.time<=until) {
       const note=track.notes[track.index++];
       const when=track.origin+note.time;
-      if (note.layer&&note.layer>track.layerAt(note.time)) continue;
-      note.play(track.sound,when);
+      const layer=track.layerAt(note.time);
+      if (note.layer>layer) continue;
+      note.play(track.sound,when,layer);
       if (record&&note.cue) scheduled.push({beat:note.beat,when,kind:note.cue.kind});
     }
   }
+  function playback(game,input,until=Infinity) {
+    const state=S.create(game), events=[];
+    let seed=556475;
+    const random=()=>(seed=seed*16807%2147483647)/2147483647;
+    const actions=input==='none'?[]:S.perfectInputs(game);
+    if (input==='human') {
+      for (const action of actions) {
+        action.time+=.04+.045*Math.sqrt(-2*Math.log(random()))*Math.cos(tau*random());
+      }
+      actions.sort((a,b)=>a.time-b.time);
+    }
+    for (const action of actions) {
+      if (action.time>until+1e-8) break;
+      events.push(...S[action.kind](state,action.time));
+    }
+    events.push(...S.advance(state,until));
+    return {state,events};
+  }
   async function renderAudio(id,{input='auto',layers}={}) {
-    const game=getGame(id), auto=input==='auto';
+    const game=getGame(id), {state,events}=playback(game,input);
     const duration=S.seconds(game,game.length);
     const ctx=new OfflineAudioContext(2,Math.ceil(duration*44100),44100);
-    const track={sound:instrument(ctx),notes:score(game,scenes[id],auto),index:0,origin:0,
-      layerAt:t=>layers??(auto?layersAt(game,t):0)};
+    const track={sound:instrument(ctx),notes:score(game,scenes[id],events),index:0,origin:0,
+      layerAt:t=>layers??S.stageAt(state,t)};
     schedule(track,duration);
     return ctx.startRendering();
   }
-  function layersAt(game,time) {
-    const hits=game.targets.filter(t=>S.seconds(game,t.beat)<=time).length;
-    return Math.min(3,Math.floor(hits/4));
-  }
-
   function findLast(items,match) {
     for (let i=items.length-1;i>=0;i--) if (match(items[i])) return items[i];
   }
   const sectionAt=(game,beat)=>findLast(game.sections,section=>section.beat<=beat)?.name;
-  function mailRoot(game,beat) {
-    if (game.tonic) return game.tonic;
-    const section=sectionAt(game,beat);
-    if (section==='chorus') return [65,65,67,67,60,60][Math.floor(beat/4)%6];
-    if (section==='break') return 67;
-    return [60,65,60,67][Math.floor(beat/16)%4];
-  }
   const mailPhrase=[[0,4,7,9],[7,4,2,0],[4,7,9,12],[11,9,7,4]];
-  function mailBand(game,at) {
+  const mailHook=[4,7,12,9,7,4,2,0];
+  function mailChord(beat) {
+    const bar=Math.floor(beat/4)%4;
+    return [[65,69,72,74],[62,65,69,72],[58,62,65,69],[60,64,67,70]][bar];
+  }
+  function mailBand(game,at,exact) {
+    if (game.sections.length) for (let bar=0;bar<game.length;bar+=4) {
+      const section=sectionAt(game,bar);
+      const fill=game.sections.some(q=>q.name==='chorus'&&q.beat===bar+4);
+      const rest=fill?S.seconds(game,bar+3)-S.seconds(game,bar):0;
+      exact(bar,(s,w,stage)=>{
+        const level=[.56,.68,.84,1][stage];
+        const gain=section==='chorus'||section==='outro'?1.21:section==='bridge'?.7:level;
+        s.volume(w,gain,rest);
+      });
+    }
     for (let b=0;b<game.length;b+=.25) {
-      const position=b%4, section=sectionAt(game,b);
-      const chorus=section==='chorus';
-      const rest=section==='break', intro=section==='intro';
-      const root=mailRoot(game,b);
-      const bass=root-24;
-      const bar=Math.floor(b/4)%4;
-      const degree=mailPhrase[bar][Math.floor(position)];
-      if (intro||rest) {
-        if (position===0||intro&&position===2.75) at(b,(s,w)=>{
-          s.kick(w,.64);
-          s.tone(w,bass,.52,.24,'triangle');
+      const pos=b%4, beat=b%1, chord=mailChord(b);
+      const bass=chord[0]-24;
+      if (sectionAt(game,b)==='outro') {
+        if (!pos) at(b,(s,w)=>{
+          s.kick(w,1.1);
+          s.organ(w,chord,.15,1.63);
+          s.tone(w,bass,1.45,.49,'sine');
         });
-        if (position%1===.5) at(b,(s,w)=>s.pluck(w,root+degree,.42,.19,bar%2?.27:-.27));
-        if (intro&&position===3) at(b,(s,w)=>s.noise(w,.12,.17,7100));
+        if (beat===.5) at(b,(s,w)=>s.pluck(w,chord[Math.floor(pos)]+12,.53,.28,.42));
         continue;
       }
-      if (chorus&&position===0) at(b,(s,w)=>{
-        s.chord(w,[root-5,root,root+4,root+9],.082,.55);
-        s.brass(w,[root,root+7],.068);
+      if (!beat) at(b,(s,w)=>{
+        s.kick(w,1.48);
+        s.noise(w,.051,.46,4700);
+        if (pos%2) {
+          s.noise(w,.205,.51,1730,'bandpass',-.23);
+          s.noise(w+.012,.17,.36,2200,'bandpass',.35);
+          s.noise(w+.024,.21,.29,6300);
+        }
       });
-      const end=game.targets.find(t=>t.pattern==='parcel'&&t.beat<=b&&b<t.beat+2);
-      if (end) {
-        if (b===end.beat) at(b,(s,w)=>{
-          s.kick(w);
-          s.chord(w,[root-5,root,root+4,root+9],.094);
-          s.tone(w,bass,.78,.38,'sine');
-          s.noise(w,.48,.16);
-        });
-        continue;
-      }
-      if ([0,1.5,2.75].includes(position)||chorus&&position===2) at(b,(s,w)=>s.kick(w));
-      if (position===1||position===3) at(b,(s,w)=>{
-        s.noise(w,.19,.31,2100,'bandpass');
-        s.noise(w+.015,.115,.105,1200);
-        s.tone(w,53,.11,.14,'sine',-6);
-      });
-      if (b%1===0) at(b,(s,w)=>s.noise(w,.089,.14,7200,'highpass',-.37));
-      if (b%1===.5) at(b,(s,w)=>s.noise(w,position===3.5?.22:.11,.17,6800,'highpass',.39),1);
-      const riff=[[0,0],[.75,12],[1.5,7],[2.25,9],[2.75,12],[3.5,7],[3.75,4]];
-      const step=riff.find(r=>r[0]===position);
+      const riff=[[0,0],[.75,12],[1.5,7],[1.75,12],[2,0],[2.75,12],[3.5,7]];
+      const step=riff.find(([where])=>where===pos);
       if (step) at(b,(s,w)=>{
         const note=bass+step[1];
-        s.tone(w,note,position%1===.75?.15:.32,.29,'triangle');
-        s.tone(w,note+12,.105,.05,'sawtooth');
+        s.tone(w,note,beat?.38:.54,beat?.61:.51,'sine');
+        s.tone(w,note+12,.18,.17,'triangle');
       });
-      const chord=[root-5,root,root+4,root+9];
-      if ([.5,1.75,3.25].includes(position)) at(b,(s,w)=>s.organ(w,chord,.046,.15));
-      if ([.25,2.5,3.75].includes(position)) at(b,(s,w)=>s.chord(w,chord,.038),3);
-      if (b%1===.5) {
-        at(b,(s,w)=>s.pluck(w,root+degree-12,.29,.104,-.39),2);
-        if (chorus) at(b,(s,w)=>s.pluck(w,root+degree,.31,.115,.4));
+      at(b+(b%.5?.038:0),(s,w)=>{
+        s.noise(w,beat===.5?.19:.084,beat===.5?.43:beat?.21:.27,7200,'highpass',beat?.39:-.39);
+      },1);
+      if (beat===.5) at(b,(s,w)=>s.chord(w,chord,.074,pos===3.5?.23:.13),1);
+      if ([.75,2.5,3.25].includes(pos)) at(b,(s,w)=>s.brass(w,chord.slice(1),.114),2);
+      if (beat===.5) at(b,(s,w)=>s.pluck(w,chord[3-Math.floor(pos)],.28,.183,-.47),2);
+      if (!pos) {
+        const duration=S.seconds(game,b+4)-S.seconds(game,b);
+        at(b,(s,w)=>s.brass(w,chord.slice(0,3),.08),2);
+        at(b,(s,w)=>s.strings(w,chord,duration),sectionAt(game,b)==='chorus'?0:3);
       }
+      if (b%8===7.5) at(b,(s,w)=>{
+        s.noise(w,.1,.25,1600,'bandpass');
+        for (const side of [-1,1]) {
+          s.voice(w+.026,60+side*.09,'e',.235,.42,side*.48);
+          s.voice(w+.129,67+side*.09,'i',.121,.26,side*.48);
+        }
+      },3);
     }
   }
   function mailCue(s,w,game,cue) {
-    const root=mailRoot(game,cue.start);
     if (cue.kind==='parcel') {
-      const power=.18+cue.index*.09;
-      s.tone(w,50+cue.index*2,.38,power,'sine',-7);
-      s.tone(w,62+cue.index*2,.23,power*.4,'triangle',-4);
-      s.noise(w,.21,power*.73,830,'bandpass');
-    } else if (cue.kind==='express') {
-      s.pluck(w,root+16,.19,.33);
-      s.tone(w,root+28,.12,.105,'sine');
+      s.drum(w,.59+cue.index*.33);
     } else {
-      const note=root+12+4*cue.index;
-      s.pluck(w,note,.42,.38);
-      s.tone(w,note+12,.2,.092,'sine');
-      s.noise(w,.036,.155,2400);
+      const note=(game.tonic??65)+12+cue.index*2;
+      s.tone(w,note,.26,.43,'sine',12);
+      s.noise(w,.19,.49,3600,'bandpass',.49);
+      s.tone(w+.104,note+9,.121,.27,'sine',5);
     }
   }
   function mailHit(s,w,game,{type,target}) {
@@ -867,19 +1065,18 @@ h1 svg { display: block; width: 100%; overflow: visible }
       s.tone(w,79,.14,.13,'sine',-19);
       return;
     }
-    const root=mailRoot(game,target.start);
     const big=target.pattern==='parcel';
-    const note=root+(big?24:target.index?21:19);
-    if (type==='close') {
-      s.tone(w,note-.9,.29,.21,'triangle',-4);
-      s.tone(w,note-13,.2,.12,'square',-3);
-      return;
+    const chorus=sectionAt(game,target.beat)==='chorus';
+    const root=game.tonic??65;
+    const step=Math.floor(target.beat)%8;
+    const note=root+(big?12:mailHook[step]+(chorus?12:0));
+    s.ring(w,note,big,type==='perfect');
+    s.pluck(w,note,big?.87:.43,.28);
+    if (!big&&target.route===3) {
+      s.tone(w+.17,root+19,.48,.17,'sine');
+      s.tone(w+.17,root+31,.31,.066,'sine');
     }
-    s.noise(w,.082,.32,1200);
-    s.tone(w,59,.098,.32,'sine',-17);
-    s.pluck(w,note,big?.87:.43,.46);
-    s.tone(w,note+12,.21,.13,'sine');
-    s.tone(w,note-12,.35,.16,'sine');
+    if (chorus) s.tone(w,note-(step===0||step===5?4:3),.41,.23);
     if (big) {
       s.noise(w,.47,.3,3200);
       s.tone(w+.08,note+4,.52,.19);
@@ -902,11 +1099,12 @@ h1 svg { display: block; width: 100%; overflow: visible }
     const step=festivalPhrase[Math.floor(beat/4)%4][Math.floor(beat)%4];
     return step===3?third+12:root+12+step;
   }
+  function noodleModel(s,w) {
+    s.noise(w,.116,.102,4900,'highpass',-.72);
+    s.tone(w,72,.074,.076,'triangle',-12,s.stereo(-.72));
+  }
   function noodleBand(game,at,modelAt=at) {
-    for (const beat of game.models) modelAt(beat,(s,w)=>{
-      s.noise(w,.116,.19,4900,'highpass',-.62);
-      s.tone(w,72,.074,.14,'triangle',-12);
-    });
+    for (const beat of game.models) modelAt(beat,noodleModel);
     for (let b=0;b<game.length;b+=.25) {
       const part=sectionAt(game,b), chorus=part==='chorus';
       const intro=part==='intro'||part==='break';
@@ -977,12 +1175,8 @@ h1 svg { display: block; width: 100%; overflow: visible }
     }
     const big=target.pattern==='big';
     const note=big?festivalChord(game,target.beat)[0]+12:festivalNote(game,target.beat);
-    if (type==='close') {
-      s.tone(w,note+.88,.36,.28,'triangle',-6);
-      s.noise(w,.15,.19,900,'bandpass');
-      return;
-    }
-    s.pluck(w,note,big?.83:.43,.46,.14);
+    s.ring(w,note,big,type==='perfect');
+    s.pluck(w,note,big?.83:.43,.36);
     s.tone(w,note-12,.28,.22,'triangle');
     s.noise(w,big?.47:.166,.36,3700,'highpass',.19);
     s.tone(w,61,.13,.31,'sine',-14);
@@ -1054,15 +1248,10 @@ h1 svg { display: block; width: 100%; overflow: visible }
       return;
     }
     const note=target.note-12;
-    if (type==='close') {
-      s.voice(w,note-.94,'u',.26,.44);
-      s.tone(w,note-1,.37,.22,'triangle',-6);
-    } else {
-      const duration=target.duration*60/(target.bpm??game.bpm);
-      s.tone(w,56,.095,.26,'sine',-9);
-      s.voice(w,note,target.vowel,duration,.54);
-      for (const side of [-1,1]) s.voice(w,note+side*.105,target.vowel,duration*1.11,.31,side*.54);
-    }
+    const duration=target.duration*60/(target.bpm??game.bpm);
+    s.ring(w,note,target.final,type==='perfect');
+    s.voice(w,note,target.vowel,duration,.54);
+    for (const side of [-1,1]) s.voice(w,note+side*.105,target.vowel,duration*1.11,.31,side*.54);
     if (target.final) {
       [4,7,12].forEach((interval,i)=>{
         s.voice(w+.245*(i+1),note+interval,'o',1.04,.42,[-.69,.7,0][i]);
@@ -1127,22 +1316,15 @@ h1 svg { display: block; width: 100%; overflow: visible }
     s.tone(w,note+12,.14,.16,'triangle');
     s.noise(w,.064,.21,6200);
   }
-  function rocketHit(s,w,game,{type,target,offset}) {
+  function rocketHit(s,w,game,{type,target}) {
     const root=game.tonic??64;
     if (target?.kind==='release') s.endCharge(w);
-    if (type==='miss') {
-      if (target.kind==='release'&&offset<0) s.tone(w,55,.36,.29,'triangle',-16);
-      return;
-    }
+    if (type==='miss') return;
     if (type==='empty') { mailHit(s,w,game,{type}); return; }
-    const close=type==='close';
+    s.ring(w,root+(target.kind==='hold'?7:12),accent(target),type==='perfect');
     if (target.kind==='hold') {
       s.noise(w,.12,.29,2800,'bandpass');
-      s.tone(w,58,.15,.23,'sine',-14);
-      s.charge(w,target.span,target.bpm??game.bpm,root,close?-.93:0);
-    } else if (close) {
-      s.tone(w,root+11,.47,.36,'triangle',-8);
-      s.noise(w,.23,.29,2300,'bandpass');
+      s.charge(w,target.span,target.bpm??game.bpm,root);
     } else {
       const big=target.span===4;
       s.kick(w,big?1.33:1);
@@ -1210,10 +1392,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
         },chorus?0:2);
       }
     }
-    for (const b of game.models) exact(b,(s,w)=>{
-      s.noise(w,.116,.19,4900,'highpass',-.62);
-      s.tone(w,72,.074,.14,'triangle',-12);
-    });
+    for (const b of game.models) exact(b,noodleModel);
   }
   function paradeCue(s,w,game,cue) {
     scenes[cue.scene==='all'?'cat':cue.scene].cue(s,w,game,cue);
@@ -1226,7 +1405,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
       return;
     }
     mailHit(s,w,game,event);
-    if (event.type!=='perfect') return;
+    if (!success(event)) return;
     s.kick(w,1.21);
     s.drum(w,.95);
     s.brass(w,[55,59,62,67],.102);
@@ -1296,80 +1475,119 @@ h1 svg { display: block; width: 100%; overflow: visible }
     return {path,oval,box,group,star,letter,roundRect};
   }
 
-  function office(p,w,h,beat,chorus,bounce) {
-    const {path,oval,box,group,letter,star}=p;
-    const wall=chorus?gold:sky;
-    box(-w,-h,w*2,h*2,0,wall,null);
-    for (let x=-Math.ceil(w/460)*460;x<w+460;x+=460) {
-      group(x,0,0,1,()=>{
-        box(-214,-267,428,420,24,paper,ink,6);
-        box(-198,-251,396,390,15,sky,ink,4);
-        group(-80+Math.sin(beat*.25)*24,-160,0,1,()=>{
-          path('M-109 0 Q-121 -27 -84 -27 Q-63 -69 -21 -36 Q19 -46 28 0 Z',paper,null);
-        });
-        path('M-198 -96 H198 M0 -250 V80',null,ink,7);
-        box(-214,-318,428,32,10,red,ink,5);
-        for (let i=-190;i<200;i+=55) group(i,-302,0,1,()=>path('M-16 12 L2 -12 H19 L1 12 Z',paper,null));
-        for (let y=-400;y>-h-60;y-=155) {
-          letter(126,y,.18,.63);
-          star(-78,y-32,12+3*bounce);
-        }
-      });
-    }
-    for (const side of [-1,1]) {
-      group(side*333,0,0,1,()=>{
-        box(-114,-100,228,267,8,gold);
-        for (let row=0;row<3;row++) for (let col=0;col<2;col++) {
-          const x=col*108-54, y=row*77-54;
-          box(x-47,y-31,94,62,6,ink,null);
-          letter(x,y+1,side*(row%2?-.09:.08),.68,(row+col+side)%3===0);
-          box(x-49,y+14,98,21,2,red,ink,3);
-          box(x-14,y+20,28,9,2,paper,ink,2);
-        }
-        if (side<0) {
-          oval(26,-172,56,56,red);
-          oval(26,-172,46,46,paper,ink,3);
-          group(26,-172,0,1,()=>{
-            for (let i=0;i<12;i++) group(0,0,i*tau/12,1,()=>path('M0 -36 v4',null,ink,3));
-            path('M-20 -13 L0 0 17 -20');
-            group(0,0,Math.floor(beat)*tau/60,1,()=>path('M0 5 V-30',null,red,3));
-            oval(0,0,4,4,red,null);
-          });
-        } else {
-          group(-22,-146-bounce*3,-.05,1,()=>{
-            box(-62,-38,124,79,8,red);
-            path('M-32 -18 H32 M-32 -2 H32 M0 -2 V25',null,paper,9);
-          });
-        }
-      });
-    }
-    box(-w,85,w*2,55,0,red);
-    box(-w,200,w*2,h,0,chorus?sky:gold);
-    for (let i=-Math.ceil(w/110);i<=Math.ceil(w/110);i++) {
-      group(i*110,0,0,1,()=>{
-        path('M-28 245 L-8 261 -28 277 M-4 245 L16 261 -4 277',null,paper,10);
-        for (let y=334;y<h+40;y+=88) oval(0,y,8,8,ink,null);
-      });
-    }
-    if (chorus) for (let i=0;i<9;i++) {
-      const x=(i-4)*141+34*Math.sin(beat*.8+i);
-      letter(x,-328+86*Math.sin(beat*.6+2*i),Math.sin(beat*.7+i)*.5,.7,i%2===0);
+  function postalSky(p,w,h,beat,reduced) {
+    const {box,group,path,letter}=p;
+    box(-w,-h,2*w,2*h,0,sky,null);
+    const radius=Math.hypot(w,h);
+    for (let i=0;i<22;i++) group(14,34,i*tau/22+(reduced?0:beat*.064),radius,()=>{
+      path('M0 0 L1 -.061 V.061Z',paper,null);
+    });
+    if (!reduced) for (let i=0;i<30;i++) {
+      const a=i*2.4+beat*.29, r=.57+(i%7)*.083;
+      letter(w*r*Math.cos(a),h*r*Math.sin(a),a+beat*.31,.24+i%5*.076,i%3===1);
     }
   }
-  function belt(p,w,beat) {
-    const {box,oval}=p;
-    box(-w,124,w*2,91,0,ink);
-    box(-w,119,w*2,31,0,paper);
-    box(-w,201,w*2,19,0,red);
-    const phase=beat%1;
-    const shift=86*(Math.floor(beat)+clamp((phase-.8)*5));
-    for (let i=-Math.ceil(w/86)-2;i<w/86+2;i++) {
-      const x=i*86+shift%86;
-      box(x,122,6,25,0,ink,null);
-      oval(x,176,19,19,sky,null);
-      oval(x,176,8,8,ink,null);
-      oval(x+11*Math.cos(beat*tau),176+11*Math.sin(beat*tau),3,3,paper,null);
+  function clerks(p,beat,bounce) {
+    const {box,group,path,oval}=p;
+    for (const side of [-1,1]) {
+      group(247+side*44,-139-bounce*11,side*.19*Math.sin(Math.PI*beat),.79,()=>{
+        const mouse=side<0;
+        for (const dir of [-1,1]) group(0,0,0,dir,()=>{
+          if (mouse) {
+            oval(32,-24,18,18,sky,ink,4);
+            oval(32,-24,9,9,paper,null);
+          }
+          group(24,17,-bounce*.72,1,()=>oval(15,0,21,10,mouse?sky:paper,ink,4));
+        },1);
+        if (!mouse) path('M-11 -29 Q-30 -60 -4 -41 Q14 -62 10 -30',red);
+        oval(0,0,38,36,mouse?sky:paper);
+        path('M-19 -2 q5 -10 11 0 M8 -2 q5 -10 11 0',null,ink,4);
+        if (mouse) oval(0,6,6,4,ink,null);
+        else path('M-10 6 L0 1 10 6 0 17Z',gold,ink,3);
+        path('M-16 26 L0 33 16 26 16 43 0 36 -16 43Z',red,ink,3);
+      });
     }
+    box(151,-112,190,16,5,red);
+  }
+  function office(p,w,h,beat,stage,roof,bounce,ring,reduced,portrait) {
+    const {path,box,group,letter,oval}=p;
+    const bright=stage>=1;
+    if (roof>0) postalSky(p,w,h,beat,reduced);
+    if (roof<1) group(0,-roof*h*2,roof*.24,1,()=>{
+      box(-w,-h,2*w,h+245,0,bright?gold:sky,null);
+      if (bright) for (let x=-Math.ceil(w/80)*80;x<w;x+=80) box(x,-h,12,h+146,0,paper,null);
+      box(-w,-297,w*2,48,0,red);
+      for (let i=-Math.ceil(w/70);i<w/70;i++) group(i*70,-273,0,1,()=>{
+        path('M-30 21 L-2 -21 H29 L0 21Z',paper,null);
+      });
+      for (let y=-348;y>-h-72;y-=184) {
+        box(-w,y,2*w,18,1,red);
+        for (let i=-Math.ceil(w/194);i<w/194;i++) {
+          const x=i*194;
+          if (i%2) letter(x,y-44-bounce*9*Number(bright),.18,.92,true);
+          else box(x-66,y-80,132,80,4,paper);
+        }
+      }
+    });
+    group(0,stage>=2?-4*bounce:0,0,1,()=>{
+      for (const side of [-1,1]) {
+        for (let x=406;x<w+110;x+=195) group(side*x,0,0,1,()=>{
+          box(-97,-173,195,357,12,red);
+          for (let row=0;row<4;row++) for (let col=-1;col<2;col+=2) {
+            const y=-125+row*78;
+            box(col*44-39,y-31,78,66,6,ink,null);
+            letter(col*44,y-(bright?13*bounce:0),col*.11,.59,row%2);
+            box(col*44-40,y+13,80,22,2,gold,ink,3);
+            box(col*44-14,y+19,28,9,2,paper,ink,2);
+          }
+        });
+      }
+      group(portrait?-178:0,portrait?-190:0,0,1,()=>{
+        box(126,-223,218,188,16,paper,ink,6);
+        box(140,-209,190,161,9,sky);
+        path('M150 -148 Q150 -173 179 -171 Q199 -205 235 -177 Q258 -185 264 -147Z',paper,null);
+        path('M240 -207 V-52 M140 -143 H328',null,ink,5);
+        box(120,-234,230,25,6,red);
+        if (stage>=2) clerks(p,beat,bounce);
+      });
+      group(portrait?-92:110,portrait?-389:-249,ring*.49,1,()=>{
+        path('M0 -35 V0');
+        oval(0,62,11,11,red);
+        path('M-33 55 Q-20 45 -22 24 Q-18 -13 0 -9 Q23 -11 23 25 Q23 46 35 55Z',gold);
+        path('M-24 45 H25 M-9 20 Q-8 10 -1 9',null,paper,5);
+        if (Math.abs(ring)>.1) path('M-43 10 l-14 -9 M-45 24 h-20 M43 10 l14 -9 M45 24 h20');
+      });
+      group(portrait?-194:286,portrait?-352:-64,0,1,()=>{
+        box(-57,-33,114,95,13,red);
+        box(-43,-20,86,16,4,ink);
+        path('M-17 11 H17 M-17 21 H17 M0 21 V41',null,paper,6);
+      });
+      group(portrait?-256:-263,-244,0,1,()=>{
+        path('M0 -68 V-3');
+        oval(0,33,24,25,bright?paper:sky);
+        path('M-50 28 Q-44 -11 0 -9 Q40 -10 52 28Z',red);
+        if (bright) path('M-46 49 l-16 13 M46 49 l16 13 M0 70 v15',null,paper,7);
+      });
+    });
+    box(-w,85,2*w,h+30,0,bright?red:paper);
+    box(-w,134,2*w,64,0,paper);
+    box(-w,190,2*w,18,1,gold);
+    if (bright) for (let i=-Math.ceil(w/115);i<=w/115;i++) {
+      for (let y=260;y<h+30;y+=115) {
+        const x=i*115+(y===260?0:55);
+        if (y===260&&i%3===0) paw(p,x,y,.85,gold);
+        else oval(x,y,6,6,gold,null);
+      }
+    }
+    group(portrait?179:323,portrait?-252:55,portrait?-1.18:.57,1,()=>{
+      box(-17,-53,w+40,106,18,sky,ink,6);
+      box(-33,-69,41,138,11,gold,ink,6);
+      oval(-30,0,27,66,ink,ink,5);
+      oval(-30,0,18,57,red,null);
+      oval(-35,0,14,50,ink,null);
+    });
+    oval(50,151,128,21,red);
+    oval(50,151,97,11,gold,ink,3);
   }
   function paw(p,x,y,size,color) {
     p.group(x,y,-.15,size,()=>{
@@ -1377,57 +1595,96 @@ h1 svg { display: block; width: 100%; overflow: visible }
       for (const [dx,dy] of [[-17,-7],[-6,-16],[7,-16],[17,-7]]) p.oval(dx,dy,4.5,6,color,null);
     });
   }
-  function mail(p,targets,beat,preview,w,squash) {
-    const {box,path,group,letter,oval}=p;
-    for (const t of targets) {
-      const age=beat-t.beat, big=t.pattern==='parcel', fast=t.pattern==='express';
-      const step=fast?.5:1;
-      if (!preview&&(beat<t.start-.22||age>step*3.3)) continue;
-      const count=age/step, fraction=count-Math.floor(count);
-      const phase=clamp((fraction-.59)/.41);
-      const pos=Math.floor(count)+phase*phase*(3-2*phase);
-      const spacing=big?92:fast?137:161;
-      const progress=clamp(-pos/(big?4:2));
-      const entry=Math.min(spacing*(big?4:2),w-(fast?59:big?111:91));
-      const extra=Math.max(0,-pos-(big?4:2));
-      const x=preview?0:pos<0?-entry*progress-extra*spacing:pos*spacing;
-      const stamped=t.judgment==='perfect'||t.judgment==='close';
-      const crooked=t.judgment==='close';
-      const missed=t.judgment==='miss';
-      const hop=8*Math.sin(phase*Math.PI);
-      const crush=big&&t.judgment==='perfect'&&Math.abs(age)<1?squash:0;
-      group(x,169-hop,missed?.15:0,1+crush*.14,()=>{
-        if (big) {
-          box(-113,-100,226,108,6,gold);
-          box(-21,-99,42,106,1,paper,ink,3);
-          box(-121,-110,242,29,5,red);
-          box(-22,-109,44,26,1,paper,ink,3);
-          path('M-86 -19 V-51 M-99 -38 L-86 -52 -73 -38 M-59 -19 V-51 M-70 -38 L-59 -52 -48 -38',null,ink,4);
-          box(43,-59,49,39,2,paper,ink,3);
-          path('M51 -48 h31 M51 -38 h19',null,ink,3);
-        } else {
-          letter(0,-27,0,fast?1.03:1.28,fast);
+  function envelope(p,x,y,angle,size,t,stamped) {
+    const {group,letter,box,oval,path}=p;
+    group(x,y,angle,size,()=>{
+      if (t.pattern==='parcel') {
+        box(-98,-53,196,111,8,gold);
+        box(-106,-63,212,29,6,red);
+        box(-16,-62,32,118,1,paper,ink,3);
+        path('M-81 26 V-11 M-92 1 L-81 -11 -69 1 M-54 26 V-11 M-65 1 L-54 -11 -43 1',null,ink,4);
+        box(34,-15,44,35,1,paper,ink,3);
+        path('M41 -6 h28 M41 4 h17',null,ink,3);
+      } else {
+        letter(0,0,0,1.28,t.pattern!=='letter');
+        if (t.pattern==='triple') for (const i of [-1,0,1]) p.star(i*24,-20,8);
+      }
+      if (stamped) {
+        oval(0,0,39,39,paper,red,6);
+        paw(p,0,2,1.52,red);
+      }
+    });
+  }
+  function incomingMail(p,t,beat,preview,portrait) {
+    const big=t.pattern==='parcel';
+    const gap=t.beat-beat;
+    if (!preview&&(gap>(big?3:1)||gap<-.86||t.hitTime!=null)) return;
+    const progress=preview?.53:1-gap/(big?3:1);
+    const miss=Math.max(0,-gap);
+    const u=clamp(progress);
+    const x=(portrait?159-109*u+Math.sin(Math.PI*u)*25:299-249*u)-miss*236;
+    const y=(portrait?-218+330*u*u:40+72*u-4*u*(1-u)*(big?155:139))+miss*miss*450;
+    const size=(big?.52:.76)+u*(big?.55:.3);
+    p.group(x,y,(u-1)*.95-miss*4,size,()=>{
+      if (!big&&gap>.1) p.path('M81 -20 h35 M91 -5 h46 M81 12 h26',null,paper,6);
+      envelope(p,0,0,0,1,t,false);
+    });
+  }
+  function sentMail(p,t,age,viewHeight,portrait,reduced) {
+    if (age<0||age>.41) return;
+    if (reduced) {
+      if (age<.24) envelope(p,53,103,.1,1,t,true);
+      return;
+    }
+    const big=t.pattern==='parcel', front=t.route===0&&!big;
+    const routes=portrait?[null,[-194,-364],[63,-355],[-92,-330]]:[null,[286,-76],[241,-165],[110,-190]];
+    const [dx,dy]=big?[34,-viewHeight*.65-190]:front?[0,-26]:routes[t.route];
+    const u=clamp(age/(front?.112:big?.26:.18));
+    const depart=clamp((age-.112)/.115);
+    const x=50+(dx-50)*u, y=114+(dy-114)*u-(front?viewHeight*depart:0);
+    const expansion=clamp(age/.063);
+    const size=front?1+(viewHeight*.7/87-1)*u:big?1.1+u*.24:1+1.82*expansion-2.36*clamp((age-.075)/.105);
+    if (front?depart<1:u<1) {
+      if (age>0) p.group(x,y,Math.atan2(dy-114,dx-50),Math.min(1.85,size),()=>{
+        for (const side of [-1,1]) {
+          p.path('M-40 '+side*26+' l-193 '+side*30,null,ink,11);
+          p.path('M-40 '+side*26+' l-193 '+side*30,null,paper,6);
+          p.path('M-49 '+side*56+' l-113 '+side*36,null,gold,7);
         }
-        if (stamped||preview) group(crooked?35:0,big?-46:-26,crooked?.74:-.18,1,()=>{
-          oval(0,0,26,26,paper,red,4);
-          paw(p,0,1,.89,red);
-        });
-        if (missed) path('M-9 -32 l6 7 -6 7 M9 -32 l-6 7 6 7',null,ink,4);
-      },1-crush*.34);
-      if (preview) break;
+      });
+      envelope(p,x,y,u*tau+depart*2,size,t,true);
+    } else if (!big&&t.route===1) envelope(p,x,y-12,-.17,.47,t,true);
+    if (u>.85&&t.route>=2&&!big) {
+      const k=(u-.85)*5+Math.max(0,age-.18)*4;
+      for (let i=0;i<10;i++) p.group(dx,dy,tau*i/10,1,()=>{
+        if (t.route===3) p.star(34+42*k,0,13);
+        else p.group(34+62*k,0,k,1,()=>p.path('M-12 8 L-7 -14 10 4Z',paper,ink,3));
+      });
     }
   }
-  function postalCat(p,{beat,bob,ready,slam,jump,close,empty,miss,proud,big},drawMail) {
+  function parcelImpact(p,w,h,pose,portrait) {
+    const {box,group,path}=p;
+    box(-w,-h,2*w,2*h,0,red,null);
+    for (let i=0;i<13;i++) group(50,114,i*tau/13,Math.hypot(w,h)*1.5,()=>{
+      path('M0 0 L1 -.12 V.12Z',paper,null);
+    });
+    group(portrait?-127:-183,portrait?-24:38,0,.96,()=>postalCat(p,pose));
+    group(portrait?-55:0,0,0,1,()=>{
+      stamp(p,0,1,0,0,true);
+      group(54,137,-.025,1.34,()=>envelope(p,0,0,0,1,{pattern:'parcel'},true),.55);
+    });
+  }
+  function postalCat(p,{beat,bob,ready,slam,jump,close,empty,miss,proud,big,stage=0},drawMail) {
     const {group,path,box,oval,star}=p;
     const sway=Math.sin(tau*(beat-.16));
     const tilt=close*.2-empty*.26;
     const body=draw=>group(0,108-jump,tilt*.29,1+slam*.085,draw,1-slam*.115+ready*.035);
     body(()=>{
-      group(110,-26,-.2+sway*.16,1,()=>{
+      group(drawMail?110:-110,-26,-.2+sway*.16,drawMail?1:-1,()=>{
         path('M-14 -3 Q66 9 61 -59 C60 -94 106 -96 105 -60 Q108 40 -10 34 Z',paper,ink,7);
         path('M67 -35 Q81 -25 100 -34 L103 -58 Q81 -48 66 -57Z',gold,null);
         path('M46 -4 Q50 8 69 17',null,gold,13);
-      });
+      },1);
       for (const side of [-1,1]) group(side*75,-1,-side*.07,1,()=>{
         oval(0,0,33,20,paper,ink,6);
         path('M-10 16 v-8 M3 18 v-8',null,ink,3);
@@ -1448,7 +1705,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
             path('M65 9 l35 -8 M66 22 l30 8',null,ink,4);
             if (proud||slam>.48) path('M-22 6 Q0 -18 21 6',null,ink,7);
             else if (empty>.15) path('M-18 -9 L12 0 -18 10',null,ink,7);
-            else if (close>.15||miss>.25) {
+            else if (stage||close>.15||miss>.25) {
               oval(0,2,17,19,paper,ink,5);
               oval(-5,2,6,8,ink,null);
             } else {
@@ -1459,6 +1716,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
             }
           },1);
           if (empty>.15||miss>.25) oval(0,36,8,11,ink,null);
+          else if (stage>=3||proud) path('M-23 25 H23 Q17 58 0 54 Q-19 58 -23 25Z',red,ink,4);
           else path('M-20 25 Q-15 38 0 24 Q12 37 20 25',null,ink,4);
           path('M-8 16 Q0 12 8 16 L0 23Z',ink,ink,3);
           group(-9,-80,-.105+sway*.025,1,()=>{
@@ -1473,6 +1731,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
         });
       });
     });
+    if (!drawMail) return;
     drawMail();
     body(()=>{
       const handle= -47-ready*18+slam*(big?15:49)-bob;
@@ -1526,44 +1785,144 @@ h1 svg { display: block; width: 100%; overflow: visible }
       p.letter(x,y,angle+age*(i%2?7:-6),.54+.12*(i%3),i%3===1);
     }
   }
+  function stamp(p,ready,slam,bob,jump,big) {
+    const {group,path,box,oval}=p;
+    const x=54+3*slam+12*ready;
+    const y=-16-90*ready-bob+(119+90*ready)*slam-jump*.5;
+    const tilt=-.15-ready*.32+slam*(.17+ready*.32);
+    for (const side of [1,-1]) {
+      const handX=x+side*45*Math.cos(tilt)+66*Math.sin(tilt);
+      const handY=y-66*Math.cos(tilt)+side*45*Math.sin(tilt);
+      const shoulder=-129+side*30;
+      const d='M'+shoulder+' '+(51-jump)+' Q'+(shoulder+72)+' '+(116-jump)+' '+handX+' '+handY;
+      path(d,null,ink,49);
+      path(d,null,sky,36);
+    }
+    group(x,y,tilt,1+slam*.04,()=>{
+      path('M-35 -23 Q-22 -39 -36 -76 C-97 -154 95 -160 38 -76 Q27 -53 35 -23Z',red,ink,7);
+      path('M-33 -108 Q-21 -122 1 -122',null,paper,8);
+      box(-147,-4,294,34,9,ink);
+      box(-152,-36,304,48,10,big?gold:red,ink,7);
+      box(-132,-26,264,11,5,paper,null);
+      path('M-121 19 H121',null,red,6);
+      oval(0,-14,33,33,paper,ink,6);
+      paw(p,0,-11,1.19,red);
+      for (const side of [-1,1]) group(side*43,-68,-side*.34,side,()=>{
+        oval(0,0,29,28,paper,ink,6);
+        path('M-24 -11 l11 6 M-26 3 l9 4',null,ink,3);
+      },1);
+    });
+  }
+  function liftOff(p,w,h,age,reduced) {
+    const {box,path,group,letter,oval}=p;
+    const t=clamp((age-.28)/1.26);
+    postalSky(p,w,h,t*5,reduced);
+    for (let i=-Math.ceil(w/91);i<w/91;i++) {
+      group(i*91,h-137-52*Math.cos(i*16),0,1,()=>{
+        box(-46,0,92,256,4,i%2?paper:gold);
+        path('M-53 0 L0 -51 54 0Z',red);
+        for (let j=0;j<3;j++) for (const x of [-22,13]) box(x,21+43*j,19,26,2,sky,ink,3);
+      });
+    }
+    group(0,reduced?-24:h*.39-(h+86)*t,.12*Math.sin(t*7),1.23-t*.56,()=>{
+      path('M-108 80 L-45 275 0 189 56 294 103 80Z',gold);
+      path('M-76 81 L0 173 72 81Z',red);
+      box(-143,-97,286,184,8,paper,ink,7);
+      path('M-167 -86 L-141 -139 135 -139 167 -86 Z',red,ink,7);
+      oval(0,-108,37,37,paper);
+      paw(p,0,-104,1.36,red);
+      box(-43,-41,86,128,6,red);
+      path('M-21 -15 H21 M-21 0 H21 M0 0 V32',null,paper,8);
+      for (const x of [-121,61]) box(x,-47,60,72,6,sky);
+    });
+    if (!reduced) for (let i=0;i<44;i++) {
+      const x=w*Math.sin(i*29.2+t*.46);
+      const y=h*((i*.47+t*(1.4+i%3*.37))%2.3-1.24);
+      letter(x,y,i+Math.sin(i+t*7),.39+i%4*.13,i%3===0);
+    }
+  }
   function drawOffice(c,width,height,frame) {
     const {game,state,beat,time,last,reduced,preview,rank}=frame;
     const p=pens(c);
-    const scale=preview?Math.min(width/530,height/428):Math.min(width/800,height/600);
-    const zoom=preview?1:clamp(height/width,1,1.87);
-    const w=width/(2*scale*zoom)+40, h=height/(2*scale*zoom)+80;
+    const portrait=height>width;
+    const scale=portrait?Math.min(width/538,height/616):preview?Math.min(width/770,height/435):Math.min(width/754,height/600);
+    const w=width/(2*scale)+(portrait?135:62), h=height/(2*scale)+(portrait?162:82);
+    const stage=preview?1:state.layers;
+    const peak=Math.max(stage,...state.changes.filter(q=>q.time<=time).map(q=>q.stage));
+    const roofUp=state.changes.find(q=>q.stage===3);
+    const roof=peak<3?0:reduced?1:clamp((time-(roofUp?.time??0))*2.8);
     const age=last?Math.max(0,time-last.time):Infinity;
-    const hit=last?.type==='perfect';
-    const big=last?.target?.pattern==='parcel'&&age<1;
-    const chorus=sectionAt(game,beat)==='chorus';
-    const bounce=Math.cos(tau*beat);
-    const spring=age<.48?Math.cos(age*24)*Math.exp(-age*9):0;
-    const shock=hit&&!reduced?spring*(big?17:4):0;
-    const target=state.targets.find(t=>!t.judgment&&t.beat>=beat-.23);
+    const hit=success(last);
+    const big=last?.target?.pattern==='parcel'&&hit&&age<1;
+    const bounce=(1-Math.cos(tau*beat))*.5;
+    const target=state.targets.find(t=>!t.judgment);
     const gap=target?target.beat-beat:Infinity;
-    const ready=target&&beat>=target.start?clamp(1.35-gap)*(1-clamp((.25-gap)*4)):0;
-    const parcel=target?.pattern==='parcel'&&gap<=4;
-    const jump=parcel?Math.sin(Math.PI*clamp(gap/1.48))*(reduced?36:96):0;
-    const reaction=type=>last?.type===type?clamp(1-age*2.6):0;
-    const pose={
-      beat,bob:(1-bounce)*(chorus?6:4),ready,jump,big:parcel||big,
-      slam:hit?spring:reaction('close')*.57+reaction('empty')*.45,
-      close:reaction('close'),empty:reaction('empty'),miss:reaction('miss'),
-      proud:rank>=1||big&&hit||hit&&beat>game.length-1.6
-    };
-    const impact=big&&hit&&!reduced?spring:0;
-    p.group(width/2+shock*scale,height/2+(preview?20:jump*.6)*scale-shock*scale,0,scale*zoom*(1+impact*.12),()=>{
-      office(p,w,h,beat,chorus,bounce);
-      p.group(0,24,0,1,()=>belt(p,w,beat));
-      if (hit) burst(p,w,h,age,big,reduced);
-      postalCat(p,pose,()=>mail(p,state.targets,beat,preview,w,impact));
-      if (big&&hit&&!reduced) flyingMail(p,w,h,age);
-      if (preview) {
-        p.letter(-231,-62,-.29,1.04);
-        p.letter(233,4,.32,.91,true);
-        p.star(171,-115,16);
-        p.star(-168,22,13);
+    const parcel=target?.pattern==='parcel'&&gap<=1;
+    const ready=preview?.45:clamp((1-gap)*1.56);
+    const reaction=type=>last?.type===type?clamp(1-age*3.1):0;
+    const slam=hit?clamp(1-Math.max(0,age-.023)/(big?.24:.139))**2:reaction('empty')*.54;
+    const jump=parcel?Math.sin(Math.PI*clamp(gap))*(reduced?14:70):stage===3?bounce*26:0;
+    const bob=bounce*(stage>=2?13:6);
+    const proud=rank>=1||big||stage>=3;
+    const bell=findLast(state.targets,t=>t.hitTime!=null&&t.route===3&&t.pattern!=='parcel');
+    const bellAge=bell?time-bell.hitTime-.16:Infinity;
+    const ring=bellAge>=0&&bellAge<.5&&!reduced?Math.sin(42*bellAge)*(1-bellAge*2):0;
+    const pose={beat,bob,ready,slam,jump,close:reaction('close'),empty:reaction('empty'),miss:reaction('miss'),proud,stage};
+    const centerX=width/2+(portrait?54:0)*scale;
+    const centerY=portrait?height*.454:height/2+(preview?27:0)*scale;
+    p.group(centerX,centerY,0,scale,()=>{
+      if (big&&frame.impact) {
+        parcelImpact(p,w,h,pose,portrait);
+        return;
       }
+      const final=state.targets.at(-1);
+      const ascent=time-final?.hitTime;
+      if (game.id==='cat'&&!preview&&final?.beat===game.length-4&&ascent>.28) {
+        liftOff(p,w,h,ascent,reduced);
+        return;
+      }
+      office(p,w,h,beat,peak,roof,bounce,ring,reduced,portrait);
+      if (big&&age>.19&&roof<1&&!reduced) p.group(31,-272,0,1,()=>{
+        p.path('M-124 -55 L-105 -17 -128 17 -64 5 -77 46 -12 26 19 65 54 15 111 39 103 -5 143 -33 106 -63Z',sky);
+        const flight=(age-.19)*4;
+        for (let i=0;i<14;i++) p.group(0,0,tau*i/14,1,()=>{
+          p.group(78+flight*(86+i%4*37),0,flight*4+i,1,()=>p.path('M-16 -16 H23 V8 L-11 15Z',i%2?paper:red,ink,3));
+        });
+      });
+      if (peak>stage||parcel) {
+        c.save();
+        c.globalAlpha=parcel?.42:.14;
+        p.box(-w,-h,2*w,2*h,0,ink,null);
+        c.restore();
+      }
+      if (stage>=2&&!reduced) for (let i=0;i<36;i++) {
+        const x=w*Math.cos(i*13+beat*.13), y=h*((i*.27+beat*.18)%2.3-1.2);
+        p.group(x,y,beat+i,1,()=>p.box(-4,-8,8,16,1,[gold,sky,red,paper][i%4],ink,2));
+      }
+      if (hit) {
+        if (!reduced&&age<.23) {
+          const r=76+age*960, ry=13+age*190;
+          p.oval(50,151,r,ry,null,ink,13*(1-age/.23));
+          p.oval(50,151,r,ry,null,paper,8*(1-age/.23));
+        }
+        p.group(50,48,0,1,()=>burst(p,w,h,age,big,reduced));
+      }
+      p.group(-183,38,0,.96,()=>postalCat(p,pose));
+      if (portrait) stamp(p,ready,slam,bob,jump,parcel||big);
+      if (preview) incomingMail(p,state.targets[0],beat,true,portrait);
+      else for (const t of state.targets) incomingMail(p,t,beat,false,portrait);
+      if (!portrait) stamp(p,ready,slam,bob,jump,parcel||big);
+      for (const t of state.targets) {
+        if (t.hitTime!=null) sentMail(p,t,time-t.hitTime,height/scale,portrait,reduced);
+      }
+      if (big&&!reduced) flyingMail(p,w,h,age);
+      if (game.id==='cat'&&beat>=92&&beat<96) p.group(0,-226,-.07,1,()=>{
+        p.path('M-184 -28 H185 L162 0 185 32 H-183 L-157 0Z',red);
+        c.fillStyle=paper;
+        c.font='900 32px system-ui,sans-serif';
+        c.textAlign='center';
+        c.fillText('はやくなるよ！',0,13);
+      });
     });
   }
   const soot='#2B2320', steam='#FFF8EC', scarlet='#C8322B', wheat='#F4C95D', leek='#5DAA68';
@@ -1715,14 +2074,14 @@ h1 svg { display: block; width: 100%; overflow: visible }
       });
     }
   }
-  function manager(c,p,sign,beat,x,y,scale) {
+  function manager(c,p,sign,beat,x,y,scale,signX=159) {
     const elapsed=beat-sign.start;
     const back=sign.kind==='ura';
     const lift=clamp(elapsed*6+.55)*clamp((4-elapsed)*8);
     p.group(x,y+(1-lift)*120,-.09,scale,()=>{
       p.path('M-114 450 Q-97 3 -54 -9 L63 -11 Q120 0 128 450Z',leek,soot,7);
       cookHead(p,wheat,{ready:1,slam:0,fail:0,close:0},3);
-      p.group(159,-12-7*Math.cos(beat*tau),.1,1,()=>{
+      p.group(signX,-12-7*Math.cos(beat*tau),.1,1,()=>{
         p.box(-11,22,22,110,5,wheat,soot);
         p.box(-97,-52,194,105,12,back?scarlet:steam,soot,7);
         p.oval(0,89,28,23,steam,soot);
@@ -1765,7 +2124,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
     const sign=game.cues.find(q=>['ura','omote'].includes(q.kind)&&!q.index&&beat>=q.start&&beat<q.down);
     const bigBeat=game.targets.find(t=>t.pattern==='big'&&t.beat===model)?.beat;
     const age=last?Math.max(0,time-last.time):Infinity;
-    const hit=last?.type==='perfect', big=last?.target?.pattern==='big'&&hit&&age<1;
+    const hit=success(last), big=last?.target?.pattern==='big'&&hit&&age<1;
     const impact=big&&!reduced?Math.exp(-age*7)*Math.cos(age*21):0;
     const flip=big&&!reduced?clamp(1-age*1.85):0;
     const modelAge=model==null?Infinity:time-S.seconds(game,model);
@@ -1811,8 +2170,14 @@ h1 svg { display: block; width: 100%; overflow: visible }
         }
       }
       counter(p,w,h,bottom-9,chorus);
-      if (roll) drumRoll(p,beat-roll.start,portrait?0:-144,portrait?381:221,portrait?.84:1);
-      if (sign) manager(c,p,sign,beat,portrait?-111:-205,portrait?362:220,portrait?.91:1.06);
+      if (portrait) {
+        const side=width*.32/scale;
+        if (roll) drumRoll(p,beat-roll.start,-side,364,.72);
+        if (sign) manager(c,p,sign,beat,-side,374,.71,2*side/.71);
+      } else {
+        if (roll) drumRoll(p,beat-roll.start,-144,221,1);
+        if (sign) manager(c,p,sign,beat,-205,220,1.06);
+      }
     });
   }
   const mist='#BFE6E0', rock='#2F6F73', grass='#A9C95A', sunrise='#FF9E6D';
@@ -1956,7 +2321,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
     const reply=phrase&&beat>=phrase.reply;
     const cue=findLast(game.cues,q=>beat>=q.beat&&beat<q.beat+q.duration);
     const age=last?Math.max(0,time-last.time):Infinity;
-    const hit=last?.type==='perfect';
+    const hit=success(last);
     const finale=state.targets.find(t=>t.final&&['perfect','close'].includes(t.judgment));
     const since=finale?time-(finale.hitTime??finale.time):0;
     const proud=preview?rank>=1:!!finale;
@@ -2188,10 +2553,10 @@ h1 svg { display: block; width: 100%; overflow: visible }
     const released=last?.target?.kind==='release';
     const big=(hold?.span??last?.target?.span)===4;
     const phase=clamp(age*(last?.target?.bpm??game.bpm)/60);
-    const launched=released&&last.type==='perfect';
+    const launched=released&&success(last);
     const fly=launched&&phase<1?Math.sin(Math.PI*phase)**.64:0;
     const space=big&&fly>.53&&!reduced;
-    const pull=fly*(reduced?.055:big?.51:.23);
+    const pull=fly*(reduced?0:big?.51:.23);
     const shock=launched&&!reduced?Math.cos(age*49)*Math.exp(-age*13):0;
     const compression=hold?clamp(1-(hold.beat-beat)/hold.span):0;
     const pulse=1-clamp((beat-Math.floor(beat))*3.2);
@@ -2199,7 +2564,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
     const fail=last?.type==='miss'&&pressed&&!signal?clamp((1-phase)*2):0;
     const trip=last?.type==='empty'?1-phase:last?.offset<0?fail:0;
     const close=last?.type==='close'?(1-phase):0;
-    const base=portrait?114:preview?3:0;
+    const base=portrait?50:preview?3:0;
     p.group(width/2+shock*scale*9,height/2+shock*scale*11,0,scale,()=>{
       iceSky(p,w,h,beat,chorus,space);
       const padY=base+pull*h*1.66;
@@ -2257,7 +2622,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
     const last=frame.last?.target?frame.last:null;
     const p=pens(c), stacked=!preview&&width<height*1.24;
     const age=last?Math.max(0,time-last.time):Infinity;
-    const hit=last?.type==='perfect', proud=preview?rank>=1:hit;
+    const hit=success(last), proud=preview?rank>=1:hit;
     const pulse=1-clamp((beat-Math.floor(beat))*2.6);
     const pose=proud?1:0, ready=last?0:.47+pulse*.47;
     const near=last?.type==='close'?1:0, fail=last&&!hit&&!near?1:0;
@@ -2310,8 +2675,8 @@ h1 svg { display: block; width: 100%; overflow: visible }
         iceBird(cast,{beat,ready,squeeze:ready*.25,fly:pose*.64,proud,close:near,trip:0,flat:fail*.68,bob});
       }));
       if (!preview&&!last) {
-        const phase=beat-game.parts[game.parts.length-1].beat;
-        drumRoll(cast,phase<3?phase:phase-2,0,stacked?0:211,.97);
+        const phase=beat-game.parts[game.parts.length-1].beat-1;
+        if (phase>=0) drumRoll(cast,phase,0,stacked?0:211,.97);
       }
       if (hit&&!reduced) {
         for (let i=0;i<118;i++) {
@@ -2346,27 +2711,27 @@ h1 svg { display: block; width: 100%; overflow: visible }
   }
   const scenes={
     zenbu:{
-      description:'４つの合図を続けて演奏',
+      description:'場面が変わったら、合図を聞いて！',
       arrange:paradeBand,cue:paradeCue,hit:paradeHit,draw:drawParade,
       remarks:['みんなでひとやすみ。','息が合ってきたね！','みんなそろって大成功！']
     },
     penguin:{
-      description:'長押しして離すと発射',
+      description:'ピッピッの次に長押し、離して発射！',
       arrange:surfBand,cue:rocketCue,hit:rocketHit,draw:drawIce,
       remarks:['氷の上でひとすべり。','雲までひとっ飛び！','宇宙までいってきたよ！']
     },
     yamabiko:{
-      description:'山になって声を返す',
+      description:'山の声と同じリズムで返そう！',
       arrange:valleyBand,cue:valleyCue,hit:valleyHit,draw:drawValley,
       remarks:['今日は山もひとやすみ。','となりの山まで届いたよ！','谷いっぱいの大合唱！']
     },
     yukiri:{
-      description:'表拍と裏拍で湯を切る',
+      description:'緑の２人に合わせて湯切り！',
       arrange:noodleBand,cue:noodleCue,hit:noodleHit,draw:drawKitchen,
       remarks:['麺がちょっとのびちゃった。','つるつるの一杯、できあがり！','三人そろって、いらっしゃい！']
     },
     cat:{
-      description:'合図のあとにポンと押す',
+      description:'飛んできた手紙を、拍でたたけ！',
       arrange:mailBand,cue:mailCue,hit:mailHit,draw:drawOffice,
       remarks:['ネコはまだ寝ぼけてるみたい。','今日の郵便、ぶじに出発！','ネコも思わず得意顔！']
     }
@@ -2398,7 +2763,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
   const stage=$('stage'), ctx=stage.getContext('2d');
   const keys=new Set(['Space','Enter','KeyJ','KeyF']);
   let selected=0;
-  let screen='title', audio, run, tune, pausedFrom, countdownEnd, resultReady;
+  let screen='title', audio, run, still, tune, pausedFrom, countdownEnd, resultReady;
   let width,height,dpr;
   function show(name) {
     screen=name;
@@ -2436,54 +2801,79 @@ h1 svg { display: block; width: 100%; overflow: visible }
   function stop() {
     run?.sound.stop();
     tune?.sound.stop();
-    run=tune=null;
+    run=tune=still=null;
   }
-  function begin(game,practiceIndex,demonstrating,auto) {
+  function begin(game,practiceIndex,demonstrating,auto,attempt=0) {
     stop();
     const practice=practiceIndex>=0;
     const chart=practice?{...game,...game.practice[practiceIndex],sections:[]}:game;
     const scene=scenes[game.id];
     const automatic=demonstrating||auto;
+    const {start,down}=S.countIn(chart);
+    const first=demonstrating?0:start;
+    const backing=automatic?playback(chart,'auto'):null;
+    const firstTime=S.seconds(chart,first);
+    const notes=score(chart,scene,backing?.events).filter(note=>note.time>=firstTime);
+    if (!demonstrating) {
+      for (let b=start;b<down;b++) {
+        notes.push({time:S.seconds(chart,b),play:(s,w)=>{
+          s.tone(w,b===down-1?84:77,.19,.55,'triangle');
+          s.noise(w,.074,.33,2300,'bandpass');
+        }});
+      }
+      notes.sort((a,b)=>a.time-b.time);
+    }
+    const sound=instrument(audio,settings.muted);
+    const wait=demonstrating?.12:practice?.37:.48;
+    const origin=audio.currentTime+wait-firstTime;
+    if (first>0) sound.mix(audio.currentTime,game.bpm,.42);
     run={
-      game:chart,base:game,scene,practiceIndex,demonstrating,auto,automatic,
-      duration:S.seconds(chart,chart.length),state:S.create(chart),last:null,
-      notes:score(chart,scene,automatic),sound:instrument(audio,settings.muted),
-      inputs:automatic?S.perfectInputs(chart):[],cursor:0,index:0,origin:audio.currentTime+.16,
-      layerAt:t=>automatic?layersAt(chart,t):run.state.layers
+      game:chart,base:game,scene,practiceIndex,demonstrating,auto,automatic,attempt,first,down,
+      duration:S.seconds(chart,chart.length),state:S.create(chart),last:null,notes,sound,
+      inputs:automatic?S.perfectInputs(chart):[],cursor:0,index:0,origin,
+      layerAt:t=>S.stageAt(backing?.state??run.state,t)
     };
     scheduled.length=0;
     show(practice?'practice':'play');
-    $('hint').hidden=$('skip').hidden=!practice;
-    if (practice) {
-      $('hint').textContent=(demonstrating?'お手本　':'やってみよう　')+chart.hint;
-    } else {
+    $('skip').hidden=!practice;
+    $('hint').textContent=chart.hint??'';
+    if (!practice) {
       settings.played[game.id]=true;
       save();
     }
     $('progress').style.transform='scaleX(0)';
+    draw(elapsed());
     pump();
   }
   function start(id,{practice=false,auto=false}={}) {
     const game=getGame(id);
     if (screen==='still') resize();
     unlock();
-    begin(game,practice?0:-1,practice,auto);
+    const learn=practice&&game.id!=='zenbu';
+    begin(game,learn?0:-1,learn,auto);
   }
   function nextRound() {
-    const {base,practiceIndex,demonstrating,auto,state}=run;
+    const {base,practiceIndex,demonstrating,auto,state,attempt}=run;
     if (practiceIndex<0) { finish(); return; }
-    if (demonstrating) { begin(base,practiceIndex,false,auto); return; }
-    const pass=state.counts.miss===0&&state.counts.empty===0;
-    const next=practiceIndex+Number(pass);
-    if (next===base.practice.length) begin(base,-1,false,auto);
-    else begin(base,next,pass,auto);
+    if (demonstrating) { begin(base,practiceIndex,false,auto,attempt); return; }
+    if (state.offsets.length>=3||attempt>=1) begin(base,-1,false,auto);
+    else begin(base,practiceIndex,true,auto,attempt+1);
   }
   function applyEvents(events,live) {
     for (const e of events) {
       if (live) {
-        run.scene.hit(run.sound,audio.currentTime,run.game,e);
+        perform(run.scene,run.sound,audio.currentTime,run.game,e);
         run.last={...e,time:elapsed()};
+        if (success(e)) {
+          e.target.hitTime=run.last.time;
+          if (!reduced()) navigator.vibrate?.(accent(e.target)?30:12);
+        }
       } else run.last=e;
+      if (success(e)&&run.practiceIndex>=0&&!run.demonstrating) {
+        const n=run.state.offsets.length;
+        run.praise=['いいね！','うまい！','ばっちり！'][Math.min(2,n-1)];
+        if (n>=3&&!run.state.holding) run.duration=Math.min(run.duration,run.last.time+.78);
+      }
     }
   }
   function update(time) {
@@ -2493,10 +2883,19 @@ h1 svg { display: block; width: 100%; overflow: visible }
     }
     const adjusted=time+(run.automatic?0:settings.offset/1000);
     applyEvents(S.advance(run.state,adjusted),!run.automatic);
+    run.state.layers=S.stageAt(run.state,time);
   }
   function pump() {
     if (screen==='play'||screen==='practice') {
       schedule(run,audio.currentTime-run.origin+.12,debug);
+    } else if (screen==='door') {
+      while (run.next<=audio.currentTime+.12) {
+        const beat=run.bar++%8;
+        const root={cat:65,yukiri:62,yamabiko:67,penguin:64,zenbu:67}[run.game.id];
+        run.sound.tone(run.next,root-24+(beat%2?7:0),.48,.18,'sine');
+        run.sound.pluck(run.next,root+mailHook[beat],.33,.12,.23);
+        run.next+=60/run.game.bpm;
+      }
     } else if (screen==='tune'&&!tune.done) {
       while (tune.next<=audio.currentTime+.12) {
         tune.sound.tone(tune.next,81,.095,.42,'sine');
@@ -2590,10 +2989,10 @@ h1 svg { display: block; width: 100%; overflow: visible }
     $('badge').hidden=!result.all;
     $('remark').textContent=run.scene.remarks[result.rank];
     $('stats').textContent='ピタッ '+result.perfect+'　おしい '+result.close+'　見逃し '+result.miss+'　空振り '+result.empty;
-    const mean=Math.round(result.mean);
+    const mean=Math.round(result.mean), bias=-result.correction;
     $('mean').textContent='平均のずれ　'+(run.state.offsets.length?(mean>0?'+':'')+mean+' ms':'—');
     $('correct').hidden=!result.correction;
-    $('correct').textContent='いつも '+Math.abs(mean)+' ms '+(mean<0?'早':'遅')+'めです。補正しますか？';
+    $('correct').textContent='いつも '+Math.abs(bias)+' ms '+(bias<0?'早':'遅')+'めです。補正しますか？';
     $('correct').onclick=()=>{
       setOffset(settings.offset+result.correction);
       $('correct').hidden=true;
@@ -2601,11 +3000,13 @@ h1 svg { display: block; width: 100%; overflow: visible }
     };
   }
   function input(kind,event,id) {
-    if (screen==='tune') {
+    if (screen==='door') {
+      if (kind==='press') $('go').click();
+    } else if (screen==='tune') {
       if (kind==='press') sample(event.timeStamp);
     } else if ((screen==='play'||screen==='practice')&&!run.automatic) {
       const time=elapsed(event.timeStamp);
-      if (kind==='press'&&time<run.state.firstCueTime) return;
+      if (kind==='press'&&(time<run.state.firstCueTime||time<S.seconds(run.game,run.down)-.14)) return;
       applyEvents(S.button(run.state,kind,id,time+settings.offset/1000),true);
     }
   }
@@ -2629,7 +3030,8 @@ h1 svg { display: block; width: 100%; overflow: visible }
     const {code}=event;
     if (code==='Escape'||code==='KeyP') {
       event.preventDefault();
-      if (!event.repeat) screen==='pauseMenu'?resume():pause();
+      if (screen==='door') home();
+      else if (!event.repeat) screen==='pauseMenu'?resume():pause();
       return;
     }
     if (screen==='title'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(code)) {
@@ -2651,7 +3053,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
   });
   addEventListener('keyup',e=>{ if (keys.has(e.code)) input('release',e,e.code); });
   addEventListener('pointerdown',e=>{
-    if (!['play','practice','tune'].includes(screen)||e.target.closest?.('button,a')||e.button!==0) return;
+    if (!['door','play','practice','tune'].includes(screen)||e.target.closest?.('button,a')||e.button!==0) return;
     e.preventDefault();
     stage.setPointerCapture(e.pointerId);
     input('press',e,e.pointerId);
@@ -2659,8 +3061,10 @@ h1 svg { display: block; width: 100%; overflow: visible }
   for (const name of ['pointerup','pointercancel','lostpointercapture']) {
     addEventListener(name,e=>input('release',e,e.pointerId));
   }
-  addEventListener('blur',pause);
-  document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
+  addEventListener('blur',()=>screen==='door'?home():pause());
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) screen==='door'?home():pause();
+  });
   $('pause').onclick=pause;
   $('resume').onclick=resume;
   $('countdown').onclick=()=>{ if (!$('tapResume').hidden) resumeAudio(); };
@@ -2685,7 +3089,18 @@ h1 svg { display: block; width: 100%; overflow: visible }
   for (const button of document.querySelectorAll('[data-home]')) button.onclick=home;
   function select(game) {
     selected=S.games.indexOf(game);
-    start(game.id,{practice:game.id!=='zenbu'&&!settings.played[game.id]});
+    unlock();
+    stop();
+    const learn=game.id!=='zenbu'&&!settings.played[game.id];
+    const scene=scenes[game.id], origin=audio.currentTime+.04;
+    run={game,scene,state:S.create(game),sound:instrument(audio,settings.muted),bar:0,next:origin,origin};
+    show('door');
+    $('gameName').textContent=game.title;
+    $('how').textContent=scene.description;
+    $('go').onclick=()=>start(game.id,{practice:learn});
+    $('lesson').hidden=game.id==='zenbu'||learn;
+    $('lesson').onclick=()=>start(game.id,{practice:true});
+    pump();
   }
   function preview(canvas,game,rank) {
     scenes[game.id].draw(canvas.getContext('2d'),canvas.width,canvas.height,{
@@ -2711,7 +3126,7 @@ h1 svg { display: block; width: 100%; overflow: visible }
       best.textContent=rank==null?scenes[game.id].description:'最高評価　'+(rank===3?'ぜんぶピタッ！':S.grades[rank]);
       const play=document.createElement('button');
       play.className='primary';
-      play.textContent=settings.played[game.id]?'本番へ':'あそぶ';
+      play.textContent='あそぶ';
       play.onclick=()=>select(game);
       image.onclick=play.onclick;
       const info=document.createElement('div');
@@ -2725,11 +3140,6 @@ h1 svg { display: block; width: 100%; overflow: visible }
         const tip=document.createElement('small');
         tip.textContent='4本遊んでからがおすすめ';
         info.insertBefore(tip,best);
-      } else if (settings.played[game.id]) {
-        const practice=document.createElement('button');
-        practice.textContent='練習';
-        practice.onclick=()=>start(game.id,{practice:true});
-        actions.append(practice);
       }
       $('games').append(card);
     }
@@ -2772,10 +3182,96 @@ h1 svg { display: block; width: 100%; overflow: visible }
     resize();
     if (run&&['pauseMenu','countdown'].includes(screen)) draw(elapsed());
   });
-  function draw(time) {
-    run.scene.draw(ctx,width,height,{
-      game:run.game,state:run.state,beat:S.beats(run.game,time),time,last:run.last,reduced:reduced()
+  function phaseAt(beat) {
+    if (screen==='door') return '扉';
+    if (!run||screen==='results') return screen;
+    if (run.demonstrating) return 'お手本';
+    if (beat<run.first&&run.practiceIndex>=0) return '交代';
+    if (beat<run.down) return '数え入れ';
+    return run.practiceIndex>=0?'交代':'本番';
+  }
+  function guide(time,beat) {
+    const {practiceIndex,demonstrating,state,last,first,down}=run;
+    const practice=practiceIndex>=0, counting=!demonstrating&&beat<down;
+    const turn=practice&&!demonstrating;
+    const fade=counting&&!practice&&!reduced()?clamp((first+.5-beat)*2):0;
+    $('curtain').hidden=!fade;
+    $('curtain').style.opacity=fade;
+    $('banner').hidden=!practice&&!counting;
+    $('banner').textContent=demonstrating?'お手本':turn?'きみの番！':'本番！';
+    $('hint').hidden=!practice;
+    $('marks').hidden=!turn;
+    for (const [i,dot] of Array.from($('marks').children).entries()) dot.classList.toggle('earned',i<state.offsets.length);
+    $('praise').hidden=!turn||!run.praise;
+    $('praise').textContent=run.praise??'';
+    const index=Math.floor(beat-first);
+    $('call').hidden=!counting||index<0;
+    $('call').textContent=['１','２','３','ハイ！'][index]??'';
+    if (!reduced()) $('call').style.transform='rotate(-4deg) scale('+(1+.19*Math.exp(-9*(beat-Math.floor(beat))))+')';
+    const target=state.targets.find(t=>!t.judgment);
+    const age=last?time-last.time:Infinity;
+    const active=state.holding||success(last)&&age<.14&&last.target.kind!=='release';
+    const gap=target?target.beat-beat:Infinity;
+    const fourth=state.targets[3];
+    const showPad=practice||(!counting||gap<=1)&&(!fourth?.judgment||age<.17&&last?.target===fourth);
+    $('pad').hidden=height>width;
+    $('guide').hidden=!showPad;
+    if (!showPad) return;
+    $('pad').classList.toggle('down',Boolean(active));
+    $('guideLabel').textContent=state.holding?(gap<=1?'離す':'そのまま'):target?.kind==='hold'?'長押し':demonstrating?'見てね':'押す';
+    $('ring').hidden=gap>1||gap<-.25;
+    $('ring').style.transform='scale('+(1+clamp(gap)*.85)+')';
+  }
+  function pawButton(state,time,last,calm) {
+    const p=pens(ctx);
+    const radius=Math.min(width*.175,height*.083);
+    const age=last?time-last.time:Infinity;
+    const down=state.holding||state.buttons.size||age<.115&&last.type!=='miss'&&last.target?.kind!=='release';
+    const lit=success(last)&&age<.21;
+    const target=state.targets.find(t=>!t.judgment);
+    const gap=target?target.beat-S.beats(state.game,time):Infinity;
+    p.group(width/2,height*.842,0,radius/100,()=>{
+      if (gap>=0&&gap<1&&(screen==='practice'||state.targets.indexOf(target)<4)) {
+        p.oval(0,0,123+67*gap,123+67*gap,null,ink,12);
+        p.oval(0,0,123+67*gap,123+67*gap,null,gold,7);
+      }
+      if (lit&&!calm) {
+        const r=115+age*365;
+        p.oval(0,0,r,r,null,paper,11*(1-age/.21));
+        for (let i=0;i<8;i++) p.group(0,0,i*tau/8,1,()=>p.star(r,0,15));
+      }
+      p.oval(0,11,108,108,ink,ink,6);
+      p.oval(0,down?9:-5,108,108,lit?gold:paper,ink,6);
+      p.oval(0,down?9:-5,93,93,lit?paper:red,ink,5);
+      paw(p,0,down?17:3,3.03,lit?red:paper);
     });
+  }
+  function paint(game,state,time,last) {
+    const calm=reduced();
+    const big=accent(last?.target);
+    const age=success(last)&&!calm?Math.max(0,time-last.time):Infinity;
+    const hold=big?.09:.05;
+    const delay=Math.min(age,hold)*clamp(1-(age-hold)/.105);
+    const sceneTime=time-delay;
+    const shock=age>=hold&&age<hold+.22?Math.exp(-(age-hold)*17):0;
+    const parcel=last?.target?.pattern==='parcel';
+    const impact=parcel&&age<hold;
+    const multi=['express','triple'].includes(last?.target?.pattern);
+    const power=multi?1+last.target.index*.56:1;
+    const zoom=impact?1.25:1+shock*(parcel?.19:big?.083:.037*power);
+    const shake=shock?shock*(big?10:4*power)*Math.cos((age-hold)*98):0;
+    ctx.save();
+    ctx.translate(width*(1-zoom)/2+shake,height*(1-zoom)/2-shake);
+    ctx.scale(zoom,zoom);
+    scenes[game.id].draw(ctx,width,height,{
+      game,state,beat:S.beats(game,sceneTime),time:sceneTime,last,reduced:calm,impact
+    });
+    ctx.restore();
+    if (height>width) pawButton(state,time,last,calm);
+  }
+  function draw(time) {
+    paint(run.game,run.state,time,run.last);
+    guide(time,S.beats(run.game,time));
   }
   function frame(now) {
     if (screen==='play'||screen==='practice') {
@@ -2784,6 +3280,9 @@ h1 svg { display: block; width: 100%; overflow: visible }
       draw(time);
       $('progress').style.transform='scaleX('+clamp(time/run.duration)+')';
       if (time>=run.duration) nextRound();
+    } else if (screen==='door') {
+      run.scene.draw(ctx,width,height,{game:run.game,state:run.state,preview:true,
+        beat:S.beats(run.game,elapsed()),time:elapsed(),reduced:reduced()});
     } else if (screen==='countdown'&&countdownEnd!==null) {
       const left=countdownEnd-now;
       if (left<=0) resumeAudio();
@@ -2794,32 +3293,32 @@ h1 svg { display: block; width: 100%; overflow: visible }
       $('pulse').style.transform='scale('+(1+bump*(reduced()?.04:.3))+')';
     } else if (screen==='title') {
       const t=audio?.state==='running'?Math.max(0,audible()):now/1000;
-      const bump=Math.exp(-7*((t*116/60)%1));
+      const bump=Math.exp(-7*((t*S.games[0].bpm/60)%1));
       document.querySelector('h1').style.transform='rotate(-6deg) scale('+(1+(reduced()?0:bump*.05))+')';
     }
     requestAnimationFrame(frame);
   }
-  function renderAt(id,beat,{width=innerWidth,height=innerHeight,input='auto'}={}) {
+  function renderAt(id,beat,{width=innerWidth,height=innerHeight,input='auto',noriStage}={}) {
     stop();
     show('still');
     resize(width,height,1);
-    const game=getGame(id);
-    const state=S.create(game);
-    const time=S.seconds(game,beat);
-    let last=null;
-    if (input==='auto') for (const action of S.perfectInputs(game)) {
-      if (action.time>time+1e-8) break;
-      for (const event of S[action.kind](state,action.time)) last=event;
+    const game=getGame(id), time=S.seconds(game,beat);
+    const {state,events}=playback(game,input,time);
+    if (noriStage!=null) {
+      state.layers=clamp(noriStage,0,3);
+      state.changes=[{stage:state.layers,time:-Infinity,beat:0}];
     }
-    for (const event of S.advance(state,time)) last=event;
-    scenes[id].draw(ctx,width,height,{game,state,beat,time,last,reduced:reduced()});
+    still={game,state,beat};
+    paint(game,state,time,events.at(-1));
     return stage;
   }
   if (debug) window.__dbg={
     start,scheduled,renderAt,renderAudio,
     state() {
-      const state=run?.state;
-      return {screen,gameId:run?.game.id,beat:run?S.beats(run.game,screen==='results'?run.duration:elapsed()):0,
+      const state=run?.state??still?.state;
+      const beat=run?S.beats(run.game,screen==='results'?run.duration:elapsed()):still?.beat??0;
+      return {screen,gameId:state?.game.id,beat,phase:still?'本番':phaseAt(beat),
+        nori:state?.nori??0,stage:state?.layers??0,autoOffset:state?.autoOffset??0,
         counts:{...state?.counts},streak:state?.streak,layers:state?.layers,offset:settings.offset,
         result:state&&S.result(state),origin:run?.origin,demonstrating:run?.demonstrating,practiceIndex:run?.practiceIndex};
     }

@@ -21,17 +21,18 @@ function play(game, inputs) {
 
 test('mail chart is on the quarter-beat grid and teaches every cue with the same timing', () => {
   assert.ok(length(cat) >= 55 && length(cat) <= 65);
-  assert.equal(cat.bpm, 116);
+  assert.equal(cat.bpm, 126);
   const patterns = {
-    letter: [[0, 1], [2]],
+    letter: [[0], [1]],
     express: [[0, .5], [1, 1.5]],
-    parcel: [[0, 1, 2, 3], [4]],
+    triple: [[0, .5, 1], [1, 1.5, 2]],
+    parcel: [[0, 1, 2], [3]],
   };
   assert.deepEqual(new Set(cat.practice.flatMap(p => p.cues.map(c => c.kind))), new Set(Object.keys(patterns)));
   for (const chart of [cat, ...cat.practice]) {
     for (const target of chart.targets) {
       const cues = chart.cues.filter(c => c.start === target.start);
-      assert.ok(cues.length && cues.every(c => c.beat < target.beat && c.kind === target.pattern));
+      assert.ok(cues.length && cues.every(c => c.kind === target.pattern) && cues[target.index].beat < target.beat);
       assert.equal(target.kind, 'tap');
     }
     for (const cue of chart.cues) {
@@ -49,7 +50,20 @@ const penguin = sim.games.find(game => game.id === 'penguin');
 const zenbu = sim.games.find(game => game.id === 'zenbu');
 
 test('mail keeps the beat between deliveries except for breaks and drum rolls', () => {
-  assert.ok(cat.targets.length >= 50 && cat.targets.length <= 58);
+  const duration = length(cat);
+  const rate = cat.targets.length / duration;
+  assert.ok(rate >= 1.7 && rate <= 2.2, rate);
+  const times = [0, ...cat.targets.map(t => sim.seconds(cat, t.beat)), duration];
+  const gaps = times.slice(1).map((time, i) => time - times[i]);
+  const waiting = gaps.filter(gap => gap >= 1.2).reduce((sum, gap) => sum + gap, 0);
+  assert.ok(waiting / duration <= .15, waiting);
+  const choruses = cat.sections.filter(section => section.name === 'chorus');
+  assert.equal(choruses[1].bpm, 138);
+  assert.equal(cat.targets.at(-1).beat, cat.length - 4);
+  for (const [i, name] of ['letter', 'express', 'triple', 'parcel'].entries()) {
+    const first = cat.cues.find(cue => cue.kind === name).start;
+    assert.ok(first >= i * 16 && first < (i + 1) * 16);
+  }
   for (const [index, target] of cat.targets.entries()) {
     if (!index || target.pattern === 'parcel') continue;
     const prev = cat.targets[index - 1];
@@ -174,6 +188,20 @@ test('rocket choruses chain short holds every four beats into a long launch', ()
   }
 });
 
+test('count-in ends on the first playable bar, within two seconds of the first hit', () => {
+  for (const game of sim.games) {
+    for (const chart of [game, { ...game, ...game.practice[0], sections: [] }]) {
+      const { start, down } = sim.countIn(chart);
+      assert.equal(down % 4, 0);
+      assert.equal(down - start, 4);
+      assert.ok(chart.cues[0].beat >= start);
+      const first = chart.targets[0].beat;
+      assert.ok(first >= down && first < down + 4);
+      assert.ok(sim.seconds(chart, first) - sim.seconds(chart, down) <= 2);
+    }
+  }
+});
+
 test('presses before the first cue leave a perfect run intact', () => {
   for (const game of sim.games) {
     const state = sim.create(game);
@@ -235,8 +263,8 @@ test('the medley accelerates and every cue, judgment window and hold fits its sc
       }
       let holding = false;
       for (const t of targets) {
-        assert.ok(sim.seconds(game, t.beat) - sim.seconds(game, part.beat) > .115);
-        assert.ok(sim.seconds(game, part.end - .68) - sim.seconds(game, t.beat) > .115);
+        assert.ok(sim.seconds(game, t.beat) - sim.seconds(game, part.beat) > .140);
+        assert.ok(sim.seconds(game, part.end - .68) - sim.seconds(game, t.beat) > .140);
         const signals = cues.filter(c => c.start === t.start && c.kind === t.pattern);
         assert.ok(signals.length && signals[0].beat < t.beat);
         if (['ura','omote'].includes(t.pattern)) {
@@ -296,10 +324,10 @@ for (const game of sim.games) {
       assert.ok(full.all);
     }
     for (const sign of [-1, 1]) {
-      for (const ms of [49, 50, 51, 114, 115, 116]) {
+      for (const ms of [74, 75, 76, 139, 140, 141]) {
         const state = sim.create(game);
         const event = sim.press(state, state.targets[0].time + sign * ms / 1000).at(-1);
-        assert.equal(event.type, ms <= 50 ? 'perfect' : ms <= 115 ? 'close' : 'empty');
+        assert.equal(event.type, ms <= 75 ? 'perfect' : ms <= 140 ? 'close' : 'empty');
         if (event.type === 'close') assert.equal(event.direction, sign < 0 ? 'early' : 'late');
       }
     }
@@ -312,11 +340,11 @@ test('early or missing releases cannot launch later but the next flag still work
       const state = sim.create(game);
       const [press, release, next, launch] = state.targets.filter(t => t.kind !== 'tap');
       sim.button(state, 'press', 0, press.time);
-      if (early) sim.button(state, 'release', 0, release.time - .116);
-      sim.advance(state, release.time + .116);
+      if (early) sim.button(state, 'release', 0, release.time - .141);
+      sim.advance(state, release.time + .141);
       assert.equal(release.judgment, 'miss');
       assert.equal(state.holding, null);
-      assert.equal(sim.button(state, 'release', 0, release.time + .12).length, 0);
+      assert.equal(sim.button(state, 'release', 0, release.time + .15).length, 0);
       sim.button(state, 'press', 0, next.time);
       sim.button(state, 'release', 0, launch.time);
       assert.equal(next.judgment, 'perfect');
@@ -327,14 +355,14 @@ test('early or missing releases cannot launch later but the next flag still work
 
 const taps = beats => ({ bpm: 60, length: 5, targets: beats.map(beat => ({ beat, kind: 'tap' })) });
 
-test('the 50 ms and 115 ms windows are inclusive on both sides', () => {
+test('the 75 ms and 140 ms windows are inclusive on both sides', () => {
   for (const sign of [-1, 1]) {
-    for (const ms of [49, 50, 51, 114, 115, 116]) {
+    for (const ms of [74, 75, 76, 139, 140, 141]) {
       const state = sim.create(taps([1]));
       const event = sim.press(state, 1 + sign * ms / 1000).at(-1);
-      assert.equal(event.type, ms <= 50 ? 'perfect' : ms <= 115 ? 'close' : 'empty');
+      assert.equal(event.type, ms <= 75 ? 'perfect' : ms <= 140 ? 'close' : 'empty');
       if (event.type === 'close') assert.equal(event.direction, sign < 0 ? 'early' : 'late');
-      if (ms === 116) {
+      if (ms === 141) {
         assert.equal(state.counts.miss, sign > 0 ? 1 : 0);
         sim.advance(state, 1.2);
         assert.equal(state.counts.miss, 1);
@@ -422,17 +450,85 @@ test('tempo changes preserve time in both directions including the boundaries', 
   }
 });
 
-test('each four consecutive hits adds a layer, a failure removes one', () => {
-  const state = sim.create(taps(Array.from({ length: 13 }, (_, i) => i)));
-  for (let i = 0; i < 12; i++) {
-    sim.press(state, i);
-    assert.equal(state.layers, Math.floor((i + 1) / 4));
-  }
-  sim.advance(state, 13);
-  assert.equal(state.layers, 2);
+test('groove changes only on a downbeat and survives an isolated failure', () => {
+  const state = sim.create(taps(Array.from({ length: 50 }, (_, i) => i)));
+  for (let i = 0; i < 4; i++) sim.press(state, i);
+  assert.equal(state.layers, 0);
+  assert.equal(sim.stageAt(state, 4), 1);
+  sim.advance(state, 4.2);
   assert.equal(state.streak, 0);
-  sim.press(state, 14);
   assert.equal(state.layers, 1);
+  assert.equal(sim.stageAt(state, 8), 1);
+  sim.advance(state, 5.2);
+  assert.equal(sim.stageAt(state, 8), 0);
+  assert.ok(state.changes.every(c => c.beat % 4 === 0));
+  const close = sim.create(state.game);
+  sim.press(close, .1);
+  const perfect = sim.create(state.game);
+  sim.press(perfect, 0);
+  assert.ok(close.nori > 0 && close.nori < perfect.nori);
+});
+
+function simulatedRuns(delay, deviation) {
+  let seed = 556475;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const lag = () => delay + deviation * Math.sqrt(-2 * Math.log(random())) * Math.cos(2 * Math.PI * random());
+  const grades = [0, 0, 0];
+  let hits = 0, early = 0;
+  for (let trial = 0; trial < 200; trial++) {
+    const state = sim.create(cat);
+    const times = state.targets.map(t => t.time + lag()).sort((a, b) => a - b);
+    for (const time of times) {
+      const before = state.autoOffset;
+      sim.press(state, time);
+      assert.ok(Math.abs(state.autoOffset) <= 80 && Math.abs(state.autoOffset - before) <= 4 + 1e-9);
+      assert.ok(state.nori >= 0 && state.nori <= 100);
+    }
+    sim.advance(state, length(cat));
+    const result = sim.result(state);
+    hits += result.perfect + result.close;
+    grades[result.rank]++;
+    if (sim.stageAt(state, sim.seconds(cat, 8)) >= 1) early++;
+    for (const [i, fraction] of [.10, .45, .65].entries()) {
+      assert.ok(state.changes.some(c => c.stage === i + 1 && c.time <= length(cat) * fraction));
+    }
+  }
+  return { hits, grades, early };
+}
+
+test('200 beginner runs mostly earn いいかんじ and bring in the first layer by beat eight', () => {
+  const { hits, grades, early } = simulatedRuns(.040, .045);
+  assert.ok(hits / (200 * cat.targets.length) >= .95);
+  assert.ok(early / 200 >= .95);
+  assert.ok((grades[1] + grades[2]) / 200 >= .95);
+  assert.ok(grades[1] / 200 > .5);
+});
+
+test('experienced players almost always earn ピタッ！', () => {
+  const { grades } = simulatedRuns(.005, .022);
+  assert.ok(grades[2] / 200 >= .95);
+});
+
+test('both choruses leave the final beat of the buildup silent', () => {
+  for (const { beat } of cat.sections.filter(s => s.name === 'chorus')) {
+    assert.ok(![...cat.targets, ...cat.cues].some(t => t.beat >= beat - 1 && t.beat < beat));
+  }
+});
+
+test('auto correction uses recent successes and never shifts the manual calibration', () => {
+  assert.equal(sim.autoCorrection([120, 110, -1, -2], 0), 0);
+  assert.equal(sim.autoCorrection([90, 90, -5, 90, 90], 0), -4);
+  assert.equal(sim.autoCorrection([...Array(50).fill(70), ...Array(15).fill(-120)], 78), 80);
+  assert.equal(sim.autoCorrection(Array(15).fill(120), -78), -80);
+  const state = sim.create(cat);
+  for (const t of state.targets.slice(0, 20)) sim.press(state, t.time + .06);
+  const before = state.autoOffset;
+  sim.advance(state, state.targets[23].time);
+  assert.equal(state.autoOffset, before);
+  assert.ok(before < -50);
+  const next = state.targets[24];
+  sim.advance(state, next.time + .16);
+  assert.equal(sim.press(state, next.time + .16).at(-1).type, 'close');
 });
 
 test('one-second calibration accepts up to 400 ms on either side without wrapping a 310 ms delay', () => {
@@ -457,8 +553,10 @@ test('calibration discards outliers, requires eight taps and compensates in the 
   assert.equal(sim.calibrate([...values, 28]).offset, -32);
   const inputs = sim.perfectInputs(cat);
   const shifted = delay => play(cat, inputs.map((e, i) => ({ ...e, time: e.time + delay(i) })));
-  assert.equal(shifted(() => .032).correction, -32);
-  assert.equal(shifted(() => -.025).correction, 25);
+  assert.equal(shifted(() => .032).correction, 0);
+  assert.equal(shifted(() => -.025).correction, 0);
+  assert.equal(shifted(() => .112).correction, -32);
+  assert.equal(shifted(() => -.105).correction, 25);
   assert.equal(shifted(() => .024).correction, 0);
   assert.equal(shifted(i => i % 4 < 2 ? .105 : -.025).correction, 0);
 });
@@ -468,10 +566,13 @@ test('grade thresholds include partial credit and subtract empty presses', () =>
   const presses = sim.perfectInputs(game).filter(input => input.kind === 'press');
   const empty = { kind: 'press', time: 0 };
   const hits = n => presses.slice(0, n);
-  assert.equal(play(game, hits(18)).grade, 'ピタッ！');
-  assert.equal(play(game, [empty, ...hits(18)]).grade, 'いいかんじ');
-  assert.equal(play(game, hits(13)).grade, 'いいかんじ');
-  assert.equal(play(game, [empty, ...hits(13)]).grade, 'もういっちょ');
+  assert.equal(play(game, hits(18)).grade, 'いいかんじ');
+  const boundary = hits(20).map((input, i) => ({ ...input, time: input.time + (i < 2 ? .08 : 0) }));
+  assert.equal(play(game, boundary).rate, .95);
+  assert.equal(play(game, boundary).grade, 'ピタッ！');
+  assert.equal(play(game, [empty, ...boundary]).grade, 'いいかんじ');
+  assert.equal(play(game, hits(12)).grade, 'いいかんじ');
+  assert.equal(play(game, [empty, ...hits(12)]).grade, 'もういっちょ');
   const close = hits(2).map(input => ({ ...input, time: input.time + .08 }));
   assert.equal(play(game, [...close, ...hits(14).slice(2)]).rate, .65);
   assert.equal(play(game, [empty, ...presses]).all, false);
