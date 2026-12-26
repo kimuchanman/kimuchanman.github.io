@@ -21,10 +21,10 @@ button:disabled { cursor:default; pointer-events:none }
 :focus-visible { outline:3px solid #26acc6; outline-offset:2px }
 svg { display:block; width:100%; overflow:visible }
 [hidden] { display:none !important }
-#forest,.grain { position:fixed; inset:0; pointer-events:none; z-index:-2; overflow:hidden }
+#forest { position:fixed; inset:0; pointer-events:none; z-index:-2; overflow:hidden }
 #forest { background:linear-gradient(#0d1d38 5%,#20515b 51%,#17253b 88%) }
 #forest>svg { height:100% }
-.grain { z-index:10; opacity:.115; mix-blend-mode:soft-light; height:100% }
+#forest>.sway { position:absolute; top:0; height:auto }
 header { position:absolute; top:0; left:0; width:100%; padding:env(safe-area-inset-top) 3vw 0; z-index:5;
   display:flex; align-items:center; justify-content:space-between; font-size:clamp(13px,1.55vw,17px); text-shadow:0 2px 3px #081128 }
 header>* { display:flex; align-items:center; justify-content:center; gap:.4em; text-shadow:inherit }
@@ -73,6 +73,8 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
 .beast { position:relative; width:min(30.6vw,30svh,365px); min-width:100px; display:flex; flex-direction:column; align-items:center;
   text-shadow:0 2px 3px #09172a; transition:opacity .2s,scale .2s }
 .beast.out:not(.lit) { opacity:.32; filter:grayscale(1) }
+.beast.out .breathe { animation:none }
+#stage:has(.lit) .beast:not(.lit,:has(.lit)) .breathe,#table[data-step]:not([data-step=""]) .beast:not(.lit,:has(.lit)) .breathe { animation-play-state:paused }
 #stage:has(.lit) .beast:not(.lit,.out,:has(.lit)) { opacity:.68 }
 #table[data-step]:not([data-step=""]) #stage .beast:not(.lit,:has(.lit)) { opacity:.36 }
 #table[data-step]:not([data-step=""]) .beast { width:min(30.6vw,24svh,365px) }
@@ -88,7 +90,7 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
 .smoke { animation:smoke 1.25s ease-out both }
 @keyframes smoke { from { opacity:0; transform:translateY(12px) } 24% { opacity:1 } to { opacity:0; transform:translate(7px,-50px) } }
 .tears { position:absolute; width:25%; right:-9%; top:38% }
-.breathe { transform-origin:120px 218px; animation:breath 3.6s ease-in-out infinite alternate }
+.breathe { transform-origin:50% 97%; animation:breath 3.6s ease-in-out infinite alternate }
 .beast:nth-child(2) .breathe { animation-delay:-2.7s }
 .beast:nth-child(3) .breathe { animation-delay:-1.5s }
 .beast:nth-child(4) .breathe { animation-delay:-.8s }
@@ -98,14 +100,12 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
 .glance .expression { animation:look .5s ease both }
 .glance { animation:nod .5s ease both }
 @keyframes nod { 38% { transform:translateY(4%) rotate(3deg) } }
-.ponder>* { animation:ponder 1.2s ease-in-out infinite }
-.ponder>:nth-child(2) { animation-delay:.2s }
-.ponder>:nth-child(3) { animation-delay:.4s }
-@keyframes ponder { 0%,70%,100% { opacity:.25 } 35% { opacity:1 } }
+.ponder { position:absolute; inset:0; animation:ponder .6s ease-in-out infinite alternate }
+@keyframes ponder { from { opacity:.3 } }
 @keyframes look { 30%,75% { transform:translateY(9px) } }
 .fall { animation:fall .68s cubic-bezier(.2,.6,.3,1) backwards }
 @keyframes fall { from { transform:translate(27px,-190px) rotate(-40deg); opacity:0 } 48% { transform:translate(-16px,-59px) rotate(15deg) } }
-.sway { transform-origin:50% 0; animation:sway 4s ease-in-out infinite alternate }
+.sway { transform-origin:50% 52.5%; animation:sway 4s ease-in-out infinite alternate }
 @keyframes sway { from { transform:rotate(-4deg) } to { transform:rotate(5deg) } }
 .speak { position:absolute; top:54%; right:-4%; background:#fff9de; border:2px solid var(--ink); color:var(--ink);
   text-shadow:none; font:bold clamp(17px,min(5vw,3.8svh),36px)/1 system-ui; padding:.23em .38em; border-radius:50%; transform:rotate(6deg) }
@@ -313,10 +313,6 @@ dialog h2 button { position:absolute; right:4px; top:0 }
 </head>
 <body>
 <div id="forest" aria-hidden="true"></div>
-<svg class="grain" aria-hidden="true">
-  <filter id="fiber"><feTurbulence type="fractalNoise" baseFrequency=".54 .28" numOctaves="3" stitchTiles="stitch"/></filter>
-  <rect width="100%" height="100%" filter="url(#fiber)"/>
-</svg>
 <header>
   <a href="/games/">← 一覧へ</a>
   <span id="round"></span>
@@ -932,11 +928,13 @@ function forest() {
     oval(moonX,moonY,150*unit,150*unit,'url(#amber)') + oval(moonX,moonY,54*unit,54*unit,'#ffe9a2') +
     group(`translate(${moonX} ${moonY}) scale(${unit})`,path('M-95 15H15Q25 15 21 20H-22Q-26 24 -21 26H91Q100 30 93 33H-66Q-73 29 -66 25H-50Q-46 20 -50 20H-95Q-99 18 -95 15','#d3bd7d')) +
     repeat(74,() => oval(r()*w,r()*h*.55,1,1,'#ffebba97'));
-  const lamps = [0,1].map(i => group(`translate(${i?w-45*unit:45*unit} ${Math.max(72,h*(i?.18:.12))}) scale(${unit*(w<600?.67:1)})`,
-    group('',lantern,'sway'))).join('');
+  const lamps = [0,1].map(i => {
+    const scale = unit*(w<600?.67:1), x = i?w-45*unit:45*unit, y = Math.max(72,h*(i?.18:.12));
+    return `<svg viewBox="-104 -170 208 324" aria-hidden="true" class="sway" style="width:${208*scale}px;left:${x-104*scale}px;top:${y-170*scale}px">${lantern}</svg>`;
+  }).join('');
   $('forest').innerHTML = svg(w,h,defs + sky + '<g opacity=".43">' + repeat(16,i=>stalk(i,false)) + '</g>' +
-    repeat(6,i=>stalk(i,true)) + lamps +
-    repeat(36,() => { const x=r()*w,y=(.18+r()*.55)*h;return oval(x,y,12,12,'url(#amber)')+oval(x,y,2,2,gold) }));
+    repeat(6,i=>stalk(i,true)) +
+    repeat(36,() => { const x=r()*w,y=(.18+r()*.55)*h;return oval(x,y,12,12,'url(#amber)')+oval(x,y,2,2,gold) })) + lamps;
 }
 forest();
 addEventListener('resize', forest);
@@ -995,7 +993,6 @@ function eyes(face) {
 
 function accent(face) {
   if (face==='big') return path('M204 55L214 27L227 34ZM212 61L233 49L236 60Z',gold,ink,2);
-  if (face==='think') return group('',repeat(3,i=>oval(194+i*14,47-i*6,4+i,4+i,cream)),'ponder');
   return '';
 }
 function animal(id,face,key,falling=false,delay=0) {
@@ -1041,8 +1038,8 @@ function animal(id,face,key,falling=false,delay=0) {
   const mask = ears + path(head,coat,ink,6)+marks+path('M38 152Q49 178 113 183Q57 185 38 152',ink)+
     mirror(oval(65,142,13,6,'#fc79688c'))+whiskers+nose+group('',eyes(face),'expression');
   const card = key ? group('translate(43 1)',leaf(key,falling,delay),'card') : '';
-  return svg(240,224,oval(120,214,104,9,'#0c132973')+group('',group('',kimono,'coat')+
-    group(face==='odd'?'rotate(-11 120 157)':'',group('',mask,'mask')+card+group('',accent(face),'accent'),'head'),'breathe'));
+  return svg(240,224,oval(120,214,104,9,'#0c132973')+group('',kimono,'coat')+
+    group(face==='odd'?'rotate(-11 120 157)':'',group('',mask,'mask')+card+group('',accent(face),'accent'),'head'),'class="breathe"');
 }
 function candles(n, smoke=false) {
   return svg(87,45,repeat(3,i=>group(`translate(${i*29+14} 0)`,
@@ -1400,6 +1397,11 @@ function face(seat,mood) {
   head.setAttribute('transform',mood==='odd'?'rotate(-11 120 157)':'');
   head.querySelector('.expression').innerHTML=eyes(mood);
   head.querySelector('.accent').innerHTML=accent(mood);
+  const portrait=place(seat).querySelector('.portrait');
+  portrait.querySelector('.ponder')?.remove();
+  // 動物の絵の中で点滅させると、Safari が動物全体を毎フレーム描き直す。
+  if (mood==='think') portrait.insertAdjacentHTML('beforeend',
+    svg(240,224,repeat(3,i=>oval(194+i*14,47-i*6,4+i,4+i,cream)),'class="ponder"'));
 }
 function showTell(seat) {
   const el=place(seat), tell=tells[seat];
