@@ -1,0 +1,1571 @@
+{
+ "playGain": 0.74,
+ "bpm": 126,
+ "bars": 64,
+ "preRoll": 0.5,
+ "click": 0.1,
+ "sections": [
+  {
+   "bar": 1,
+   "bars": 8,
+   "pat": "clap",
+   "listen": 2,
+   "name": "てびょうし"
+  },
+  {
+   "bar": 9,
+   "bars": 8,
+   "pat": "tatan",
+   "listen": 2,
+   "name": "タン・タタン"
+  },
+  {
+   "bar": 17,
+   "bars": 8,
+   "pat": "stab",
+   "listen": 2,
+   "name": "パー・パー・パ"
+  },
+  {
+   "bar": 25,
+   "bars": 2,
+   "pat": null,
+   "listen": 0,
+   "name": "じゆうに！"
+  },
+  {
+   "bar": 27,
+   "bars": 8,
+   "pat": "hook",
+   "listen": 2,
+   "name": "サビ"
+  },
+  {
+   "bar": 35,
+   "bars": 8,
+   "pat": "ura",
+   "listen": 2,
+   "name": "ウラ"
+  },
+  {
+   "bar": 43,
+   "bars": 2,
+   "pat": null,
+   "listen": 0,
+   "name": "じゆうに！"
+  },
+  {
+   "bar": 45,
+   "bars": 8,
+   "pat": "hook",
+   "listen": 2,
+   "name": "サビ"
+  },
+  {
+   "bar": 53,
+   "bars": 8,
+   "pat": "hook",
+   "listen": 0,
+   "name": "大サビ"
+  },
+  {
+   "bar": 61,
+   "bars": 3,
+   "pat": "end",
+   "listen": 0,
+   "name": "おわり"
+  }
+ ],
+ "patterns": {
+  "clap": [
+   1,
+   3,
+   5,
+   7
+  ],
+  "tatan": [
+   1,
+   3,
+   3.5,
+   5,
+   7,
+   7.5
+  ],
+  "stab": [
+   0,
+   1.5,
+   3,
+   4,
+   5.5,
+   7
+  ],
+  "hook": [
+   0,
+   0.5,
+   1.5,
+   2.5,
+   3,
+   4,
+   4.5,
+   5.5,
+   7
+  ],
+  "ura": [
+   0.5,
+   1.5,
+   2.5,
+   3.5,
+   4.5,
+   5.5,
+   6.5,
+   7.5
+  ]
+ },
+ "notes": [
+  {
+   "beat": 5,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "clap"
+  },
+  {
+   "beat": 7,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "clap"
+  },
+  {
+   "beat": 9,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "clap"
+  },
+  {
+   "beat": 11,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "clap"
+  },
+  {
+   "beat": 13,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 15,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 17,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 19,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 21,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 23,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 25,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 27,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 29,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 31,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 33,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 35,
+   "shot": "clap",
+   "role": "you",
+   "pat": "clap"
+  },
+  {
+   "beat": 37,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "tatan"
+  },
+  {
+   "beat": 39,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "tatan"
+  },
+  {
+   "beat": 39.5,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "tatan"
+  },
+  {
+   "beat": 41,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "tatan"
+  },
+  {
+   "beat": 43,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "tatan"
+  },
+  {
+   "beat": 43.5,
+   "shot": "clap",
+   "role": "listen",
+   "pat": "tatan"
+  },
+  {
+   "beat": 45,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 47,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 47.5,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 49,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 51,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 51.5,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 53,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 55,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 55.5,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 57,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 59,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 59.5,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 61,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 63,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 63.5,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 65,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 67,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 67.5,
+   "shot": "clap",
+   "role": "you",
+   "pat": "tatan"
+  },
+  {
+   "beat": 68,
+   "shot": "stab_60_62_65_69",
+   "role": "listen",
+   "pat": "stab"
+  },
+  {
+   "beat": 69.5,
+   "shot": "stab_60_62_65_69",
+   "role": "listen",
+   "pat": "stab"
+  },
+  {
+   "beat": 71,
+   "shot": "stab_60_62_65_69",
+   "role": "listen",
+   "pat": "stab"
+  },
+  {
+   "beat": 72,
+   "shot": "stab_65_67_69_71",
+   "role": "listen",
+   "pat": "stab"
+  },
+  {
+   "beat": 73.5,
+   "shot": "stab_65_67_69_71",
+   "role": "listen",
+   "pat": "stab"
+  },
+  {
+   "beat": 75,
+   "shot": "stab_65_67_69_71",
+   "role": "listen",
+   "pat": "stab"
+  },
+  {
+   "beat": 76,
+   "shot": "stab_60_62_65_69",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 77.5,
+   "shot": "stab_60_62_65_69",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 79,
+   "shot": "stab_60_62_65_69",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 80,
+   "shot": "stab_65_67_69_71",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 81.5,
+   "shot": "stab_65_67_69_71",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 83,
+   "shot": "stab_65_67_69_71",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 84,
+   "shot": "stab_62_65_69_70",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 85.5,
+   "shot": "stab_62_65_69_70",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 87,
+   "shot": "stab_62_65_69_70",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 88,
+   "shot": "stab_60_64_67_70",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 89.5,
+   "shot": "stab_60_64_67_70",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 91,
+   "shot": "stab_60_64_67_70",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 92,
+   "shot": "stab_60_62_65_69",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 93.5,
+   "shot": "stab_60_62_65_69",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 95,
+   "shot": "stab_60_62_65_69",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 96,
+   "shot": "stab_61_64_67_69",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 97.5,
+   "shot": "stab_61_64_67_69",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 99,
+   "shot": "stab_61_64_67_69",
+   "role": "you",
+   "pat": "stab"
+  },
+  {
+   "beat": 108,
+   "shot": "hook_74",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 108.5,
+   "shot": "hook_74",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 109.5,
+   "shot": "hook_72",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 110.5,
+   "shot": "hook_69",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 111,
+   "shot": "hook_72l",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 112,
+   "shot": "hook_72",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 112.5,
+   "shot": "hook_72",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 113.5,
+   "shot": "hook_70",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 115,
+   "shot": "hook_67l",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 116,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 116.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 117.5,
+   "shot": "hook_69",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 118.5,
+   "shot": "hook_67",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 119,
+   "shot": "hook_69l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 120,
+   "shot": "hook_69",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 120.5,
+   "shot": "hook_69",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 121.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 123,
+   "shot": "hook_74l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 124,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 124.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 125.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 126.5,
+   "shot": "hook_70",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 127,
+   "shot": "hook_74l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 128,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 128.5,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 129.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 131,
+   "shot": "hook_72l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 132,
+   "shot": "hook_77",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 132.5,
+   "shot": "hook_77",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 133.5,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 134.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 135,
+   "shot": "hook_69l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 136,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 136.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 137.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 139,
+   "shot": "hook_77l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 140.5,
+   "shot": "ura_69_70_74",
+   "role": "listen",
+   "pat": "ura"
+  },
+  {
+   "beat": 141.5,
+   "shot": "ura_69_70_74",
+   "role": "listen",
+   "pat": "ura"
+  },
+  {
+   "beat": 142.5,
+   "shot": "ura_69_70_74",
+   "role": "listen",
+   "pat": "ura"
+  },
+  {
+   "beat": 143.5,
+   "shot": "ura_69_70_74",
+   "role": "listen",
+   "pat": "ura"
+  },
+  {
+   "beat": 144.5,
+   "shot": "ura_67_69_72",
+   "role": "listen",
+   "pat": "ura"
+  },
+  {
+   "beat": 145.5,
+   "shot": "ura_67_69_72",
+   "role": "listen",
+   "pat": "ura"
+  },
+  {
+   "beat": 146.5,
+   "shot": "ura_67_69_72",
+   "role": "listen",
+   "pat": "ura"
+  },
+  {
+   "beat": 147.5,
+   "shot": "ura_67_69_72",
+   "role": "listen",
+   "pat": "ura"
+  },
+  {
+   "beat": 148.5,
+   "shot": "ura_67_70_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 149.5,
+   "shot": "ura_67_70_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 150.5,
+   "shot": "ura_67_70_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 151.5,
+   "shot": "ura_67_70_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 152.5,
+   "shot": "ura_67_70_72",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 153.5,
+   "shot": "ura_67_70_72",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 154.5,
+   "shot": "ura_67_70_72",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 155.5,
+   "shot": "ura_67_70_72",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 156.5,
+   "shot": "ura_69_70_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 157.5,
+   "shot": "ura_69_70_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 158.5,
+   "shot": "ura_69_70_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 159.5,
+   "shot": "ura_69_70_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 160.5,
+   "shot": "ura_67_69_73",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 161.5,
+   "shot": "ura_67_69_73",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 162.5,
+   "shot": "ura_67_69_73",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 163.5,
+   "shot": "ura_67_69_73",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 164.5,
+   "shot": "ura_69_72_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 165.5,
+   "shot": "ura_69_72_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 166.5,
+   "shot": "ura_69_72_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 167.5,
+   "shot": "ura_69_72_74",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 168.5,
+   "shot": "ura_67_70_72",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 169.5,
+   "shot": "ura_67_70_72",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 170.5,
+   "shot": "ura_67_70_72",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 171.5,
+   "shot": "ura_67_70_72",
+   "role": "you",
+   "pat": "ura"
+  },
+  {
+   "beat": 180,
+   "shot": "hook_74",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 180.5,
+   "shot": "hook_74",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 181.5,
+   "shot": "hook_72",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 182.5,
+   "shot": "hook_69",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 183,
+   "shot": "hook_72l",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 184,
+   "shot": "hook_72",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 184.5,
+   "shot": "hook_72",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 185.5,
+   "shot": "hook_70",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 187,
+   "shot": "hook_67l",
+   "role": "listen",
+   "pat": "hook"
+  },
+  {
+   "beat": 188,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 188.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 189.5,
+   "shot": "hook_69",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 190.5,
+   "shot": "hook_67",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 191,
+   "shot": "hook_69l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 192,
+   "shot": "hook_69",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 192.5,
+   "shot": "hook_69",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 193.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 195,
+   "shot": "hook_74l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 196,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 196.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 197.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 198.5,
+   "shot": "hook_70",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 199,
+   "shot": "hook_74l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 200,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 200.5,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 201.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 203,
+   "shot": "hook_72l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 204,
+   "shot": "hook_77",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 204.5,
+   "shot": "hook_77",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 205.5,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 206.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 207,
+   "shot": "hook_69l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 208,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 208.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 209.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 211,
+   "shot": "hook_77l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 212,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 212.5,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 213.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 214.5,
+   "shot": "hook_71",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 215,
+   "shot": "hook_74l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 216,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 216.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 217.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 219,
+   "shot": "hook_69l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 220,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 220.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 221.5,
+   "shot": "hook_71",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 222.5,
+   "shot": "hook_69",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 223,
+   "shot": "hook_71l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 224,
+   "shot": "hook_71",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 224.5,
+   "shot": "hook_71",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 225.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 227,
+   "shot": "hook_76l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 228,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 228.5,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 229.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 230.5,
+   "shot": "hook_72",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 231,
+   "shot": "hook_76l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 232,
+   "shot": "hook_78",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 232.5,
+   "shot": "hook_78",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 233.5,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 235,
+   "shot": "hook_74l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 236,
+   "shot": "hook_79",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 236.5,
+   "shot": "hook_79",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 237.5,
+   "shot": "hook_78",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 238.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 239,
+   "shot": "hook_71l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 240,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 240.5,
+   "shot": "hook_74",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 241.5,
+   "shot": "hook_76",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 243,
+   "shot": "hook_79l",
+   "role": "you",
+   "pat": "hook"
+  },
+  {
+   "beat": 244,
+   "shot": "end",
+   "role": "you",
+   "pat": "end"
+  }
+ ],
+ "voices": [
+  {
+   "beat": 2,
+   "text": "きいて！",
+   "who": "z"
+  },
+  {
+   "beat": 10,
+   "text": "せーの！",
+   "who": "z"
+  },
+  {
+   "beat": 34,
+   "text": "きいて！",
+   "who": "z"
+  },
+  {
+   "beat": 42,
+   "text": "せーの！",
+   "who": "z"
+  },
+  {
+   "beat": 66,
+   "text": "きいて！",
+   "who": "z"
+  },
+  {
+   "beat": 74,
+   "text": "せーの！",
+   "who": "z"
+  },
+  {
+   "beat": 106,
+   "text": "きいて！",
+   "who": "z"
+  },
+  {
+   "beat": 114,
+   "text": "せーの！",
+   "who": "z"
+  },
+  {
+   "beat": 138,
+   "text": "きいて！",
+   "who": "z"
+  },
+  {
+   "beat": 146,
+   "text": "せーの！",
+   "who": "z"
+  },
+  {
+   "beat": 178,
+   "text": "きいて！",
+   "who": "z"
+  },
+  {
+   "beat": 186,
+   "text": "せーの！",
+   "who": "z"
+  },
+  {
+   "beat": 100,
+   "text": "じゆうに たたけー！",
+   "who": "z"
+  },
+  {
+   "beat": 172,
+   "text": "じゆうに たたけー！",
+   "who": "z"
+  },
+  {
+   "beat": 210,
+   "text": "もういっかい！",
+   "who": "m"
+  }
+ ],
+ "shots": {
+  "clap": [
+   0.0,
+   0.6
+  ],
+  "ghost": [
+   0.65,
+   0.25
+  ],
+  "snare": [
+   0.95,
+   0.6
+  ],
+  "miss": [
+   1.6,
+   0.25
+  ],
+  "stab_60_62_65_69": [
+   1.9,
+   1.0
+  ],
+  "stab_65_67_69_71": [
+   2.95,
+   1.0
+  ],
+  "stab_62_65_69_70": [
+   4.0,
+   1.0
+  ],
+  "stab_60_64_67_70": [
+   5.05,
+   1.0
+  ],
+  "stab_61_64_67_69": [
+   6.1,
+   1.0
+  ],
+  "hook_74": [
+   7.15,
+   0.8
+  ],
+  "hook_72": [
+   8.0,
+   0.8
+  ],
+  "hook_69": [
+   8.85,
+   0.8
+  ],
+  "hook_72l": [
+   9.7,
+   1.3
+  ],
+  "hook_70": [
+   11.05,
+   0.8
+  ],
+  "hook_67l": [
+   11.9,
+   1.3
+  ],
+  "hook_67": [
+   13.25,
+   0.8
+  ],
+  "hook_69l": [
+   14.1,
+   1.3
+  ],
+  "hook_74l": [
+   15.45,
+   1.3
+  ],
+  "hook_76": [
+   16.8,
+   0.8
+  ],
+  "hook_77": [
+   17.65,
+   0.8
+  ],
+  "hook_77l": [
+   18.5,
+   1.3
+  ],
+  "ura_69_70_74": [
+   19.85,
+   0.6
+  ],
+  "ura_67_69_72": [
+   20.5,
+   0.6
+  ],
+  "ura_67_70_74": [
+   21.15,
+   0.6
+  ],
+  "ura_67_70_72": [
+   21.8,
+   0.6
+  ],
+  "ura_67_69_73": [
+   22.45,
+   0.6
+  ],
+  "ura_69_72_74": [
+   23.1,
+   0.6
+  ],
+  "hook_71": [
+   23.75,
+   0.8
+  ],
+  "hook_71l": [
+   24.6,
+   1.3
+  ],
+  "hook_76l": [
+   25.95,
+   1.3
+  ],
+  "hook_78": [
+   27.3,
+   0.8
+  ],
+  "hook_79": [
+   28.15,
+   0.8
+  ],
+  "hook_79l": [
+   29.0,
+   1.3
+  ],
+  "end": [
+   30.35,
+   3.6
+  ]
+ }
+}
