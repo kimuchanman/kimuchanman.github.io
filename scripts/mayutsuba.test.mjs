@@ -1,0 +1,173 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const html = readFileSync(new URL('../public/games/mayutsuba.html', import.meta.url), 'utf8');
+const source = id => html.split(`<script id="${id}">`)[1].split('</script>')[0];
+const { S, story } = runInNewContext(source('sim') + source('story') + '\n({ S:OdekoSim, story:Story })');
+const deck = Object.entries(S.DECK).flatMap(([k, n]) => Array(n).fill(k)).sort();
+
+test('かぜ → かれは → ばいばいの順で計算し、合計が負でも倍にする', () => {
+  const q = S.resolve(['wind', 'double', 'wither', 'n-4'], 'n18');
+  assert.deepEqual(Array.from(q.steps, step => step.kind), ['wind', 'wither', 'double']);
+  assert.equal(q.steps[1].from, 18);
+  assert.equal(q.total, -8);
+  assert.equal(S.resolve(['n-4', 'n-9', 'wither']).total, -13);
+  assert.equal(S.resolve(['wind', 'n12', 'n-4'], 'double').total, 16);
+  assert.equal(S.resolve(['wind', 'n12', 'n12', 'double'], 'wither').total, 24);
+});
+
+function preset(keys, draw) {
+  const state = S.deal(S.create());
+  state.players.forEach((p, i) => { p.card = keys[i] });
+  state.deck = deck.slice();
+  for (const key of keys.concat(draw)) state.deck.splice(state.deck.indexOf(key), 1);
+  state.deck.push(draw);
+  return state;
+}
+
+test('宣言が合計と同じなら疑った人が負け、次の親になる', () => {
+  const s = preset(['n9', 'n1', 'n3', 'n5'], 'n6');
+  S.bid(s, 18);
+  const caller = s.turn;
+  assert.equal(S.call(s).loser, caller);
+  assert.equal(s.players[caller].lives, 2);
+  assert.equal(S.deal(s).turn, caller);
+});
+
+test('自分の葉っぱだけを入れ替えても、各席の入力と判断、画面の合計は変わらない', () => {
+  for (let seat = 0; seat < 4; seat++) {
+    const s = S.deal(S.create({ seed: 3 }));
+    S.bid(s, 12);
+    const capture = () => {
+      const v = S.viewFor(s, seat);
+      assert.equal(Object.hasOwn(v.seen, seat), false);
+      assert.equal(Object.keys(v.seen).length, 3);
+      const args = [v, S.CAST[v.cast[seat]] || S.CAST.neko, S.random(50)];
+      return [v, S.decide(...args), v.seats.map(i => story.visible(v, i))];
+    };
+    const before = capture();
+    const other = s.deck.indexOf('n18');
+    [s.players[seat].card, s.deck[other]] = [s.deck[other], s.players[seat].card];
+    assert.deepEqual(capture(), before);
+  }
+  const view = S.viewFor(preset(['n18','n6','n9','wither'], 'n2'), 0);
+  assert.equal(story.visible(view).sum, 15);
+  assert.equal(story.visible(view, 1).sum, 9);
+  assert.deepEqual([...story.visible(view, 1).extras], ['かれは']);
+});
+
+function checkDeck(s) {
+  const hand = s.phase === 'bid' ? s.players.map(p => p.card).filter(Boolean) : [];
+  assert.deepEqual([...s.deck, ...s.discard, ...hand].sort(), deck);
+}
+test('つきよは直接配られても、かぜで引いても次の回に全て混ぜ直す', () => {
+  for (const [key, draw] of [['moon', 'n4'], ['wind', 'moon']]) {
+    const s = preset([key, 'n6', 'n1', 'n2'], draw);
+    checkDeck(s);
+    S.bid(s, 4);
+    S.call(s);
+    checkDeck(s);
+    assert.equal(s.reshuffle, true);
+    S.deal(s);
+    assert.equal(s.discard.length, 0);
+    assert.equal(s.deck.length, deck.length - 4);
+    checkDeck(s);
+  }
+});
+
+test('種明かしは記録したはったり、疑った確率、うその顔を区別する', () => {
+  for (const key of Object.keys(S.DECK)) {
+    for (const face of ['big','small','odd','calm']) {
+      for (const decision of [undefined,{ type:'bid', n:15, bluff:false },{ type:'bid', n:20, bluff:true },{ type:'call', over:.715 }]) {
+        const text = story.secret(key, face, decision);
+        assert.equal(text.includes('はったり'), !!decision?.bluff);
+        assert.equal(text.includes('顔はうそだよ'), face !== 'calm' && face !== S.mood(key));
+        if (decision?.bluff) assert.match(text, /20/);
+        if (decision?.type === 'call' && face === 'calm') assert.match(text, /72%/);
+      }
+    }
+  }
+});
+
+test('自分より後に宣言が続いた回数と自分の的中だけを集計する', () => {
+  const bids = [{seat:0,n:4},{seat:2,n:5},{seat:0,n:6},{seat:1,n:7},{seat:0,n:8}];
+  assert.equal(story.tally(bids, {total:4,caller:1,over:true}).bluffs, 1);
+  assert.equal(story.tally(bids, {total:4,caller:1,over:true}).hits, 0);
+  assert.equal(story.tally(bids.slice(0,4), {total:4,caller:0,over:true}).hits, 1);
+  assert.equal(story.tally(bids.slice(0,4), {total:7,caller:0,over:false}).hits, 0);
+});
+
+function infer(v, tells) {
+  const own = S.belief(v, 0);
+  let prev = 0;
+  for (const {seat, n} of v.bids) {
+    const jump = n - prev;
+    prev = n;
+    if (!seat) continue;
+    const other = v.seats.filter(i => i && i !== seat).map(i => v.seen[i]);
+    for (const x of own) {
+      const guess = S.resolve([...other, x.key], 'n4').total + 3;
+      x.p *= jump >= 3 ? .12 + Math.exp(-Math.abs(guess - 2 - n) / 5) : .3 + 1 / (1 + Math.exp((n - guess) / 3));
+    }
+  }
+  for (const [seat, face] of Object.entries(tells)) {
+    const p = S.CAST[v.cast[seat]];
+    for (const x of own) {
+      const real = S.mood(x.key);
+      const honest = real === 'mid' ? 'calm' : real;
+      const lie = real === 'big' ? {small:1} : real === 'small' ? {big:1} : {big:.5, small:.5};
+      x.p *= (face === 'calm' ? 1 - p.show : 0) + p.show * ((face === honest ? p.tell : 0) + (1 - p.tell) * (lie[face] || 0)) + .01;
+    }
+  }
+  const sum = own.reduce((a, x) => a + x.p, 0);
+  return own.map(x => ({key:x.key, p:x.p / sum}));
+}
+
+function human(style, v, tells, rand) {
+  const last = v.bids.at(-1)?.n ?? 0;
+  if (style === 'いつも+1') return {type:'bid', n:last + 1};
+  if (style === 'でたらめ') return last && rand() < .3 ? {type:'call'} : {type:'bid', n:last + 1 + Math.floor(rand() * 8)};
+  const dist = S.totals(v, style === '推理' ? infer(v, tells) : S.belief(v, 0));
+  if (last && S.atLeast(dist, last) < .5) return {type:'call'};
+  return {type:'bid', n:last ? last + 1 : Math.max(1, Math.round(S.highest(dist, .7) * .7))};
+}
+
+function match(style, index) {
+  const cast = Object.keys(S.CAST).filter((_, i) => i !== [3,2,0,1][index % 4]);
+  const s = S.create({seed:index * 7919 + 13, cast}), rand = S.random(index + 5);
+  const persona = seat => S.CAST[s.players[seat].id];
+  while (s.phase !== 'over') {
+    S.deal(s);
+    assert.ok(s.round < s.players.length * S.LIVES);
+    if (style === '推理') checkDeck(s);
+    const tells = {};
+    for (const seat of S.alive(s).slice(1)) tells[seat] = S.reaction(S.viewFor(s, seat), persona(seat), s.rand);
+    while (s.phase === 'bid') {
+      assert.ok(s.players[s.turn].lives > 0);
+      const v = S.viewFor(s, s.turn);
+      const d = s.turn ? S.decide(v, persona(s.turn), s.rand) : human(style, v, tells, rand);
+      if (d.type === 'call') {
+        S.call(s);
+        if (style === '推理') checkDeck(s);
+      } else {
+        assert.ok(d.n > S.lastBid(s) && s.bids.length < 199);
+        S.bid(s, d.n);
+      }
+    }
+  }
+  return s.players[0].lives > 0;
+}
+test('各戦法で300試合を完走し、宣言と顔を使う打ち手が確率だけの打ち手より多く勝つ', t => {
+  const rates = {};
+  for (const style of ['推理','確率だけ','いつも+1','でたらめ']) {
+    let wins = 0;
+    for (let i = 0; i < 300; i++) wins += match(style, i);
+    rates[style] = wins / 300;
+    t.diagnostic(style + 'の優勝 ' + wins + '/300');
+  }
+  assert.ok(rates['推理'] > rates['確率だけ']);
+  assert.ok(rates['いつも+1'] < .1);
+  assert.ok(rates['でたらめ'] < .1);
+});
