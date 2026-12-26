@@ -52,13 +52,22 @@ main { min-height:100svh; display:flex; flex-direction:column; justify-content:c
 #home,#table { justify-content:flex-end; overflow-x:clip }
 #cover { flex:auto; display:flex; flex-direction:column; align-items:center; justify-content:flex-end }
 h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
-#trio { width:min(96vw,88svh); display:flex; align-items:flex-end; justify-content:center; margin-bottom:-2px }
+#trio { width:min(96vw,77svh); display:flex; align-items:flex-end; justify-content:center; margin-bottom:-2px }
 #trio>div { width:35%; margin-inline:-2%; transform:rotate(-7deg) translateY(7%) }
 #trio>div:last-child { transform:rotate(7deg) translateY(7%) }
 #trio>div:nth-child(2) { width:39%; z-index:1; transform:none }
 #intro { padding-top:clamp(14px,3svh,30px); padding-bottom:max(4svh,env(safe-area-inset-bottom)); font-size:clamp(14px,min(4vw,2.5svh),22px); line-height:1.85 }
 #intro strong { color:var(--red) }
 #intro button { margin-top:2.5svh }
+#opponents { display:flex; flex-wrap:wrap; white-space:nowrap; align-items:center; justify-content:center; gap:4px; padding:0; border:0; margin:1.7svh auto 0;
+  font-size:clamp(14px,2.15svh,19px); line-height:1.2; color:var(--moss) }
+#opponents label { position:relative; cursor:pointer }
+#opponents input { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer }
+#opponents label span { display:grid; place-items:center; min-width:max(48px,3em); min-height:max(48px,3em);
+  border-radius:12px; border:2px solid #30584061; background:#fff9df }
+#opponents input:checked+span { color:#fff9df; background:var(--moss); border-color:var(--moss); box-shadow:inset 0 0 0 2px #ffedaf }
+#opponents input:focus-visible+span { outline:3px solid #26acc6; outline-offset:1px }
+#minutes { min-width:4.6em; color:#695238 }
 #stage { flex:1; min-height:calc(90px + min(29vw,18svh)); display:flex; justify-content:center; align-items:center; gap:min(3vw,44px);
   padding:0 1vw 2.3svh }
 .beast { position:relative; width:min(30.6vw,30svh,365px); min-width:100px; display:flex; flex-direction:column; align-items:center;
@@ -82,6 +91,9 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
 .breathe { transform-origin:120px 218px; animation:breath 3.6s ease-in-out infinite alternate }
 .beast:nth-child(2) .breathe { animation-delay:-2.7s }
 .beast:nth-child(3) .breathe { animation-delay:-1.5s }
+.beast:nth-child(4) .breathe { animation-delay:-.8s }
+.beast:nth-child(5) .breathe { animation-delay:-3.3s }
+.beast:nth-child(6) .breathe { animation-delay:-2.1s }
 @keyframes breath { to { transform:scale(.992,1.025) } }
 .glance .expression { animation:look .5s ease both }
 .glance { animation:nod .5s ease both }
@@ -192,6 +204,8 @@ output { font:900 clamp(26px,4.4svh,48px)/1 system-ui }
 #comments>div { display:grid; grid-template-columns:4.4em 1fr; border-radius:9px; padding:0 .45em; align-items:center; opacity:.66 }
 #comments>div.focus { background:#fffbe4; box-shadow:inset 3px 0 #bd421e; opacity:1 }
 #comments b { color:var(--moss) }
+#comments .spectator { color:#805420; font-size:.93em; white-space:nowrap; letter-spacing:-.06em }
+.spectator i { font-size:.82em; font-style:normal }
 #next { min-height:48px; min-width:64%; padding:6px 10px; font-size:clamp(19px,3svh,28px); margin-bottom:4px }
 #next:not(.focus) { opacity:.6; filter:saturate(.5) }
 #end { align-items:center; gap:3svh }
@@ -248,6 +262,48 @@ dialog h2 button { position:absolute; right:4px; top:0 }
   #intro { padding:2svh 0 max(4svh,env(safe-area-inset-bottom)); line-height:1.8 }
   #history { min-height:1.5em; padding:0 }
   .portrait { max-height:29svh }
+  #table:has(#tap:not([hidden])) #self>svg:first-child { height:15.4svh }
+}
+#table:not([data-opponents="3"]) {
+  height:100svh;
+  & #stage { min-height:0; padding:3svh 1vw; gap:1vw }
+  & #stage .beast { min-width:0; min-height:0; max-height:100%; width:min(calc(92vw / var(--opponents)),30svh,365px) }
+  & #stage .portrait { min-height:0 }
+  & #stage .tell { flex:none }
+  & #finish { grid-template-rows:1.5em minmax(0,1fr) max(56px,8svh) }
+  & #comments { width:100%; grid-template-rows:none; grid-auto-rows:1fr }
+  & #comments>div { grid-template-columns:4.9em 1fr; padding-inline:.3em }
+  & #next { margin:0 0 2px }
+}
+@media (aspect-ratio > 1/1) {
+  #table:not([data-opponents="3"])[data-step="secret"] {
+    & #panel { width:min(94%,900px) }
+    & #comments { grid-template-columns:1fr 1fr; column-gap:1em; font-size:clamp(12px,min(1.65vw,1.95svh),17px) }
+    & #next { min-width:min(64%,435px) }
+  }
+}
+@media (max-aspect-ratio:1/1) {
+  #table:not([data-opponents="3"]) {
+    & #stage {
+      display:grid; grid-template:repeat(2,minmax(0,1fr)) / repeat(6,minmax(0,1fr));
+      justify-items:center; padding:1.8svh 1vw 2.5svh; gap:2.2svh 0;
+    }
+    & #stage .beast { grid-column:span 2; width:min(31vw,17svh); height:100% }
+    &[data-opponents="4"] #stage .beast { grid-column:span 3; width:min(44vw,17svh) }
+    &[data-opponents="5"] #stage .beast:nth-child(4) { grid-column:2 / span 2 }
+    & .trait { display:none }
+    & .identity { font-size:clamp(12px,min(3.45vw,2.2svh),19px) }
+    & .tell { min-height:calc(1.65em + 2px); padding-block:0 }
+    & .portrait { flex:1; max-height:none; aspect-ratio:auto }
+    & .speak { right:0 }
+    & .speak.shout { top:47%; font-size:clamp(13px,3.6vw,19px); padding:.4em }
+    &[data-step="secret"] {
+      & .tell { display:none }
+      & #panel { height:min(62svh,640px); grid-template-rows:15% 7% 18% 60% }
+      & #finish { grid-template-rows:1.3em minmax(0,1fr) max(56px,8svh) }
+      & #comments { line-height:1.1 }
+    }
+  }
 }
 @media (prefers-reduced-motion:reduce) {
   .smoke { display:none }
@@ -276,6 +332,15 @@ dialog h2 button { position:absolute; right:4px; top:0 }
   </div>
   <div class="paper" id="intro">
     <p>じぶんの数字だけ、見えない<br>みんなの葉っぱの合計より、大きく言ったら負け<br>あやしいと思ったら<strong>「まゆつば！」</strong></p>
+    <fieldset id="opponents">
+      <legend class="sr">相手の数</legend>
+      <span aria-hidden="true">相手</span>
+      <label><input type="radio" name="opponents" value="3" checked><span>3 匹</span></label>
+      <label><input type="radio" name="opponents" value="4"><span>4 匹</span></label>
+      <label><input type="radio" name="opponents" value="5"><span>5 匹</span></label>
+      <label><input type="radio" name="opponents" value="6"><span>6 匹</span></label>
+      <span id="minutes" aria-live="polite"></span>
+    </fieldset>
     <button class="action primary" id="start">はじめる</button>
   </div>
 </main>
@@ -338,7 +403,7 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     <p>親から順に、前の人より大きい数を言おう。最初は 1 以上。合計を超えそうでも、次の人が数を言えば、はったり成功！</p>
     <h3>言いすぎだと思ったら「まゆつば！」</h3>
     <p>宣言が合計より大きければ、宣言した人の負け。同じか小さければ、疑った人の負け。</p>
-    <p>負けるとろうそくが 1 本消えて、次の親になるよ。3 本消えたらおしまい。親がいなくなったら次の人から。最後の 1 人になったら優勝！</p>
+    <p>負けるとろうそくが 1 本消えて、次の親になるよ。3 本消えたら次の人が親。おやすみの動物は種明かしで感想を言うよ。きみのろうそくが全部消えたらおしまい。最後の 1 人になったら優勝！</p>
     <h3 id="count"></h3>
     <div id="numbers"></div>
     <div id="specials"></div>
@@ -372,6 +437,8 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     kitsune: {name: 'キツネ', comfort: .55, nerve: .58, bluff: .30, trust: .55, tell: .20, show: .55},
     kawauso: {name: 'カワウソ', comfort: .48, nerve: .68, bluff: .14, trust: .60, tell: .85, show: .60},
     neko: {name: 'ネコ', comfort: .66, nerve: .52, bluff: .08, trust: .85, tell: 1, show: .15},
+    usagi: {name: 'ウサギ', comfort: .86, nerve: .40, bluff: .04, trust: .60, tell: .90, show: .75},
+    kuma: {name: 'クマ', comfort: .62, nerve: .66, bluff: .16, trust: .80, tell: .80, show: .35},
   };
 
   function random(seed) {
@@ -564,7 +631,8 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     wither:['かれは','一番大きいプラスの葉っぱが 0 になる'],
     wind:['かぜ','開くときに山から 1 枚引き、その葉っぱに変わる']
   };
-  const label = key => special[key]?.[0] ?? String(TYPE[key].value).replace('-', '−');
+  const numeral = n => String(n).replace('-', '−');
+  const label = key => special[key]?.[0] ?? numeral(TYPE[key].value);
   function visible(view, except = 0) {
     const keys = Object.entries(view.seen).filter(([seat]) => +seat !== except).map(([,key]) => key);
     return {
@@ -576,7 +644,9 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     tanuki: {sure: [.30, .65, .05], torn: [0, .25, .75], bluff: [0, .15, .85]},
     kitsune: {sure: [.10, .45, .45], torn: [.35, .45, .20], bluff: [.70, .25, .05]},
     kawauso: {sure: [.75, .25, 0], torn: [.20, .25, .55], bluff: [.60, .35, .05]},
-    neko: {sure: [.04, .92, .04], torn: [.04, .92, .04], bluff: [.04, .92, .04]}
+    neko: {sure: [.04, .92, .04], torn: [.04, .92, .04], bluff: [.04, .92, .04]},
+    usagi: {sure: [.45, .50, .05], torn: [.10, .45, .45], bluff: [0, .30, .70]},
+    kuma: {sure: [.02, .58, .40], torn: [0, .50, .50], bluff: [.65, .25, .10]}
   };
   function feeling(decision, persona) {
     if (decision.bluff) return 'bluff';
@@ -627,13 +697,126 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     if (decision && face === 'calm') return decision.n + ' と言ったよ。顔はすましてた';
     return 'きみの ' + label(key) + ' を見て、' + lines[face];
   }
+  const remarks = {
+    youWin: {face:'win', lines:{
+      tanuki:'優勝おめでとう！ うれしいねえ', kitsune:'みごと。次は負けないからね', kawauso:'優勝だー！ 胴あげだー！',
+      neko:'最後まで残ったね。おめでとう', usagi:'勝っちゃった！ すごいよ！', kuma:'おめでとう。ごちそうにしよう'}},
+    youOut: {face:'calm', lines:{
+      tanuki:'きみもおつかれさま。となりにどうぞ', kitsune:'きみもこっちか。ゆっくり見よう', kawauso:'次はいっしょに勝とう！',
+      neko:'席はあるよ。こっちへおいで', usagi:'ひとりじゃないよ。いっしょに見よう', kuma:'おつかれさま。ひるねする？'}},
+    farewell: {face:'win', lines:{
+      tanuki:'{L}、おつかれさま。お茶どうぞ', kitsune:'{L}、こっちの席へようこそ', kawauso:'{L}も来た！ いっしょに見よう！',
+      neko:'{L}の席、あけておいたよ', usagi:'{L}が来てくれて、ほっとした…', kuma:'{L}、こっちでひるねしよう'}},
+    missed: {face:'odd', lines:{
+      tanuki:'じつは{X}の {N} で、もう超えてたんだ', kitsune:'{X}の {N} も言いすぎ。うまく逃げたね', kawauso:'{X}の {N}、言いすぎだったのに！',
+      neko:'{X}の {N} から、もう超えてた', usagi:'{X}の {N} で、もうひやひやだったよ', kuma:'{X}の {N}、みんな見のがしたなあ'}},
+    exact: {face:'big', lines:{
+      tanuki:'ぴったり {T}！ 心臓に悪いよ', kitsune:'ぴったりとはね。ねらってた？', kawauso:'ぴったり賞！ すげー！',
+      neko:'{T} ちょうど。ぎりぎりセーフ', usagi:'ぴったり…こわくて見てられない', kuma:'ぴったりかあ。気持ちいいなあ'}},
+    close: {face:'big', lines:{
+      tanuki:'たった {D} の差かあ。おしいねえ', kitsune:'{D} の差とは、きわどいね', kawauso:'{D} の差！ しびれるー！',
+      neko:'差は {D}。きわどかった', usagi:'{D} の差なんて、泣いちゃうよ', kuma:'{D} の差かあ。手に汗かいたよ'}},
+    far: {face:'big', lines:{
+      tanuki:'{D} も離れてたんだねえ', kitsune:'{D} も差がついたね。大勝負だ', kawauso:'{D} も差！ 派手だねー！',
+      neko:'差は {D}。大きくはずれた', usagi:'{D} も違うと、もうわからないよ', kuma:'{D} も違うのかあ。びっくり'}},
+    youHit: {face:'win', lines:{
+      tanuki:'きみのまゆつば、みごとだったよ', kitsune:'いい読みだね。手ごわくなってきた', kawauso:'きみ、さえてるー！',
+      neko:'{B}の {bid} を、よく止めたね', usagi:'よく言えたね。こわくなかった？', kuma:'いいまゆつばだったなあ'}},
+    youMiss: {face:'calm', lines:{
+      tanuki:'{B}の {bid}、信じてよかったんだね', kitsune:'うたがいすぎ。{B}は正しかったよ', kawauso:'どんまい！ 次いこう！',
+      neko:'{B}の {bid} は正しかった。おしい', usagi:'うたがいたくなるの、わかるよ…', kuma:'だいじょうぶ。次があるよ'}},
+    youCaught: {face:'odd', lines:{
+      tanuki:'{bid} は、ちょっと言いすぎたね', kitsune:'いい度胸。でも{A}は見てたよ', kawauso:'攻めたねー！ きらいじゃない！',
+      neko:'{A}の目は、ごまかせなかったね', usagi:'{A}に見つかっちゃったね…', kuma:'{bid} かあ。欲ばったなあ'}},
+    youSafe: {face:'win', lines:{
+      tanuki:'{bid} は言いすぎじゃなかったんだねえ', kitsune:'{A}をひっかけたね。やるじゃない', kawauso:'{A}、ひっかかったー！',
+      neko:'{bid} でセーフ。いい読みだった', usagi:'{A}に言われても、平気だったね', kuma:'{bid}、いい数だったなあ'}},
+    double: {face:'odd', lines:{
+      tanuki:'ばいばいがあると、計算がたいへん', kitsune:'ばいばいの回は、荒れるよね', kawauso:'2 倍だー！ ばいばい最高！',
+      neko:'ばいばいで、全部 2 倍になった', usagi:'ばいばいはこわいよ…', kuma:'2 倍かあ。どんぐりも 2 倍がいい'}},
+    wither: {face:'odd', lines:{
+      tanuki:'{F} がかれちゃった。もったいない', kitsune:'{F} が消えるとはね', kawauso:'{F} が 0！ ひどーい！',
+      neko:'かれはで {F} が 0。大きいよ', usagi:'{F} がかれはに食べられた…', kuma:'{F} が 0 かあ。さみしいなあ'}},
+    wind: {face:'odd', lines:{
+      tanuki:'かぜが {W} になるとはねえ', kitsune:'かぜは {W} か。読めないよね', kawauso:'かぜで {W}！ 運だめしだー！',
+      neko:'かぜは {W} だった', usagi:'かぜって、どきどきするね', kuma:'かぜが {W} を運んできたなあ'}},
+    quick: {face:'odd', lines:{
+      tanuki:'ひと声で終わっちゃったねえ', kitsune:'1 回目でまゆつば？ せっかちだね', kawauso:'もう終わり！？ はやっ！',
+      neko:'最初の宣言で決まった', usagi:'いきなりまゆつばって、こわい…', kuma:'あっという間だったなあ'}},
+    long: {face:'calm', lines:{
+      tanuki:'長い勝負だったねえ', kitsune:'みんな、ねばるね', kawauso:'{C} 回も続いた！ 熱い！',
+      neko:'宣言が {C} 回。長かったね', usagi:'長くて、息をとめちゃってた', kuma:'長くて、うとうとしちゃった'}},
+    callerHit: {face:'calm', lines:{
+      tanuki:'{A}、よく気づいたねえ', kitsune:'{A}はいい目をしてるよ', kawauso:'{A}、ナイスまゆつば！',
+      neko:'{A}が止めた。正解', usagi:'{A}が言ってくれて助かった…', kuma:'{A}はえらいなあ'}},
+    callerMiss: {face:'calm', lines:{
+      tanuki:'{A}、うたがいすぎちゃったね', kitsune:'{A}はあわてたね', kawauso:'{A}、早まったー！',
+      neko:'{A}の読みちがい', usagi:'{A}の気持ち、わかるなあ…', kuma:'{A}、どんまいだなあ'}},
+    bidderOver: {face:'calm', lines:{
+      tanuki:'{B}の {bid}、どきっとしたよ', kitsune:'{B}、{bid} は欲ばりすぎ', kawauso:'{B}、攻めすぎー！',
+      neko:'{B}は {D} 多く言った', usagi:'{B}みたいな勇気、ないよ…', kuma:'{B}、{bid} は多かったなあ'}},
+    bidderSafe: {face:'calm', lines:{
+      tanuki:'{B}の {bid}、信じてよかったね', kitsune:'{B}の {bid} は本物だったね', kawauso:'{B}の {bid}、セーフ！',
+      neko:'{B}の {bid} は正しかった', usagi:'{B}、落ち着いてるなあ…', kuma:'{B}の {bid}、いい数だなあ'}},
+    leaf: {face:'small', lines:{
+      tanuki:'きみの {K}、ずっと見えてたよ', kitsune:'きみが {K} だって、言いたかったな', kawauso:'{K} だよって、言いそうになった！',
+      neko:'きみの {K}、気づいてた？', usagi:'きみの {K}、ひみつにしてたよ', kuma:'きみは {K} だったんだよ'}},
+    sum: {face:'calm', lines:{
+      tanuki:'みんなで {T} だったんだねえ', kitsune:'合計 {T}。当てられた？', kawauso:'合計 {T}！ メモメモ！',
+      neko:'合計は {T} だった', usagi:'{T} だって…当てられないよ', kuma:'合計 {T} かあ。おぼえておくよ'}},
+    cheer: {face:'win', lines:{
+      tanuki:'つぎも見てるからね', kitsune:'さて、次はどう出るかな', kawauso:'どっちもがんばれー！',
+      neko:'次の宣言が大事だよ', usagi:'見てるだけで、どきどきするね', kuma:'見てたら、おなかすいたなあ'}}
+  };
+
+  function shuffled(items, rand) {
+    const copy = items.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+  function review({bids, result, players, spectators, seed, round}) {
+    if (!spectators.length) return {};
+    const {caller, bidder, bid, total, over, loser, steps, keys, drawn} = result;
+    const out = players[loser].lives === 0;
+    const won = players[0].lives > 0 && players.slice(1).every(p => !p.lives);
+    const missed = bids.slice(0, -1).find(b => b.n > total);
+    const difference = Math.abs(bid - total);
+    const wither = steps.find(s => s.kind === 'wither');
+    const groups = [
+      [won && 'youWin', out && (loser ? 'farewell' : 'youOut'), missed && 'missed'],
+      [difference === 0 && 'exact', difference >= 1 && difference <= 2 && 'close',
+       !caller && (over ? 'youHit' : !out && 'youMiss'), !bidder && (over ? 'youCaught' : 'youSafe'),
+       steps.some(s => s.kind === 'double' && s.from !== s.to) && 'double',
+       wither && 'wither', drawn && 'wind', difference >= 10 && 'far'],
+      [bids.length === 1 && 'quick', bids.length >= 6 && 'long',
+       caller && (over ? 'callerHit' : 'callerMiss'), bidder && (over ? 'bidderOver' : 'bidderSafe')],
+      ['leaf', 'sum'],
+      ['cheer']
+    ];
+    const name = seat => seat ? players[seat].name : 'きみ';
+    const words = {
+      A:name(caller), B:name(bidder), L:name(loser), X:missed && name(missed.seat), N:missed?.n,
+      bid, T:numeral(total), D:difference, K:label(keys[0]), F:wither?.from, W:drawn && label(drawn), C:bids.length
+    };
+    const rand = random(seed ^ (round << 16) ^ 0x726576);
+    const topics = groups.flatMap(group => shuffled(group.filter(Boolean), rand));
+    return Object.fromEntries(shuffled(spectators, rand).map((seat, i) => {
+      const topic = topics[i];
+      const {face, lines} = remarks[topic];
+      const text = lines[players[seat].id].replace(/\{(\w+)\}/g, (_, key) => words[key]);
+      return [seat, {topic, face, text}];
+    }));
+  }
   function tally(bids, result) {
     return {
       hits:Number(result.caller === 0 && result.over),
       bluffs:bids.slice(0,-1).filter(b => !b.seat && b.n > result.total).length
     };
   }
-  function opening({keys, seats, steps, drawn}) {
+  function opening({keys, seats, steps, drawn}, spectators = []) {
     const cues = [];
     const add = (step, action, ms, data) => cues.push({step, action, ms, ...data});
     add('shout', 'shout', 900);
@@ -645,17 +828,18 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     add('own', 'wonder', 2500);
 
     let total = 0;
+    const countTime = ms => Math.round(ms * Math.min(1, 5 / keys.length));
     keys.forEach((key, i) => {
       const seat = seats[i];
       if (special[key]) {
-        add('count', 'later', 600, {seat});
+        add('count', 'later', keys.length < 5 ? 600 : countTime(1200), {seat});
         return;
       }
       const value = TYPE[key].value;
-      add('count', 'light', 350, {seat});
-      add('count', 'fly', 450, {seat, value});
+      add('count', 'light', countTime(350), {seat});
+      add('count', 'fly', countTime(450), {seat, value});
       total += value;
-      add('count', 'land', 400, {total});
+      add('count', 'land', countTime(400), {total});
     });
 
     const cards = keys.slice();
@@ -688,19 +872,18 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     add('judge', 'compare', 900, {total});
     add('judge', 'verdict', 1500);
     add('loser', 'lose', 1400);
-    add('secret', 'comment', 600, {seat:1});
-    add('secret', 'comment', 600, {seat:2});
-    add('secret', 'comment', 0, {seat:3});
+    const order = seats.slice(1).concat(spectators);
+    order.forEach((seat, row) => add('secret', 'comment', row === order.length - 1 ? 0 : 600, {seat, row}));
     return cues;
   }
-  globalThis.Story = { special, label, visible, tempos, feeling, tempo, plan, secret, tally, opening };
+  globalThis.Story = { special, label, visible, tempos, feeling, tempo, plan, secret, tally, opening, review, remarks, shuffled };
 })();
 </script>
 <script>
 (() => {
 'use strict';
 const S = OdekoSim;
-const { special, label, visible, plan, secret, tally, opening } = Story;
+const { special, label, visible, plan, secret, tally, opening, review } = Story;
 const $ = id => document.getElementById(id);
 const svg = (w,h,body,attrs='') => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" ${attrs}>${body}</svg>`;
 const path = (d,fill,stroke='none',w=1) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -713,7 +896,9 @@ const traits = {
   tanuki:['正直で慎重。困ると手が止まる','正直で慎重'],
   kitsune:['はったり好き。顔はたいてい逆で、悩んだふりもする','顔はたいてい逆'],
   kawauso:['お調子者で、すぐ答える。黙ったら本気で困ってる','強気で顔に出る'],
-  neko:['顔にも間にも出ない。よく見ている','顔に出ない観察屋']
+  neko:['顔にも間にも出ない。よく見ている','顔に出ない観察屋'],
+  usagi:['こわがりで、すぐ疑う。顔に出やすく、不安だと手が止まる','こわがり。すぐ疑う'],
+  kuma:['のんびり屋で、なかなか疑わない。めずらしく即答したら、はったりかも','のんびり。疑わない']
 };
 
 function forest() {
@@ -815,25 +1000,34 @@ function accent(face) {
 }
 function animal(id,face,key,falling=false,delay=0) {
   const fox=id==='kitsune', tan=id==='tanuki', cat=id==='neko', otter=id==='kawauso';
+  const rabbit=id==='usagi', bear=id==='kuma';
   const [coat,shade,jacket] = {
     tanuki:['#ba7a4d','#553333','#487a75'],kitsune:['#f79732','#aa3d22','#d34c30'],
-    kawauso:['#984b30','#5c302a','#4174a4'],neko:['#f9e5c5','#536076','#725281']
+    kawauso:['#984b30','#5c302a','#4174a4'],neko:['#f9e5c5','#536076','#725281'],
+    usagi:['#fff2ef','#ed9a9f','#b44767'],kuma:['#754834','#422b27','#b27a24']
   }[id];
   const kimono = path('M34 206Q38 154 120 151Q199 152 206 206Q164 228 34 206',jacket,ink,6) +
     mirror(path('M55 187L72 188L63 199Z M75 198L95 198L85 210Z',cream+'70') +
       path('M75 167L89 160L141 204L127 213Z',cream,ink,3)) +
     path('M164 165L105 211L121 216L174 173Z',shade,ink,3) +
     mirror(oval(61,206,27,14,ink)+oval(61,204,24,12,coat)+path('M50 216L52 209M61 218L63 211','none',ink,2.6));
-  const ears = fox || cat ?
+  const ears = rabbit ?
+    mirror(path('M39 117C13 81 0 28 19 23C40 16 59 60 73 91Z',coat,ink,6) +
+      path('M44 99Q12 35 24 35Q35 32 61 87Z',shade)) :
+    bear ? mirror(oval(49,71,25,26,ink)+oval(49,71,20,21,coat)+oval(49,71,12,13,'#d69a6c')) :
+    fox || cat ?
     mirror(path(fox?'M37 103Q14 39 25 22Q49 27 86 76Z':'M38 106Q25 58 37 39Q58 43 87 79Z',cat?shade:coat,ink,6) +
       path(fox?'M43 90L32 43Q51 58 65 80':'M45 94L42 56L69 82',fox?'#95382c':'#e79678')) :
     mirror(oval(otter?43:54,otter?102:68,otter?21:31,otter?20:32,ink)+
       oval(otter?43:54,otter?102:68,otter?17:26,otter?16:27,coat)+
       oval(otter?43:54,otter?102:68,otter?10:17,otter?10:18,shade));
   const head = fox ? 'M120 58Q180 54 198 103L219 113L208 122L225 133Q184 178 120 182Q55 178 15 133L32 122L21 113L42 103Q59 57 120 58' :
+    bear ? 'M120 55Q202 52 213 107L217 140Q218 179 168 185Q120 191 72 185Q22 179 23 140L27 107Q38 52 120 55' :
     otter ? 'M120 59C229 58 238 177 159 185Q120 193 81 185C3 178 10 58 120 59' :
     'M120 55C170 52 197 79 209 120C225 178 160 185 120 184C66 186 17 166 31 119Q44 55 120 55';
-  const marks = tan ?
+  const marks = rabbit ? mirror(path('M73 100Q79 94 91 98Q82 99 73 100',shade)) :
+    bear ? oval(120,150,36,28,'#f5d5a1')+mirror(path('M67 102Q80 90 94 101Q79 98 67 102',shade)) :
+    tan ?
     mirror(path('M43 135Q53 82 99 104Q121 118 118 141Q84 161 43 135',shade)+oval(82,96,11,5,cream)) + oval(120,152,46,28,cream) :
     fox ? path('M19 132Q84 119 120 140Q161 120 220 132Q184 174 120 179Q62 176 19 132',cream) +
     mirror(path('M57 97Q77 105 85 101Q79 115 57 97',shade)+path('M57 145L77 138L70 147L81 146L60 155',red)) :
@@ -841,7 +1035,8 @@ function animal(id,face,key,falling=false,delay=0) {
     mirror(path('M46 127L64 131L44 133M43 135L61 137L47 143',shade)) :
     path('M46 152Q49 128 91 133Q121 118 150 133Q192 127 194 152C187 197 52 193 46 152',cream)+
     mirror(oval(98,142,2,2,shade)+oval(88,147,2,2,shade)+oval(95,151,2,2,shade));
-  const nose = path(otter?'M104 134Q120 128 136 134Q134 145 120 147Q106 146 104 134':'M109 136Q120 132 131 136Q128 144 120 145Q112 144 109 136',ink,ink,2);
+  const nose = rabbit ? path('M112 138Q120 134 128 138L120 145Z',shade,ink,2) :
+    path(otter||bear?'M104 134Q120 128 136 134Q134 145 120 147Q106 146 104 134':'M109 136Q120 132 131 136Q128 144 120 145Q112 144 109 136',ink,ink,2);
   const whiskers = cat||otter ? mirror(path('M69 145Q36 137 11 142Q46 142 69 145M69 151Q32 151 18 166Q46 154 69 151',ink)) : '';
   const mask = ears + path(head,coat,ink,6)+marks+path('M38 152Q49 178 113 183Q57 185 38 152',ink)+
     mirror(oval(65,142,13,6,'#fc79688c'))+whiskers+nose+group('',eyes(face),'expression');
@@ -865,6 +1060,19 @@ $('personalities').innerHTML=Object.entries(S.CAST).map(([id,p])=>`<p>${animal(i
 
 const saved = key => { try { return localStorage.getItem('mayutsuba.'+key) } catch { return null } };
 function save(key,value) { try { localStorage.setItem('mayutsuba.'+key,value) } catch {} }
+const matchMinutes = {3:7, 4:10, 5:12, 6:15};
+const savedCount = saved('opponents');
+let opponents = Object.hasOwn(matchMinutes,savedCount) ? Number(savedCount) : 3;
+function showCount() {
+  $('opponents').querySelector('input[value="'+opponents+'"]').checked=true;
+  $('minutes').textContent='約 '+matchMinutes[opponents]+' 分';
+}
+$('opponents').onchange=e=>{
+  opponents=Number(e.target.value);
+  save('opponents',opponents);
+  showCount();
+};
+showCount();
 let sound=saved('sound')!=='off', audio, bus;
 function enableAudio() {
   if (!sound || !window.AudioContext) return;
@@ -923,7 +1131,7 @@ function fx(type) {
 
 let game, gameSeed, view, tells, decisions, bidMarks, stats, screen='title', picked=1, hintSeat=0;
 let opened=false, settled=false, flippedAt=0, frozen=false, quick=false, first=!saved('intro'), teaching=false;
-let step='', cues=[], flight, announcing=false;
+let step='', cues=[], reviews={}, flight, announcing=false;
 let timer, pending, turnStarted=0;
 const names = seat => game.players[seat].name;
 const persona = seat => S.CAST[game.players[seat].id];
@@ -1008,12 +1216,7 @@ $('close').onclick=()=>$('guide').close();
 $('guide').onclose=()=>{ if (pending) resume() };
 
 function players() {
-  const ids=Object.keys(S.CAST);
-  for (let i=ids.length-1;i>0;i--) {
-    const j=Math.floor(Math.random()*(i+1));
-    [ids[i],ids[j]]=[ids[j],ids[i]];
-  }
-  return ids.slice(0,3);
+  return Story.shuffled(Object.keys(S.CAST),Math.random).slice(0,opponents);
 }
 function start({seed,cast=players()}={}) {
   cancel();
@@ -1021,10 +1224,12 @@ function start({seed,cast=players()}={}) {
   if (seed===undefined) {
     seed=Math.floor(Math.random()*2**32);
     // 初回は案内を読み終える前に相手同士の勝負が決まらないようにする。
-    while (teaching && S.random(seed)()>=.25) seed++;
+    while (teaching && S.random(seed)()>=1/(cast.length+1)) seed++;
   }
   gameSeed=seed;
   game=S.create({seed,cast});
+  $('table').dataset.opponents=cast.length;
+  $('table').style.setProperty('--opponents',cast.length);
   stats={hits:0,bluffs:0};
   $('home').hidden=$('end').hidden=true;
   $('table').hidden=false;
@@ -1277,7 +1482,9 @@ function challenge() {
   $('seen').textContent='';
   $('status').textContent=mark?names(result.caller)+'、'+mark+'！':'';
   $('total').textContent='？';
-  cues=opening(result);
+  const spectators=game.players.map((_,seat)=>seat).filter(seat=>seat && !tells[seat]);
+  reviews=review({bids:game.bids,result,players:game.players,spectators,seed:gameSeed,round:game.round});
+  cues=opening(result,spectators);
   playCue();
 }
 function resetStory() {
@@ -1397,12 +1604,19 @@ function showCue(cue,animate) {
       break;
     }
     case 'comment': {
-      if (seat===1) finish();
-      const row=$('comments').children[seat-1];
-      const line=tells[seat]?secret(keys[0],tells[seat],decisions[seat]):'この回はおやすみだよ';
-      row.innerHTML='<b>'+names(seat)+'</b><span>'+line+'</span>';
+      if (cue.row===0) finish();
+      const previous=$('stage').querySelector('.out.lit');
+      if (previous) face(Number(previous.dataset.seat),'calm');
+      const row=$('comments').children[cue.row];
+      const remark=reviews[seat];
+      if (remark) face(seat,remark.face);
+      const speaker=remark
+        ? '<b class="spectator"><i aria-hidden="true">☾</i><span class="sr">おやすみ中の</span>'+names(seat)+'</b>'
+        : '<b>'+names(seat)+'</b>';
+      const line=remark?.text ?? secret(keys[0],tells[seat],decisions[seat]);
+      row.innerHTML=speaker+'<span>'+line+'</span>';
       focusOn([seat],row);
-      if (seat===3) $('next').classList.add('focus');
+      if (cue.row===$('comments').childElementCount-1) $('next').classList.add('focus');
       break;
     }
   }
@@ -1429,7 +1643,7 @@ function finish() {
     '<div>'+formula+' = '+total+'</div>';
   $('tap').hidden=true;
   $('finish').hidden=false;
-  $('comments').innerHTML=repeat(3,()=>'<div></div>');
+  $('comments').innerHTML=repeat(game.players.length-1,()=>'<div></div>');
   $('next').textContent=game.phase==='over'?'順位を見る':'次のラウンドへ';
 }
 function end() {
@@ -1443,7 +1657,8 @@ function end() {
   $('score').querySelector('h2').textContent=rank===1?'1 位　優勝！':'あなたは '+rank+' 位';
   $('hits').textContent=stats.hits;
   $('bluffs').textContent=stats.bluffs;
-  $('live').textContent=$('score').textContent;
+  $('live').textContent=Array.from($('score').querySelectorAll('h2,p'),el=>el.textContent).join('。');
+  $('restart').before($('opponents'));
   fx(rank===1?'win':'lose');
 }
 
@@ -1492,9 +1707,10 @@ if (new URLSearchParams(location.search).has('debug')) {
       tells:screen==='deal'?{}:{...tells},...(opened?{total:game.result.total}:{})
     };
   }
-  function show(name) {
+  function show(name,cast=['tanuki','kitsune','kawauso']) {
     frozen=true;
-    start({seed:name==='special'?4:3,cast:['tanuki','kitsune','kawauso']});
+    const seed=name==='special'?4:cast.length>3?30:3;
+    start({seed,cast});
     if (name==='deal') return;
     react();
     if (name==='reaction') return;
