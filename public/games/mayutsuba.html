@@ -61,26 +61,36 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
 #intro button { margin-top:2.5svh }
 #stage { flex:1; min-height:calc(90px + min(29vw,18svh)); display:flex; justify-content:center; align-items:center; gap:min(3vw,44px);
   padding:0 1vw 2.3svh }
-.beast { position:relative; width:min(30.6vw,32svh,365px); min-width:100px; display:flex; flex-direction:column; align-items:center;
-  text-shadow:0 2px 3px #09172a; transition:opacity .25s }
-#table:has(#finish:not([hidden])) .beast { width:min(30.6vw,21svh) }
-.beast.out { opacity:.36; filter:grayscale(1) }
-.beast.dim { opacity:.47 }
-.beast.lit:before { position:absolute; content:""; inset:-4% -9%; background:radial-gradient(ellipse,#ffe29993,transparent 69%); z-index:-1 }
+.beast { position:relative; width:min(30.6vw,30svh,365px); min-width:100px; display:flex; flex-direction:column; align-items:center;
+  text-shadow:0 2px 3px #09172a; transition:opacity .2s,scale .2s }
+.beast.out:not(.lit) { opacity:.32; filter:grayscale(1) }
+#stage:has(.lit) .beast:not(.lit,.out,:has(.lit)) { opacity:.68 }
+#table[data-step]:not([data-step=""]) #stage .beast:not(.lit,:has(.lit)) { opacity:.36 }
+#table[data-step]:not([data-step=""]) .beast { width:min(30.6vw,24svh,365px) }
+.beast.lit { scale:1.035 }
+.trait { white-space:nowrap }
+.beast.lit:before { position:absolute; content:""; inset:-6% -9%; background:radial-gradient(ellipse,#ffe29993,transparent 70%); z-index:-1 }
+.beast.lit .identity { color:#ffe798 }
 .portrait { width:100%; position:relative; max-height:32svh; aspect-ratio:240/224 }
 .portrait>svg { height:100%; overflow:visible }
-.counting { filter:drop-shadow(0 0 7px #ffc13d) }
-#self.duel { filter:drop-shadow(0 0 8px #dc882c) }
+.coat,.mask,.accent,.identity,.trait,.tell,.card { transition:opacity .2s,filter .2s }
+.beast:has(.card.lit) :is(.coat,.mask,.accent,.identity,.trait,.tell) { opacity:.36 }
+.card.lit,#self.focus>svg:first-child { filter:drop-shadow(0 0 2px #fff9c5) drop-shadow(0 0 7px #ffa82b) }
+.smoke { animation:smoke 1.25s ease-out both }
+@keyframes smoke { from { opacity:0; transform:translateY(12px) } 24% { opacity:1 } to { opacity:0; transform:translate(7px,-50px) } }
+.tears { position:absolute; width:25%; right:-9%; top:38% }
 .breathe { transform-origin:120px 218px; animation:breath 3.6s ease-in-out infinite alternate }
 .beast:nth-child(2) .breathe { animation-delay:-2.7s }
 .beast:nth-child(3) .breathe { animation-delay:-1.5s }
 @keyframes breath { to { transform:scale(.992,1.025) } }
-.glance { animation:look .95s ease both }
+.glance .expression { animation:look .5s ease both }
+.glance { animation:nod .5s ease both }
+@keyframes nod { 38% { transform:translateY(4%) rotate(3deg) } }
 .ponder>* { animation:ponder 1.2s ease-in-out infinite }
 .ponder>:nth-child(2) { animation-delay:.2s }
 .ponder>:nth-child(3) { animation-delay:.4s }
 @keyframes ponder { 0%,70%,100% { opacity:.25 } 35% { opacity:1 } }
-@keyframes look { 30%,75% { transform:translateY(5px) } }
+@keyframes look { 30%,75% { transform:translateY(9px) } }
 .fall { animation:fall .68s cubic-bezier(.2,.6,.3,1) backwards }
 @keyframes fall { from { transform:translate(27px,-190px) rotate(-40deg); opacity:0 } 48% { transform:translate(-16px,-59px) rotate(15deg) } }
 .sway { transform-origin:50% 0; animation:sway 4s ease-in-out infinite alternate }
@@ -88,16 +98,24 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
 .speak { position:absolute; top:54%; right:-4%; background:#fff9de; border:2px solid var(--ink); color:var(--ink);
   text-shadow:none; font:bold clamp(17px,min(5vw,3.8svh),36px)/1 system-ui; padding:.23em .38em; border-radius:50%; transform:rotate(6deg) }
 .speak:before { content:""; position:absolute; border:solid transparent; border-width:7px 14px 7px 0; border-right-color:#fff9de; left:-8px; bottom:2px; transform:rotate(-29deg) }
+.speak.shout { font-size:clamp(14px,min(4vw,2.7svh),24px); white-space:nowrap; padding:.55em; color:var(--red); border-radius:44% }
+#self .speak { right:-10%; top:18%; transform:rotate(5deg) }
+#table[data-step="duel"] #self .speak { right:-9% }
+.flying { position:fixed; left:0; top:0; pointer-events:none; z-index:8; color:var(--ink);
+  background:#ffdf7b; border:2px solid #fffadd; border-radius:50%; box-shadow:0 2px 8px #35240977,0 0 14px #ffb032;
+  font:900 clamp(25px,4.8svh,50px)/1 system-ui; padding:.14em .24em }
+.bounce { animation:bounce .31s ease-out }
+@keyframes bounce { 0% { scale:.82 } 42% { scale:1.14 } 80% { scale:.97 } }
 .identity { white-space:nowrap; display:flex; align-items:center; justify-content:center; gap:4px; font-size:clamp(13px,min(3.55vw,2.55svh),23px) }
 .candles { width:2.8em; height:1.45em; display:inline-block }
 .trait { font-size:clamp(11px,min(3vw,1.85svh),16px); margin:.1em 0 .35em; color:#ffe6ad }
 .tell { white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:.2em; background:#0e1b33ce; border:1px solid #fbe9b547;
-  padding:2px .5em; border-radius:20px; font-size:clamp(11px,min(3vw,1.95svh),17px) }
+  padding:2px .5em; min-height:calc(1.65em + 6px); border-radius:20px; font-size:clamp(11px,min(3vw,1.95svh),17px) }
 .tell svg { width:1.65em; height:1.65em }
 #desk { padding-top:clamp(4px,1svh,14px) }
 #panel { width:min(94%,680px); margin:auto; font-size:clamp(13px,2.25svh,20px) }
 #statement { display:flex; justify-content:center; align-items:center; gap:.65em; height:clamp(49px,8svh,86px); font:900 1.16em var(--serif) }
-#statement b,#comparison b { font:900 clamp(38px,7svh,76px)/1 system-ui; color:var(--red); font-variant-numeric:tabular-nums }
+#statement b,#comparison b { min-width:1.9em; font:900 clamp(38px,7svh,76px)/1 system-ui; color:var(--red); font-variant-numeric:tabular-nums }
 #hint { min-height:1.6em; font-size:clamp(12px,min(3.4vw,2.1svh),18px); color:#505637; overflow-wrap:anywhere }
 #history { white-space:nowrap; overflow-x:auto; scrollbar-width:none; font-size:.85em; min-height:1.85em; color:#63523e; padding:.15em 0 }
 #history span+span:before { content:" → "; color:#98774e }
@@ -105,9 +123,11 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
   width:fit-content; max-width:100%; padding:.36em .8em; font-size:clamp(13px,2svh,18px); text-wrap:balance }
 #coach:before { content:""; position:absolute; width:10px; height:10px; top:-7px; left:48%; transform:rotate(45deg); background:#fffdf0; border:solid #ae6b37; border-width:2px 0 0 2px }
 #status { background:var(--ink); color:#fff1c6; border-radius:3px 14px 3px 14px; padding:.14em .6em; font-size:1.07em; letter-spacing:.06em }
-#status.mine { background:var(--moss) }
+#status.focus { background:var(--moss) }
+#picker,#actions,#keys { transition:opacity .2s }
+#panel:has(#status:not(.focus)) :is(#picker,#actions,#keys) { opacity:.28 }
 #hand { display:flex; align-items:center; justify-content:center; gap:4%; margin:1svh auto 1.25svh }
-#self { width:25%; max-width:155px; display:flex; flex-direction:column; align-items:center; font-size:clamp(12px,2svh,18px) }
+#self { position:relative; width:25%; max-width:155px; display:flex; flex-direction:column; align-items:center; font-size:clamp(12px,2svh,18px) }
 #self>svg:first-child { height:clamp(52px,9svh,91px) }
 #self .candles { font-size:1.25em }
 #controls { width:71% }
@@ -124,25 +144,52 @@ output { font:900 clamp(26px,4.4svh,48px)/1 system-ui }
 #actions small { font-size:clamp(12px,1.85svh,16px); margin-top:2px }
 #say:enabled { background:linear-gradient(165deg,#46744d,#25533d); box-shadow:0 4px #183728,inset 0 0 0 2px #20432d,inset 0 0 0 4px #ffdaa66e }
 #keys { font-size:clamp(12px,1.75svh,16px); color:#695238; margin-top:1.35svh }
-#shout { position:fixed; inset:0; z-index:4; display:grid; place-content:center; background:#0c153579; pointer-events:none }
+#shout { position:fixed; inset:0; z-index:4; display:grid; place-content:center; background:#0c1535bb; overflow:hidden; pointer-events:none }
 #shout>div { width:min(97vw,96svh); transform:rotate(-7deg); animation:pop .24s ease-out }
 @keyframes pop { from { transform:scale(1.6) rotate(-12deg); opacity:0 } }
-#table:has(#opening:not([hidden]) ~ #finish[hidden]) #hand { flex-direction:column; gap:4px }
-#table:has(#opening:not([hidden]) ~ #finish[hidden]) #self { width:min(70%,300px); max-width:none }
-#table:has(#opening:not([hidden]) ~ #finish[hidden]) #self>svg:first-child { height:clamp(92px,17svh,168px) }
-#table:has(#opening:not([hidden]) ~ #finish[hidden]) #controls { width:100%; min-height:3.6em }
-.flip { animation:flip .55s cubic-bezier(.3,1.5,.6,1) }
-@keyframes flip { from { transform:scaleX(0) } 55% { transform:scale(1.18) } }
-#comparison { display:flex; justify-content:center; align-items:center; gap:.45em; font:900 1.1em var(--serif); min-height:8svh }
-#comparison b { font-size:clamp(32px,6.6svh,66px) }
+#panel:has(#opening:not([hidden])) { height:min(50svh,530px); display:grid; align-items:center;
+  grid-template-rows:26% 8% 1fr 7% }
+#opening { height:100%; display:grid; grid-template-rows:59% 41%; align-items:center }
+#comparison { display:flex; justify-content:center; align-items:center; gap:.4em; font:900 1.1em var(--serif) }
+#comparison b { font-size:clamp(32px,min(10vw,6.6svh),66px) }
 #comparison i { color:#ad8b55; font-style:normal }
-#verdict { font-weight:900; color:var(--red); font-size:1.12em; min-height:1.5em }
-#finish { font-size:.95em }
-#finish h3 { font:900 1.1em var(--serif); margin:.3em auto }
-#comments { display:grid; grid-template-columns:auto 1fr; gap:.35em .75em; text-align:left; margin:0 auto 1.5svh;
-  width:fit-content; font-size:clamp(12px,min(3.5vw,2.05svh),18px) }
+#verdict { font:900 clamp(25px,4.2svh,43px)/1.1 var(--serif); color:var(--red) }
+#tap { color:#776348; font-size:clamp(11px,1.75svh,15px) }
+#opening:not([hidden]) ~ #status { font-size:clamp(13px,min(3.8vw,2.25svh),20px); padding:.09em .25em; letter-spacing:0 }
+#status:empty { visibility:hidden }
+#comparison>*,#verdict,#self,#status,#seen,#comments>div,#next { transition:opacity .2s,filter .2s }
+#opening:not(.focus) #comparison>:not(.focus),#opening:not(.focus) #verdict { opacity:.52 }
+#opening:not(.focus) #comparison { color:#806f56 }
+#table:has(#tap:not([hidden])) #self:not(.focus) { opacity:.48 }
+#table:has(#tap:not([hidden])) #self.focus { scale:1.025 }
+#table[data-step="count"] #status { opacity:.63 }
+#table[data-step="secret"] #status { opacity:.8 }
+#table[data-step="secret"] #opening { font-size:.93em }
+#table[data-step="secret"] #verdict { font-size:clamp(19px,3.35svh,33px) }
+#table[data-step="secret"] #comparison b { font-size:clamp(27px,5svh,52px) }
+#table[data-step="secret"] #comparison>*,#table[data-step="secret"] #verdict { opacity:.85 }
+#panel:has(#finish:not([hidden])) { grid-template-rows:20% 8% 23% 49% }
+#table:has(#tap:not([hidden])) #hand { width:100%; height:100%; flex-direction:column; justify-content:flex-start; gap:.4svh; margin:0 }
+#table:has(#tap:not([hidden])) #self { width:min(70%,300px); max-width:none }
+#table:has(#tap:not([hidden])) #self .candles { font-size:1.05em }
+#table:has(#tap:not([hidden])) #self>svg:first-child { height:min(17svh,168px) }
+#table:has(#tap:not([hidden])) #controls { width:100% }
+#table:has(#tap:not([hidden])) #seen { margin:0; font-size:clamp(15px,min(4.6vw,2.4svh),21px) }
+#seen>div { margin-top:.12em }
+.flip { transform-box:fill-box; transform-origin:center; animation:flip .45s cubic-bezier(.3,1.3,.6,1) }
+@keyframes flip { from { transform:scaleX(0) } 55% { transform:scale(1.09) } }
+#table[data-step="secret"] #hand { width:100%; margin:0; gap:2% }
+#table[data-step="secret"] #self>svg:first-child { height:min(7.1svh,75px) }
+#table[data-step="secret"] #seen { margin:0; font-size:clamp(12px,min(3.25vw,2.15svh),18px) }
+#finish { height:100%; display:grid; justify-items:center; grid-template-rows:14% 50% 36%; align-items:center }
+#finish h3 { font:900 clamp(13px,2.2svh,21px)/1 var(--serif) }
+#comments { height:100%; width:min(100%,28em); display:grid; grid-template-rows:repeat(3,1fr);
+  font-size:clamp(12px,min(3.35vw,2.05svh),18px); text-align:left; line-height:1.2 }
+#comments>div { display:grid; grid-template-columns:4.4em 1fr; border-radius:9px; padding:0 .45em; align-items:center; opacity:.66 }
+#comments>div.focus { background:#fffbe4; box-shadow:inset 3px 0 #bd421e; opacity:1 }
 #comments b { color:var(--moss) }
-#next { min-height:48px; min-width:64%; margin-bottom:5px }
+#next { min-height:48px; min-width:64%; padding:6px 10px; font-size:clamp(19px,3svh,28px); margin-bottom:4px }
+#next:not(.focus) { opacity:.6; filter:saturate(.5) }
 #end { align-items:center; gap:3svh }
 #end svg { width:min(46vw,29svh) }
 #score { width:min(90%,540px); padding:3svh 10px 4svh; border-radius:4px; font-size:clamp(17px,2.7svh,24px) }
@@ -199,6 +246,7 @@ dialog h2 button { position:absolute; right:4px; top:0 }
   .portrait { max-height:29svh }
 }
 @media (prefers-reduced-motion:reduce) {
+  .smoke { display:none }
   *,*:before,*:after { animation:none !important; transition:none !important }
 }
 </style>
@@ -238,7 +286,7 @@ dialog h2 button { position:absolute; right:4px; top:0 }
         <div id="coach" hidden></div>
       </div>
       <div id="opening" hidden>
-        <div id="comparison"></div>
+        <div id="comparison">宣言 <b id="declared"></b> <i>／</i> 合計 <b id="total"></b></div>
         <div id="verdict"></div>
       </div>
       <div id="status"></div>
@@ -259,6 +307,7 @@ dialog h2 button { position:absolute; right:4px; top:0 }
         <button class="action" id="call"></button>
       </div>
       <div id="keys">↑ ↓ で数を変える　Enter で言う　Space でまゆつば！</div>
+      <div id="tap" hidden>タップで進む</div>
       <div id="finish" hidden>
         <h3>― 種明かし ―</h3>
         <div id="comments"></div>
@@ -534,14 +583,74 @@ dialog h2 button { position:absolute; right:4px; top:0 }
       bluffs:bids.slice(0,-1).filter(b => !b.seat && b.n > result.total).length
     };
   }
-  globalThis.Story = { special, label, visible, secret, tally };
+  function opening({keys, seats, steps, drawn}) {
+    const cues = [];
+    const add = (step, action, ms, data) => cues.push({step, action, ms, ...data});
+    add('shout', 'shout', 900);
+    add('duel', 'bubbles', 600);
+    add('duel', 'flyBid', 450);
+    add('duel', 'landBid', 350);
+    add('own', 'back', 1200);
+    add('own', 'flip', 700);
+    add('own', 'wonder', 2500);
+
+    let total = 0;
+    keys.forEach((key, i) => {
+      const seat = seats[i];
+      if (special[key]) {
+        add('count', 'later', 600, {seat});
+        return;
+      }
+      const value = TYPE[key].value;
+      add('count', 'light', 350, {seat});
+      add('count', 'fly', 450, {seat, value});
+      total += value;
+      add('count', 'land', 400, {total});
+    });
+
+    const cards = keys.slice();
+    for (const kind of ['wind', 'moon', 'wither', 'double']) {
+      const index = cards.indexOf(kind);
+      if (index < 0) continue;
+      const seat = seats[index];
+      const effect = steps.find(s => s.kind === kind);
+      let text, target;
+      const before = total;
+      if (kind === 'wind') {
+        text = 'かぜで山から 1 枚引くよ';
+        cards[index] = drawn;
+        total += TYPE[drawn].value;
+      } else if (kind === 'moon') {
+        text = 'つきよは 0。次の回は山を混ぜ直すよ';
+      } else if (kind === 'wither') {
+        text = effect ? 'かれはで一番大きい ' + effect.from + ' が 0 に' : 'かれは。プラスの葉っぱはないよ';
+        if (effect) {
+          target = seats[effect.index];
+          total -= effect.from;
+        }
+      } else {
+        text = 'ばいばいで ' + total + ' が 2 倍に！';
+        total *= 2;
+      }
+      add('special', 'explain', 900, {kind, seat, text, total:before});
+      add('special', 'apply', 1300, {kind, seat, target, total});
+    }
+    add('judge', 'compare', 900, {total});
+    add('judge', 'verdict', 1500);
+    add('loser', 'lose', 1400);
+    add('secret', 'comment', 600, {seat:1});
+    add('secret', 'comment', 600, {seat:2});
+    add('secret', 'comment', 0, {seat:3});
+    return cues;
+  }
+  globalThis.Story = { special, label, visible, secret, tally, opening };
 })();
 </script>
 <script>
 (() => {
 'use strict';
 const S = OdekoSim;
-const { special, label, visible, secret, tally } = Story;
+const { special, label, visible, secret, tally, opening } = Story;
 const $ = id => document.getElementById(id);
 const svg = (w,h,body,attrs='') => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" ${attrs}>${body}</svg>`;
 const path = (d,fill,stroke='none',w=1) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -649,6 +758,11 @@ function eyes(face) {
   return mirror(eye[face])+mouth[face];
 }
 
+function accent(face) {
+  if (face==='big') return path('M204 55L214 27L227 34ZM212 61L233 49L236 60Z',gold,ink,2);
+  if (face==='think') return group('',repeat(3,i=>oval(194+i*14,47-i*6,4+i,4+i,cream)),'ponder');
+  return '';
+}
 function animal(id,face,key,falling=false,delay=0) {
   const fox=id==='kitsune', tan=id==='tanuki', cat=id==='neko', otter=id==='kawauso';
   const [coat,shade,jacket] = {
@@ -680,18 +794,18 @@ function animal(id,face,key,falling=false,delay=0) {
   const nose = path(otter?'M104 134Q120 128 136 134Q134 145 120 147Q106 146 104 134':'M109 136Q120 132 131 136Q128 144 120 145Q112 144 109 136',ink,ink,2);
   const whiskers = cat||otter ? mirror(path('M69 145Q36 137 11 142Q46 142 69 145M69 151Q32 151 18 166Q46 154 69 151',ink)) : '';
   const mask = ears + path(head,coat,ink,6)+marks+path('M38 152Q49 178 113 183Q57 185 38 152',ink)+
-    mirror(oval(65,142,13,6,'#fc79688c'))+whiskers+nose+eyes(face);
-  const accent = face==='big'?path('M204 55L214 27L227 34ZM212 61L233 49L236 60Z',gold,ink,2):
-    face==='think'?group('',repeat(3,i=>oval(194+i*14,47-i*6,4+i,4+i,cream)),'ponder'):'';
-  return svg(240,224,oval(120,214,104,9,'#0c132973')+group('',kimono+
-    group(face==='odd'?'rotate(-11 120 157)':'',mask+(key?group('translate(43 1)',leaf(key,falling,delay)):'')+accent),'breathe'));
+    mirror(oval(65,142,13,6,'#fc79688c'))+whiskers+nose+group('',eyes(face),'expression');
+  const card = key ? group('translate(43 1)',leaf(key,falling,delay),'card') : '';
+  return svg(240,224,oval(120,214,104,9,'#0c132973')+group('',group('',kimono,'coat')+
+    group(face==='odd'?'rotate(-11 120 157)':'',group('',mask,'mask')+card+group('',accent(face),'accent'),'head'),'breathe'));
 }
-function candles(n) {
+function candles(n, smoke=false) {
   return svg(87,45,repeat(3,i=>group(`translate(${i*29+14} 0)`,
     path('M-7 42L-8 23H8L7 42Z',i<n?cream:'#84877e',ink,2.5)+
     path('M0 25V17','none',ink,2.5)+
     (i<n?path('M0 21Q-13 19 0 0Q15 19 0 21','#ff7737','#882d20',1.5)+oval(0,15,3,5,'#fff5a3'):
-      path('M-3 14Q5 11 -1 4','none','#a5a39a',3)))),'class="candles"');
+      path('M-3 14Q5 11 -1 4','none','#a5a39a',3))+
+    (smoke && i===n?group('',path('M0 16C-17 4 15 0 0 -15S-6 -31 2 -37','none','#9ab1bf',6),'smoke'):''))),'class="candles"');
 }
 $('trio').innerHTML = [['tanuki','big','n9'],['kitsune','small','n12'],['neko','odd','n3']].map(args=>'<div>'+animal(...args)+'</div>').join('');
 $('count').textContent='葉っぱは全部で '+Object.values(S.DECK).reduce((a,b)=>a+b)+' 枚';
@@ -757,8 +871,9 @@ function fx(type) {
   }
 }
 
-let game, view, tells, decisions, stats, screen='title', picked=1, hintSeat=0, speaking=0;
-let opened=false, settled=false, counting=false, flippedAt=0, frozen=false, quick=false, first=!saved('intro'), teaching=false;
+let game, view, tells, decisions, stats, screen='title', picked=1, hintSeat=0;
+let opened=false, settled=false, flippedAt=0, frozen=false, quick=false, first=!saved('intro'), teaching=false;
+let step='', cues=[], flight, announcing=false;
 let timer, pending, turnStarted=0;
 const names = seat => game.players[seat].name;
 const persona = seat => S.CAST[game.players[seat].id];
@@ -766,6 +881,40 @@ const pace = {tanuki:1.15,kitsune:1,kawauso:.8,neko:1.1};
 const choose = seat => S.decide(S.viewFor(game,seat),persona(seat),game.rand);
 const canAct = () => screen==='you' && !frozen && !game.turn && game.phase==='bid';
 const afterCall = () => screen==='call' || screen==='reveal';
+const duration = ms => quick ? ms/20 : ms;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+function clearFlight() {
+  flight?.remove();
+  flight=null;
+}
+addEventListener('resize',clearFlight);
+reduced.addEventListener('change',clearFlight);
+function flyNumber(value,source,target,ms) {
+  clearFlight();
+  if (frozen || reduced.matches || !source?.animate) return;
+  const from=source.getBoundingClientRect(), to=target.getBoundingClientRect();
+  const number=document.createElement('span');
+  number.className='flying';
+  number.setAttribute('aria-hidden','true');
+  number.textContent=String(value).replace('-', '−');
+  document.body.append(number);
+  flight=number;
+  const center = box => 'translate('+ (box.left+box.width/2) +'px,'+ (box.top+box.height/2) +'px) translate(-50%,-50%)';
+  const animation=number.animate([
+    {transform:center(from)+' scale(.75)'},
+    {transform:center(to)+' scale(1.1)'}
+  ],{duration:duration(ms),easing:'cubic-bezier(.3,0,.55,1)'});
+  animation.onfinish=animation.oncancel=()=>{
+    number.remove();
+    if (flight===number) flight=null;
+  };
+}
+function bounce(el) {
+  if (frozen || reduced.matches) return;
+  el.classList.remove('bounce');
+  void el.getBoundingClientRect();
+  el.classList.add('bounce');
+}
 function cancel() {
   clearTimeout(timer);
   pending=null;
@@ -773,28 +922,31 @@ function cancel() {
 function advance() {
   const fn=pending;
   cancel();
+  clearFlight();
   fn?.();
 }
 function wait(ms,fn) {
   cancel();
   if (frozen) return;
   pending=fn;
-  if (!$('guide').open) timer=setTimeout(advance,quick?ms/20:ms);
+  if (!$('guide').open) timer=setTimeout(advance,duration(ms));
 }
 function skip() {
   if (frozen || $('guide').open) return;
-  if (afterCall() && !settled) {
-    // 自分の葉っぱを見る前に、早送りで結果まで進まないようにする。
-    if (!counting) {
-      if (!opened || performance.now()-flippedAt>600) advance();
-      return;
-    }
+  if (afterCall()) {
+    if (opened && performance.now()-flippedAt<600) return;
+    if (step==='own' && !opened) return advance();
+    if (step==='secret') return $('next').click();
+    playCue(step);
+  } else if (screen==='reaction' || announcing) {
     cancel();
-    finish();
-  } else if (screen==='cpu' || screen==='reaction' || screen==='deal') advance();
+    clearFlight();
+    turn();
+  } else if (screen==='cpu' || screen==='deal') advance();
 }
 $('help').onclick=()=>{
   clearTimeout(timer);
+  clearFlight();
   $('guide').showModal();
   $('guide').scrollTop=0;
 };
@@ -828,13 +980,14 @@ function deal() {
   view=S.viewFor(game,0);
   tells={};
   decisions={};
-  opened=settled=counting=false;
-  speaking=hintSeat=0;
+  resetStory();
+  opened=settled=announcing=false;
+  hintSeat=0;
   screen='deal';
   for (const seat of view.seats.slice(1)) tells[seat]=S.reaction(S.viewFor(game,seat),persona(seat),game.rand);
   $('round').textContent='第 '+game.round+' 回';
-  $('opening').hidden=$('finish').hidden=$('shout').hidden=true;
-  $('comments').textContent=$('verdict').textContent=$('comparison').textContent=$('live').textContent='';
+  $('tap').hidden=$('opening').hidden=$('finish').hidden=$('shout').hidden=true;
+  $('comments').textContent=$('verdict').textContent=$('declared').textContent=$('total').textContent=$('live').textContent='';
   $('picker').hidden=$('bidding').hidden=$('actions').hidden=$('keys').hidden=false;
   coach('');
   renderStage();
@@ -848,11 +1001,25 @@ function deal() {
 }
 function react() {
   screen='reaction';
-  renderStage();
   coach(teaching?'きみの葉っぱを見た顔。ヒントになるけど、うそつきもいる':'');
   $('status').textContent='みんながあなたの葉っぱを見たよ';
-  fx('wood');
-  wait(teaching?2400:1250,turn);
+  const seats=view.seats.slice(1);
+  function glance(i) {
+    const seat=seats[i], actor=place(seat);
+    focusOn([seat]);
+    actor.querySelector('.portrait').classList.add('glance');
+    if (frozen) return showTell(seat);
+    wait(180,()=>reactToLeaf(i));
+  }
+  function reactToLeaf(i) {
+    const seat=seats[i];
+    showTell(seat);
+    bounce(place(seat).querySelector('.tell'));
+    fx('wood');
+    if (i+1<seats.length) wait(370,()=>glance(i+1));
+    else wait(1120,turn);
+  }
+  glance(0);
 }
 function coach(text) {
   $('coach').textContent=text;
@@ -861,12 +1028,15 @@ function coach(text) {
 }
 function turn() {
   coach('');
-  speaking=0;
+  announcing=false;
+  clearBubbles();
   const seat=game.turn;
   screen=seat?'cpu':'you';
-  renderStage();
+  for (const other of view.seats.slice(1)) showTell(other);
+  focusOn(seat?[seat]:[]);
   renderBid();
   if (!seat) {
+    bounce($('status'));
     turnStarted=performance.now();
     if (teaching) {
       coach('合計をこえない数を言おう。前の人が言いすぎなら「まゆつば！」');
@@ -876,6 +1046,7 @@ function turn() {
     fx('wood');
     return;
   }
+  face(seat,'think');
   if (frozen) return;
   const move=choose(seat);
   const doubt=Math.max(0,1-Math.abs(move.over-persona(seat).nerve)/.5);
@@ -890,14 +1061,30 @@ function declare(n) {
   const seat=game.turn;
   S.bid(game,n);
   screen='cpu';
-  speaking=seat;
+  announcing=true;
   hintSeat=seat;
   coach('');
-  $('live').textContent=names(seat)+'が '+n+' と宣言';
+  face(seat,tells[seat]);
+  focusOn([seat]);
+  $('status').textContent='宣言中';
+  renderPicker();
+  const source=speak(seat,n);
   fx('bid');
-  renderStage();
-  renderBid();
-  wait(seat?1000:340,turn);
+  wait(450,sendBid);
+  function sendBid() {
+    $('statement').innerHTML=`<span>${names(seat)}の宣言</span><b></b>`;
+    flyNumber(n,source,$('statement').querySelector('b'),450);
+    wait(450,receiveBid);
+  }
+  function receiveBid() {
+    clearBubbles();
+    focusOn([],$('statement'));
+    const number=$('statement').querySelector('b');
+    number.textContent=n;
+    bounce(number);
+    $('live').textContent=names(seat)+'が '+n+' と宣言';
+    wait(400,turn);
+  }
 }
 
 const clues={big:'おおきい？',small:'ちいさい？',odd:'へんなはっぱ？',calm:'すまし顔'};
@@ -905,27 +1092,54 @@ function faceMark(face) {
   return svg(52,52,oval(26,26,25,24,gold)+
     group(`translate(26 24) rotate(${face==='odd'?-20:0}) scale(.38 .49) translate(-120 -128)`,eyes(face)));
 }
+const place = seat => seat ? $('stage').children[seat-1] : $('self');
+const card = seat => place(seat).querySelector('.card');
+function clearBubbles() {
+  $('table').querySelectorAll('.speak').forEach(el=>el.remove());
+}
+function speak(seat,text) {
+  const el=document.createElement('span');
+  el.className='speak'+(typeof text==='number'?'':' shout');
+  el.textContent=text;
+  (seat?place(seat).querySelector('.portrait'):$('self')).append(el);
+  bounce(el);
+  return el;
+}
+function focusOn(seats=[],paper=null,leafOnly=false) {
+  $('stage').querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
+  $('panel').querySelectorAll('.focus').forEach(el=>el.classList.remove('focus'));
+  for (const seat of seats) {
+    if (!seat) $('self').classList.add('focus');
+    else (leafOnly?card(seat):place(seat)).classList.add('lit');
+  }
+  paper?.classList.add('focus');
+}
+function face(seat,mood) {
+  if (!seat) return;
+  const head=place(seat).querySelector('.head');
+  head.setAttribute('transform',mood==='odd'?'rotate(-11 120 157)':'');
+  head.querySelector('.expression').innerHTML=eyes(mood);
+  head.querySelector('.accent').innerHTML=accent(mood);
+}
+function showTell(seat) {
+  const el=place(seat), tell=tells[seat];
+  const mark=el.querySelector('.tell');
+  if (mark.firstElementChild) return;
+  face(seat,tell);
+  mark.innerHTML=faceMark(tell)+clues[tell];
+  el.setAttribute('aria-label',el.getAttribute('aria-label')+'。'+clues[tell]);
+}
 function renderStage() {
-  const result=game.result;
-  const life=settled?game.players.map(p=>p.lives):view.lives;
   $('stage').innerHTML=game.players.slice(1).map(({id,name},i)=>{
-    const seat=i+1, key=view.seen[seat], tell=screen==='deal'?null:tells[seat];
-    const involved=result && [result.caller,result.bidder].includes(seat);
-    const thinking=screen==='cpu' && !speaking && game.turn===seat;
-    const face=settled && involved ? (seat===result.loser?'lose':'win') : thinking?'think':tell||'calm';
-    const state=!key?'out':involved||thinking||speaking===seat?'lit':result?'dim':'';
-    const bubble=speaking===seat ? `<span class="speak">${S.lastBid(game)}</span>` : '';
-    const mark=tell ? faceMark(tell)+clues[tell] : key?'…':'おやすみ';
-    const caption=key ? name+'、'+label(key)+'、ろうそく '+life[seat]+' 本。'+(tell?clues[tell]:'') : name+'、おやすみ';
-    return `<button class="beast ${state}" data-seat="${seat}" aria-label="${caption}" ${!key||result?'disabled':''}>
-      <span class="portrait ${screen==='reaction'?'glance':''}">${animal(id,face,key,screen==='deal',i*90)}${bubble}</span>
-      <span class="identity">${name}${candles(life[seat])}</span>
-      <span class="trait">${traits[id][1]}</span><span class="tell">${mark}</span></button>`;
+    const seat=i+1, key=view.seen[seat];
+    const caption=key ? name+'、'+label(key)+'、ろうそく '+view.lives[seat]+' 本' : name+'、おやすみ';
+    return `<button class="beast ${key?'':'out'}" data-seat="${seat}" aria-label="${caption}" ${key?'':'disabled'}>
+      <span class="portrait">${animal(id,'calm',key,!frozen,i*90)}</span>
+      <span class="identity">${name}${candles(view.lives[seat])}</span>
+      <span class="trait">${traits[id][1]}</span><span class="tell">${key?'…':'おやすみ'}</span></button>`;
   }).join('');
-  const own=opened?result.keys[0]:null;
-  $('self').classList.toggle('duel',!!result && (!result.caller || !result.bidder));
-  $('self').innerHTML=svg(155,86,leaf(own,screen==='deal',250))+candles(life[0])+
-    `<span class="sr">あなたの葉っぱは${own?label(own):'裏向き'}、ろうそく ${life[0]} 本</span>`;
+  $('self').innerHTML=svg(155,86,group('',leaf(null,!frozen,250),'card'))+candles(view.lives[0])+
+    `<span class="sr">あなたの葉っぱは裏向き、ろうそく ${view.lives[0]} 本</span>`;
 }
 function hint(seat) {
   hintSeat=seat;
@@ -947,9 +1161,9 @@ function renderBid() {
   hint(hintSeat);
   $('history').innerHTML=game.bids.map(({seat,n})=>`<span>${names(seat)} ${n}</span>`).join('');
   $('history').scrollLeft=$('history').scrollWidth;
-  $('status').classList.toggle('mine',screen==='you');
+  $('status').classList.toggle('focus',screen==='you');
   $('status').textContent=screen==='deal'?'葉っぱを配っているよ':screen==='you'?'あなたの番':
-    speaking?names(speaking)+'が '+last.n+' と言った！':names(game.turn)+'が考え中…　タップで早送り';
+    names(game.turn)+'が考え中…　タップで早送り';
   $('seen').innerHTML='あなたに見えている合計: <b>'+sum+'</b>'+(extras.length?'<small>'+extras.map(name=>'<span>'+name+'（'+effects[name]+'）</span>').join(' ')+'</small>':'');
   picked=last?last.n+1:Math.max(1,sum);
   renderPicker();
@@ -976,127 +1190,171 @@ function challenge() {
   stats.hits+=delta.hits;
   stats.bluffs+=delta.bluffs;
   screen='call';
-  speaking=0;
+  clearBubbles();
+  focusOn();
+  face(result.caller,tells[result.caller]);
+  for (const seat of view.seats.slice(1)) place(seat).disabled=true;
   $('live').textContent=names(result.caller)+'が、まゆつば！';
-  $('shout').hidden=false;
-  $('actions').hidden=$('keys').hidden=$('bidding').hidden=true;
-  $('opening').hidden=false;
-  $('status').classList.remove('mine');
-  $('status').textContent=names(result.caller)+'「'+names(result.bidder)+'の '+result.bid+' は言いすぎ！」';
-  $('verdict').textContent='';
-  $('seen').textContent='';
-  $('picker').hidden=true;
-  compare('？');
-  fx('call');
-  wait(650,()=>{
-    $('shout').hidden=true;
-    screen='reveal';
-    renderStage();
-    $('status').textContent='あなたの葉っぱは…';
-    fx('wood');
-    wait(900,flip);
-  });
+  $('actions').hidden=$('keys').hidden=$('bidding').hidden=$('picker').hidden=true;
+  $('opening').hidden=$('tap').hidden=false;
+  $('status').textContent=$('seen').textContent='';
+  $('total').textContent='？';
+  cues=opening(result);
+  playCue();
 }
-function compare(total) {
-  $('comparison').innerHTML=`宣言 <b>${game.result.bid}</b> <i>／</i> 合計 <b>${total}</b>`;
+function resetStory() {
+  cancel();
+  clearFlight();
+  focusOn();
+  step=$('table').dataset.step='';
+  cues=[];
 }
-function flip() {
-  const own=game.result.keys[0], {sum,extras}=visible(view);
-  opened=true;
-  flippedAt=performance.now();
-  renderStage();
-  $('self').firstElementChild.classList.add('flip');
-  $('status').textContent='あなたの葉っぱは '+label(own)+'！';
-  $('seen').innerHTML='見えていた <b>'+sum+'</b>'+(extras.length?'（'+extras.join('・')+'）':'')+
-    ' ＋ あなた <b>'+label(own)+'</b>'+(special[own]?'（'+effects[label(own)]+'）':'')+'<div>ってことは…？</div>';
-  $('verdict').textContent='タップで合計を数える';
-  fx('leaf');
-  fx('drum');
-  wait(2400,reveal);
+function playCue(skipStep) {
+  cancel();
+  clearFlight();
+  while (cues.length && cues[0].step===skipStep) showCue(cues.shift(),false);
+  const cue=cues.shift();
+  if (!cue) return;
+  showCue(cue,!frozen);
+  if (cues.length) wait(cue.ms,playCue);
 }
-function reveal() {
-  counting=true;
-  $('verdict').textContent='タップで結果を見る';
-  const {keys,seats,steps}=game.result;
-  const queue=[];
-  let sum=0;
-  function highlight(seat) {
-    for (const button of $('stage').children) {
-      button.classList.toggle('counting',Number(button.dataset.seat)===seat);
+function showCue(cue,animate) {
+  const {keys,caller,bidder,bid,over,loser,drawn}=game.result;
+  const {action,seat,total,kind,target}=cue;
+  if (step!==cue.step) {
+    step=$('table').dataset.step=cue.step;
+    if (step==='count') {
+      $('seen').textContent='';
+      $('status').textContent='合計を数えるよ';
     }
   }
-  for (const index of keys.keys()) {
-    queue.push(()=>{
-      const key=keys[index];
-      highlight(seats[index]);
-      sum+=S.TYPE[key].value;
-      $('status').textContent=names(seats[index])+'の葉っぱは '+label(key);
-      $('seen').textContent=key==='moon'?'つきよ。次の回は全部混ぜ直すよ':special[key]?'特別な葉っぱはあとで計算するよ':'数字を足しているよ';
-      compare(sum);
-    });
-  }
-  for (const step of steps) {
-    queue.push(()=>{
-      highlight(seats[step.index]);
-      let text;
-      if (step.kind==='wind') {
-        sum+=S.TYPE[step.drawn].value;
-        text='かぜ → '+label(step.drawn)+(step.drawn==='moon'?'。次の回は混ぜ直すよ':' に変わった');
-      } else if (step.kind==='wither') {
-        sum-=step.from;
-        text='かれはで '+names(seats[step.index])+'の '+step.from+' が 0 に';
-      } else {
-        sum=step.to;
-        text='ばいばいで '+step.from+' が 2 倍に！';
+  switch (action) {
+    case 'shout':
+      $('shout').hidden=false;
+      fx('call');
+      break;
+    case 'bubbles':
+      $('shout').hidden=true;
+      screen='reveal';
+      focusOn([caller,bidder]);
+      speak(caller,'まゆつば！');
+      speak(bidder,bid);
+      break;
+    case 'flyBid':
+      if (animate) flyNumber(bid,place(bidder).querySelector('.speak'),$('declared'),cue.ms);
+      break;
+    case 'landBid':
+      clearBubbles();
+      $('declared').textContent=bid;
+      focusOn([],$('declared'));
+      if (animate) bounce($('declared'));
+      break;
+    case 'back':
+      focusOn([0]);
+      fx('wood');
+      break;
+    case 'flip': {
+      opened=true;
+      flippedAt=performance.now();
+      turnLeaf(0,keys[0],!frozen);
+      const {sum,extras}=visible(view);
+      $('seen').innerHTML='見えていた <b>'+sum+'</b>'+(extras.length?'（'+extras.join('・')+'）':'')+' ＋ あなた <b>'+label(keys[0])+'</b>';
+      $('live').textContent='あなたの葉っぱは '+label(keys[0])+'！';
+      fx('leaf');
+      break;
+    }
+    case 'wonder':
+      $('seen').insertAdjacentHTML('beforeend','<div>ってことは…？</div>');
+      break;
+    case 'light':
+    case 'later':
+      focusOn([seat],null,true);
+      if (action==='later') {
+        card(seat).insertAdjacentHTML('beforeend',group('translate(85 63)',
+          '<rect width="75" height="29" rx="11" fill="'+ink+'"/><text x="37" y="21" font-size="21" text-anchor="middle" fill="'+cream+'">あとで</text>','later'));
       }
-      $('status').textContent=text;
-      $('seen').textContent='特別な葉っぱを計算中';
-      compare(sum);
-    });
-  }
-  const delay=Math.min(850,3400/queue.length);
-  function next() {
-    if (!queue.length) {
-      verdict();
-      wait(850,finish);
-      return;
+      break;
+    case 'fly':
+      if (animate) flyNumber(cue.value,card(seat).querySelector('text'),$('total'),cue.ms);
+      break;
+    case 'land':
+      focusOn([],$('total'));
+      land(total,animate);
+      break;
+    case 'explain':
+      focusOn([seat],null,true);
+      card(seat).querySelector('.later')?.remove();
+      $('status').textContent=cue.text;
+      $('total').textContent=total;
+      break;
+    case 'apply':
+      if (kind==='wind') turnLeaf(seat,drawn,animate);
+      if (target!==undefined) {
+        card(target).insertAdjacentHTML('beforeend',path('M37 7L121 74M121 7L37 74','none',red,11));
+        focusOn([target],null,true);
+      } else if (kind!=='wind') focusOn([],$('total'));
+      land(total,animate);
+      break;
+    case 'compare':
+      focusOn([],$('opening'));
+      $('status').textContent='';
+      $('total').textContent=total;
+      break;
+    case 'verdict':
+      $('verdict').textContent=over?'言いすぎ！':'セーフ！';
+      if (animate) bounce($('verdict'));
+      break;
+    case 'lose': {
+      settled=true;
+      focusOn([loser]);
+      face(loser,'lose');
+      const lives=game.players[loser].lives;
+      place(loser).querySelector('.candles').outerHTML=candles(lives,animate);
+      if (!loser) $('self').insertAdjacentHTML('beforeend',svg(128,112,
+        oval(64,56,60,52,gold)+group('translate(-56 -80)',eyes('lose')),'class="tears"'));
+      $('status').textContent=names(loser)+'のろうそくが 1 本消えたよ';
+      $('live').textContent=names(caller)+'がまゆつば。'+names(bidder)+'の宣言は '+bid+'、合計は '+game.result.total+'。'+$('verdict').textContent+'。'+$('status').textContent;
+      if (animate) fx(loser===0?'lose':caller===0||bidder===0?'win':'wood');
+      break;
     }
-    queue.shift()();
-    fx('drum');
-    wait(delay,next);
+    case 'comment': {
+      if (seat===1) finish();
+      const row=$('comments').children[seat-1];
+      const line=tells[seat]?secret(keys[0],tells[seat],decisions[seat]):'この回はおやすみだよ';
+      row.innerHTML='<b>'+names(seat)+'</b><span>'+line+'</span>';
+      focusOn([seat],row);
+      if (seat===3) $('next').classList.add('focus');
+      break;
+    }
   }
-  next();
 }
-function verdict() {
-  const {caller,bidder,total,over,bid,loser}=game.result;
-  const winner=over?caller:bidder;
-  compare(total);
-  $('seen').textContent=names(caller)+'が '+names(bidder)+'の宣言を疑ったよ';
-  $('verdict').textContent=(over?'言いすぎ！':bid===total?'ぴったりセーフ！':'セーフ！')+names(winner)+'の勝ち';
-  $('status').textContent=names(loser)+'のろうそくが 1 本'+(settled?'消えた':'消えるよ');
+function turnLeaf(seat,key,animate) {
+  const el=card(seat);
+  el.innerHTML=leaf(key);
+  if (animate) el.firstElementChild.classList.add('flip');
+  if (!seat) $('self').querySelector('.sr').textContent='あなたの葉っぱは '+label(key);
+  else place(seat).setAttribute('aria-label',names(seat)+'、'+label(key));
+}
+function land(total,animate) {
+  $('total').textContent=total;
+  if (animate) {
+    bounce($('total'));
+    fx('drum');
+  }
 }
 function finish() {
-  opened=settled=true;
-  screen='reveal';
-  $('shout').hidden=true;
-  verdict();
-  renderStage();
-  const {keys,loser,drawn,caller,bidder,steps,values,total}=game.result;
+  const {keys,drawn,steps,values,total}=game.result;
   const sum=values.map((n,i)=>(i?'':'<b>')+(n<0?'('+n+')':n)+(i?'':'</b>')).join(' + ');
   const formula=steps.some(step=>step.kind==='double')?'('+sum+') × 2':sum;
   $('seen').innerHTML='あなたの葉っぱは <b>'+label(keys[0])+'</b>'+(drawn?'　かぜ → '+label(drawn):'')+
     '<div>'+formula+' = '+total+'</div>';
+  $('tap').hidden=true;
   $('finish').hidden=false;
-  $('comments').innerHTML=game.players.slice(1).map(({name},i)=>{
-    const seat=i+1;
-    const line=tells[seat]?secret(keys[0],tells[seat],decisions[seat]):'この回はおやすみだよ';
-    return '<b>'+name+'</b><span>'+line+'</span>';
-  }).join('');
+  $('comments').innerHTML=repeat(3,()=>'<div></div>');
   $('next').textContent=game.phase==='over'?'順位を見る':'次のラウンドへ';
-  $('live').textContent=names(caller)+'がまゆつば。'+names(bidder)+'の宣言は '+game.result.bid+'、合計は '+game.result.total+'。'+$('verdict').textContent+'。'+$('status').textContent;
-  fx(loser===0?'lose':caller===0||bidder===0?'win':'wood');
 }
 function end() {
+  resetStory();
   screen='end';
   $('table').hidden=true;
   $('round').textContent='';
@@ -1122,23 +1380,18 @@ $('five').onclick=()=>change(5);
 $('say').onclick=()=>{ if (canAct() && picked<=199) declare(picked) };
 $('call').onclick=()=>{ if (canAct() && game.bids.length) challenge() };
 $('next').onclick=()=>{
-  if (frozen || !settled) return;
+  if (frozen || step!=='secret') return;
   teaching=false;
   if (game.phase==='over') end();
   else deal();
 };
 $('table').addEventListener('click',e=>{
-  if (!e.target.closest('button, #history')) skip();
+  if (!e.target.closest('button, #history') && step!=='secret') skip();
 });
 document.addEventListener('keydown',e=>{
   if ($('guide').open || e.altKey || e.metaKey || e.ctrlKey || e.isComposing) return;
   if (e.target.closest('header') && e.target.matches(':focus-visible') && ['Enter',' '].includes(e.key)) return;
-  if (settled && screen==='reveal' && e.key==='Enter' && !e.repeat && !e.target.closest('button')) {
-    e.preventDefault();
-    $('next').click();
-    return;
-  }
-  if (!['ArrowUp','ArrowDown','Enter',' '].includes(e.key) || screen==='title' || screen==='end' || settled) return;
+  if (!['ArrowUp','ArrowDown','Enter',' '].includes(e.key) || screen==='title' || screen==='end') return;
   e.preventDefault();
   if (e.repeat && (e.key==='Enter' || e.key===' ')) return;
   if (canAct()) {
@@ -1148,13 +1401,13 @@ document.addEventListener('keydown',e=>{
     if (e.key==='ArrowDown') change(-1);
     if (e.key==='Enter') $('say').click();
     if (e.key===' ') $('call').click();
-  } else if (!e.repeat) skip();
+  } else if (e.key==='Enter' || e.key===' ') skip();
 });
 
 if (new URLSearchParams(location.search).has('debug')) {
   function snapshot() {
     return {
-      screen,phase:game?.phase??'ready',round:game?.round??0,turn:game?.turn??0,
+      screen,step,phase:game?.phase??'ready',round:game?.round??0,turn:game?.turn??0,
       lives:game?(settled?game.players.map(p=>p.lives):[...view.lives]):[],
       bids:game?.bids.map(b=>({...b}))??[],canAct:canAct(),seen:{...view?.seen},
       tells:screen==='deal'?{}:{...tells},...(opened?{total:game.result.total}:{})
@@ -1162,7 +1415,7 @@ if (new URLSearchParams(location.search).has('debug')) {
   }
   function show(name) {
     frozen=true;
-    start({seed:3,cast:['tanuki','kitsune','kawauso']});
+    start({seed:name==='special'?4:3,cast:['tanuki','kitsune','kawauso']});
     if (name==='deal') return;
     react();
     if (name==='reaction') return;
@@ -1178,18 +1431,21 @@ if (new URLSearchParams(location.search).has('debug')) {
     }
     if (name==='you') return;
     challenge();
-    if (name==='call') return;
-    finish();
+    if (name==='call' || name==='shout') return;
+    while (cues.length) {
+      const cue=cues.shift();
+      showCue(cue,false);
+      if (name===step && cue.action!=='back' && name!=='secret' && cue.action!=='compare') break;
+    }
     if (name==='end') {
       while (game.phase!=='over') {
         deal();
         while (game.phase==='bid') {
           const move=game.turn?choose(game.turn):{type:'bid',n:S.lastBid(game)+1};
-          if (move.type==='call') challenge();
+          if (move.type==='call') S.call(game);
           else S.bid(game,move.n);
         }
       }
-      finish();
       end();
     }
   }

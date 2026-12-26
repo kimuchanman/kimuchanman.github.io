@@ -27,6 +27,72 @@ function preset(keys, draw) {
   return state;
 }
 
+test('宣言の着地、自分の葉っぱ、左からの加算、判定、種明かしの順に進む', () => {
+  const s = preset(['n12', 'n9', 'n-4', 'n0'], 'n6');
+  S.bid(s, 17);
+  const result = S.call(s);
+  const cues = story.opening(result);
+  assert.deepEqual([...new Set(cues.map(c => c.step))], ['shout','duel','own','count','judge','loser','secret']);
+  assert.deepEqual(Array.from(cues.slice(0,7), c => c.action), ['shout','bubbles','flyBid','landBid','back','flip','wonder']);
+  assert.ok(cues.slice(0,9).every(c => !('total' in c)));
+  assert.deepEqual(Array.from(cues.filter(c => c.action === 'fly'), c => [c.seat,c.value]), [[0,12],[1,9],[2,-4],[3,0]]);
+  assert.deepEqual(Array.from(cues.filter(c => c.action === 'land'), c => c.total), [12,21,17,result.total]);
+  assert.deepEqual(Array.from(cues.slice(-6), c => c.action), ['compare','verdict','lose','comment','comment','comment']);
+  assert.equal(cues.filter(c => c.step !== 'secret').reduce((ms,c) => ms + c.ms, 0), 15300);
+});
+
+test('特殊な葉っぱの全組み合わせと、かぜの引き先ごとに途中の加算と最終値が一致する', () => {
+  const specials = Object.keys(story.special);
+  for (let mask = 1; mask < 2 ** specials.length; mask++) {
+    const hand = specials.filter((key,i) => mask & (1 << i));
+    const draws = hand.includes('wind') ? Object.keys(S.DECK).filter(k => !hand.includes(k)) : ['n1'];
+    for (const draw of draws) {
+      for (const numbers of [['n9','n9','n-4'], ['n-4','n0',draw === 'n-9' ? 'n0' : 'n-9']]) {
+        const keys = [...hand, ...numbers].slice(0,4);
+        const s = preset(keys, draw);
+        S.bid(s, 9);
+        const result = S.call(s);
+        const cues = story.opening(result);
+        assert.deepEqual([...new Set(cues.map(c => c.step))], ['shout','duel','own','count','special','judge','loser','secret']);
+        assert.deepEqual(Array.from(cues.filter(c => c.action === 'later'), c => keys[c.seat]), hand);
+        const cards = keys.slice();
+        const expected = ['wind','moon','wither','double'].filter(k => hand.includes(k) || result.drawn === k);
+        assert.deepEqual(Array.from(cues.filter(c => c.action === 'explain'), c => c.kind), expected);
+        let total = 0;
+        for (const cue of cues) {
+          if (cue.action === 'fly') {
+            assert.equal(S.TYPE[keys[cue.seat]].kind, 'num');
+            total += cue.value;
+          }
+          if (cue.action === 'apply') {
+            assert.equal(cards[cue.seat], cue.kind);
+            if (cue.kind === 'wind') cards[cue.seat] = draw;
+            if (cue.kind === 'wither') {
+              const max = Math.max(0, ...cards.map(k => S.TYPE[k].value));
+              assert.equal(cue.target, max ? cards.indexOf('n' + max) : undefined);
+              if (max) cards[cue.target] = 'n0';
+            }
+            total = cards.reduce((n,k) => n + S.TYPE[k].value, 0) * (cue.kind === 'double' ? 2 : 1);
+          }
+          if ('total' in cue) assert.equal(cue.total, total);
+        }
+        assert.equal(total, result.total);
+        assert.equal(cues.find(c => c.action === 'compare').total, result.total);
+      }
+    }
+  }
+});
+
+test('脱落した席を飛ばし、かぜで引いた最大の数字にかれはを適用する', () => {
+  const s = preset(['wither','n4','wind','n-9'], 'n18');
+  s.players[1].lives = 0;
+  s.turn = 0;
+  S.bid(s, 1);
+  const cues = story.opening(S.call(s));
+  assert.deepEqual(Array.from(cues.filter(c => ['light','later'].includes(c.action)), c => c.seat), [0,2,3]);
+  assert.deepEqual(Array.from(cues.filter(c => c.action === 'apply'), c => [c.seat,c.target,c.total]), [[2,undefined,9],[0,2,-9]]);
+});
+
 test('宣言が合計と同じなら疑った人が負け、次の親になる', () => {
   const s = preset(['n9', 'n1', 'n3', 'n5'], 'n6');
   S.bid(s, 18);
