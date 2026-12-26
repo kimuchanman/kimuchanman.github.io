@@ -106,6 +106,9 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
   font:900 clamp(25px,4.8svh,50px)/1 system-ui; padding:.14em .24em }
 .bounce { animation:bounce .31s ease-out }
 @keyframes bounce { 0% { scale:.82 } 42% { scale:1.14 } 80% { scale:.97 } }
+.speak.snap { transform-origin:bottom left; animation:snap .23s ease-out }
+.beast:last-child .speak.snap { right:0; transform-origin:center right }
+@keyframes snap { 0% { scale:.3; rotate:-16deg } 55% { scale:1.25; rotate:5deg } }
 .identity { white-space:nowrap; display:flex; align-items:center; justify-content:center; gap:4px; font-size:clamp(13px,min(3.55vw,2.55svh),23px) }
 .candles { width:2.8em; height:1.45em; display:inline-block }
 .trait { font-size:clamp(11px,min(3vw,1.85svh),16px); margin:.1em 0 .35em; color:#ffe6ad }
@@ -116,6 +119,7 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
 #panel { width:min(94%,680px); margin:auto; font-size:clamp(13px,2.25svh,20px) }
 #statement { display:flex; justify-content:center; align-items:center; gap:.65em; height:clamp(49px,8svh,86px); font:900 1.16em var(--serif) }
 #statement b,#comparison b { min-width:1.9em; font:900 clamp(38px,7svh,76px)/1 system-ui; color:var(--red); font-variant-numeric:tabular-nums }
+#statement small { font:700 .78em system-ui; padding:.08em .45em; border:1px solid; border-radius:.5em; color:var(--moss) }
 #hint { min-height:1.6em; font-size:clamp(12px,min(3.4vw,2.1svh),18px); color:#505637; overflow-wrap:anywhere }
 #history { white-space:nowrap; overflow-x:auto; scrollbar-width:none; font-size:.85em; min-height:1.85em; color:#63523e; padding:.15em 0 }
 #history span+span:before { content:" → "; color:#98774e }
@@ -339,8 +343,9 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     <div id="numbers"></div>
     <div id="specials"></div>
     <p>数字を足して、かぜ → かれは → ばいばい の順に計算するよ。山が足りなくなったら全部混ぜ直すよ。</p>
-    <h3>顔を読むヒント</h3>
+    <h3>顔と間を読むヒント</h3>
     <p>目がまんまるなら 6 以上、にやっとしたら 1 以下、首をかしげたら特別な葉っぱかも。すまし顔は 2〜5 か、隠しているとき。</p>
+    <p>すぐ答えたら「即答」、長く考えたら「長考」の印がつくよ。</p>
     <div id="personalities"></div>
     <h3>操作</h3>
     <p>↑ ↓ で数を変える。Enter で宣言、Space で「まゆつば！」。相手の番と種明かしの演出はタップかキーで早送りできるよ。</p>
@@ -552,7 +557,7 @@ dialog h2 button { position:absolute; right:4px; top:0 }
 </script>
 <script id="story">
 (() => {
-  const { TYPE, mood } = OdekoSim;
+  const { TYPE, mood, CAST, decide, random } = OdekoSim;
   const special = {
     moon:['つきよ','0 として数える。このラウンドの後に山を全部混ぜ直す'],
     double:['ばいばい','合計が 2 倍になる'],
@@ -567,13 +572,58 @@ dialog h2 button { position:absolute; right:4px; top:0 }
       extras:keys.filter(key => special[key]).map(label)
     };
   }
+  const tempos = {
+    tanuki: {sure: [.30, .65, .05], torn: [0, .25, .75], bluff: [0, .15, .85]},
+    kitsune: {sure: [.10, .45, .45], torn: [.35, .45, .20], bluff: [.70, .25, .05]},
+    kawauso: {sure: [.75, .25, 0], torn: [.20, .25, .55], bluff: [.60, .35, .05]},
+    neko: {sure: [.04, .92, .04], torn: [.04, .92, .04], bluff: [.04, .92, .04]}
+  };
+  function feeling(decision, persona) {
+    if (decision.bluff) return 'bluff';
+    if (decision.type === 'call') return decision.over < persona.nerve + .17 ? 'torn' : 'sure';
+    return decision.over > persona.nerve - .22 ? 'torn' : 'sure';
+  }
+  function tempo(id, mind, rand) {
+    const [snap, normal] = tempos[id][mind], roll = rand();
+    const pace = roll < snap ? 'snap' : roll < snap + normal ? 'normal' : 'long';
+    const [from, to] = {snap: [450, 750], normal: [1700, 2700], long: [3900, 5400]}[pace];
+    return {pace, mind, ms: from + (to - from) * rand()};
+  }
+  function plan(view, rand, seed, round) {
+    const id = view.cast[view.seat], persona = CAST[id];
+    const move = decide(view, persona, rand);
+    // 演出の抽選で次の判断や山札の順を変えない。
+    const rhythm = random(seed ^ (round << 16) ^ (view.seat << 8) ^ view.bids.length);
+    return {...move, id, ...tempo(id, feeling(move, persona), rhythm)};
+  }
+  function timingLine({pace, mind, id, type}) {
+    if (pace === 'snap' && mind === 'bluff') return '即答したけど、はったりだよ！';
+    if (pace === 'long') {
+      if (mind === 'sure' && id === 'kitsune') {
+        return type === 'call' ? '悩んだふり。ほんとは余裕だよ' : '悩んだふり。ほんとは余裕だったよ';
+      }
+      if (mind === 'sure') return 'ゆっくり考えただけだよ';
+      if (mind === 'bluff') return 'どきどきしながら、はったり…';
+      if (mind === 'torn') return 'ほんとに迷ったんだ';
+    }
+    if (pace === 'snap' && mind === 'torn') return '迷ってたけど、勢いで言ったよ';
+    return '';
+  }
   function secret(key, face, decision) {
-    const real = mood(key);
-    const lie = face !== 'calm' && face !== real;
+    const lie = face !== 'calm' && face !== mood(key);
+    const timing = timingLine(decision ?? {});
+    if (decision?.type === 'call') {
+      const percent = Math.round(decision.over * 100) + '%';
+      const doubt = '疑いは' + percent;
+      if (timing) return timing + '。' + doubt;
+      const lead = decision.pace === 'snap' ? '即答。' : '';
+      if (lie) return '顔はうそだよ。' + lead + doubt;
+      return lead + '言いすぎだと思ったよ（' + percent + '）';
+    }
+    if (timing) return (lie ? '顔はうそ。' : '') + timing;
     const lines = {big:'目を丸くしたよ',small:'にやけちゃった',odd:'首をかしげたよ',calm:'顔には出さなかったよ'};
     if (lie) return '顔はうそだよ。' + (decision?.bluff ? decision.n + ' ははったり！' : 'きみは ' + label(key) + ' だもん');
     if (decision?.bluff) return decision.n + ' は、はったりだったよ！';
-    if (decision?.type === 'call') return '言いすぎだと思ったよ（' + Math.round(decision.over * 100) + '%）';
     if (decision && face === 'calm') return decision.n + ' と言ったよ。顔はすましてた';
     return 'きみの ' + label(key) + ' を見て、' + lines[face];
   }
@@ -643,14 +693,14 @@ dialog h2 button { position:absolute; right:4px; top:0 }
     add('secret', 'comment', 0, {seat:3});
     return cues;
   }
-  globalThis.Story = { special, label, visible, secret, tally, opening };
+  globalThis.Story = { special, label, visible, tempos, feeling, tempo, plan, secret, tally, opening };
 })();
 </script>
 <script>
 (() => {
 'use strict';
 const S = OdekoSim;
-const { special, label, visible, secret, tally, opening } = Story;
+const { special, label, visible, plan, secret, tally, opening } = Story;
 const $ = id => document.getElementById(id);
 const svg = (w,h,body,attrs='') => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" ${attrs}>${body}</svg>`;
 const path = (d,fill,stroke='none',w=1) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -660,10 +710,10 @@ const repeat = (count,draw) => Array.from({length:count},(_,i) => draw(i)).join(
 const mirror = body => body + group('translate(240 0) scale(-1 1)',body);
 const ink='#1c2030', cream='#ffefc9', gold='#ffd573', red='#e64d2b';
 const traits = {
-  tanuki:['正直で慎重。顔に出る','正直で慎重'],
-  kitsune:['はったり好き。顔はたいてい逆','顔はたいてい逆'],
-  kawauso:['お調子者で強気。顔に出やすい','強気で顔に出る'],
-  neko:['めったに顔に出ない。よく見ている','顔に出ない観察屋']
+  tanuki:['正直で慎重。困ると手が止まる','正直で慎重'],
+  kitsune:['はったり好き。顔はたいてい逆で、悩んだふりもする','顔はたいてい逆'],
+  kawauso:['お調子者で、すぐ答える。黙ったら本気で困ってる','強気で顔に出る'],
+  neko:['顔にも間にも出ない。よく見ている','顔に出ない観察屋']
 };
 
 function forest() {
@@ -871,14 +921,14 @@ function fx(type) {
   }
 }
 
-let game, view, tells, decisions, stats, screen='title', picked=1, hintSeat=0;
+let game, gameSeed, view, tells, decisions, bidMarks, stats, screen='title', picked=1, hintSeat=0;
 let opened=false, settled=false, flippedAt=0, frozen=false, quick=false, first=!saved('intro'), teaching=false;
 let step='', cues=[], flight, announcing=false;
 let timer, pending, turnStarted=0;
 const names = seat => game.players[seat].name;
 const persona = seat => S.CAST[game.players[seat].id];
-const pace = {tanuki:1.15,kitsune:1,kawauso:.8,neko:1.1};
-const choose = seat => S.decide(S.viewFor(game,seat),persona(seat),game.rand);
+const paceMarks = {snap:'即答',long:'長考'};
+const choose = seat => plan(S.viewFor(game,seat),game.rand,gameSeed,game.round);
 const canAct = () => screen==='you' && !frozen && !game.turn && game.phase==='bid';
 const afterCall = () => screen==='call' || screen==='reveal';
 const duration = ms => quick ? ms/20 : ms;
@@ -919,17 +969,20 @@ function cancel() {
   clearTimeout(timer);
   pending=null;
 }
-function advance() {
-  const fn=pending;
+function advance(fn=pending?.fn) {
   cancel();
   clearFlight();
   fn?.();
 }
-function wait(ms,fn) {
+function resume() {
+  pending.started=performance.now();
+  timer=setTimeout(advance,pending.remaining);
+}
+function wait(ms,fn,skipTo=fn) {
   cancel();
   if (frozen) return;
-  pending=fn;
-  if (!$('guide').open) timer=setTimeout(advance,duration(ms));
+  pending={fn,skipTo,remaining:duration(ms)};
+  if (!$('guide').open) resume();
 }
 function skip() {
   if (frozen || $('guide').open) return;
@@ -942,16 +995,17 @@ function skip() {
     cancel();
     clearFlight();
     turn();
-  } else if (screen==='cpu' || screen==='deal') advance();
+  } else if (screen==='cpu' || screen==='deal') advance(pending?.skipTo);
 }
 $('help').onclick=()=>{
   clearTimeout(timer);
+  if (pending) pending.remaining=Math.max(0,pending.remaining-(performance.now()-pending.started));
   clearFlight();
   $('guide').showModal();
   $('guide').scrollTop=0;
 };
 $('close').onclick=()=>$('guide').close();
-$('guide').onclose=()=>{ if (pending) wait(600,pending) };
+$('guide').onclose=()=>{ if (pending) resume() };
 
 function players() {
   const ids=Object.keys(S.CAST);
@@ -969,6 +1023,7 @@ function start({seed,cast=players()}={}) {
     // 初回は案内を読み終える前に相手同士の勝負が決まらないようにする。
     while (teaching && S.random(seed)()>=.25) seed++;
   }
+  gameSeed=seed;
   game=S.create({seed,cast});
   stats={hits:0,bluffs:0};
   $('home').hidden=$('end').hidden=true;
@@ -980,6 +1035,7 @@ function deal() {
   view=S.viewFor(game,0);
   tells={};
   decisions={};
+  bidMarks={};
   resetStory();
   opened=settled=announcing=false;
   hintSeat=0;
@@ -1030,6 +1086,7 @@ function turn() {
   coach('');
   announcing=false;
   clearBubbles();
+  $('stage').querySelectorAll('.glance').forEach(el=>el.classList.remove('glance'));
   const seat=game.turn;
   screen=seat?'cpu':'you';
   for (const other of view.seats.slice(1)) showTell(other);
@@ -1046,33 +1103,51 @@ function turn() {
     fx('wood');
     return;
   }
-  face(seat,'think');
-  if (frozen) return;
   const move=choose(seat);
-  const doubt=Math.max(0,1-Math.abs(move.over-persona(seat).nerve)/.5);
-  const thinking=game.bids.length ? 1300+2300*doubt : 2000;
-  wait(thinking*pace[game.players[seat].id],()=>{
+  think(seat,move.pace,move.ms,()=>{
+    place(seat).querySelector('.portrait').classList.remove('glance');
     decisions[seat]=move;
     if (move.type==='call') challenge();
-    else declare(move.n);
+    else declare(move.n,move.pace);
   });
+  return move;
 }
-function declare(n) {
+function think(seat,pace,ms,finishMove) {
+  if (pace==='snap') $('status').textContent=names(seat)+'の番';
+  else face(seat,'think');
+  if (pace!=='long') return wait(ms,finishMove);
+  wait(1800,()=>{
+    $('status').textContent=names(seat)+'「うーん…」';
+    place(seat).querySelector('.portrait').classList.add('glance');
+    wait(1100,()=>{
+      place(seat).querySelector('.accent').insertAdjacentHTML('beforeend',
+        path('M199 88C192 101 178 118 195 123C213 127 211 106 199 88Z','#83d9fa',ink,3));
+      wait(ms-2900,finishMove);
+    },finishMove);
+  },finishMove);
+}
+function statement(seat,n,mark) {
+  $('statement').innerHTML=`<span>${names(seat)}の宣言</span><b>${n}</b>`+(mark?`<small>${mark}</small>`:'');
+}
+function declare(n,pace) {
   const seat=game.turn;
   S.bid(game,n);
+  const mark=paceMarks[pace] ?? '';
+  bidMarks[n]=mark;
   screen='cpu';
   announcing=true;
   hintSeat=seat;
   coach('');
   face(seat,tells[seat]);
   focusOn([seat]);
-  $('status').textContent='宣言中';
+  $('status').textContent=pace==='snap'?names(seat)+'、即答！':'宣言中';
+  $('live').textContent=names(seat)+'が '+n+' と宣言'+(mark?'、'+mark:'');
   renderPicker();
-  const source=speak(seat,n);
+  const source=speak(seat,n,pace);
   fx('bid');
   wait(450,sendBid);
   function sendBid() {
-    $('statement').innerHTML=`<span>${names(seat)}の宣言</span><b></b>`;
+    statement(seat,'',mark);
     flyNumber(n,source,$('statement').querySelector('b'),450);
     wait(450,receiveBid);
   }
@@ -1082,7 +1157,6 @@ function declare(n) {
     const number=$('statement').querySelector('b');
     number.textContent=n;
     bounce(number);
-    $('live').textContent=names(seat)+'が '+n+' と宣言';
     wait(400,turn);
   }
 }
@@ -1097,12 +1171,13 @@ const card = seat => place(seat).querySelector('.card');
 function clearBubbles() {
   $('table').querySelectorAll('.speak').forEach(el=>el.remove());
 }
-function speak(seat,text) {
+function speak(seat,text,pace) {
   const el=document.createElement('span');
   el.className='speak'+(typeof text==='number'?'':' shout');
   el.textContent=text;
   (seat?place(seat).querySelector('.portrait'):$('self')).append(el);
-  bounce(el);
+  if (pace==='snap' && !frozen) el.classList.add('snap');
+  else bounce(el);
   return el;
 }
 function focusOn(seats=[],paper=null,leafOnly=false) {
@@ -1157,9 +1232,10 @@ $('stage').onclick=e=>{
 const effects={つきよ:'0',ばいばい:'合計が 2 倍',かれは:'最大が 0 に',かぜ:'開くと変わる'};
 function renderBid() {
   const last=game.bids.at(-1), {sum,extras}=visible(view);
-  $('statement').innerHTML=last ? `<span>${names(last.seat)}の宣言</span><b>${last.n}</b>` : names(game.turn)+'からスタート';
+  if (last) statement(last.seat,last.n,bidMarks[last.n]);
+  else $('statement').textContent=names(game.turn)+'からスタート';
   hint(hintSeat);
-  $('history').innerHTML=game.bids.map(({seat,n})=>`<span>${names(seat)} ${n}</span>`).join('');
+  $('history').innerHTML=game.bids.map(({seat,n})=>`<span>${names(seat)} ${n}${bidMarks[n]?' '+bidMarks[n]:''}</span>`).join('');
   $('history').scrollLeft=$('history').scrollWidth;
   $('status').classList.toggle('focus',screen==='you');
   $('status').textContent=screen==='deal'?'葉っぱを配っているよ':screen==='you'?'あなたの番':
@@ -1194,10 +1270,12 @@ function challenge() {
   focusOn();
   face(result.caller,tells[result.caller]);
   for (const seat of view.seats.slice(1)) place(seat).disabled=true;
-  $('live').textContent=names(result.caller)+'が、まゆつば！';
+  const mark=paceMarks[decisions[result.caller]?.pace] ?? '';
+  $('live').textContent=names(result.caller)+'が、まゆつば！'+mark;
   $('actions').hidden=$('keys').hidden=$('bidding').hidden=$('picker').hidden=true;
   $('opening').hidden=$('tap').hidden=false;
-  $('status').textContent=$('seen').textContent='';
+  $('seen').textContent='';
+  $('status').textContent=mark?names(result.caller)+'、'+mark+'！':'';
   $('total').textContent='？';
   cues=opening(result);
   playCue();
@@ -1237,7 +1315,7 @@ function showCue(cue,animate) {
       $('shout').hidden=true;
       screen='reveal';
       focusOn([caller,bidder]);
-      speak(caller,'まゆつば！');
+      speak(caller,'まゆつば！',decisions[caller]?.pace);
       speak(bidder,bid);
       break;
     case 'flyBid':
@@ -1245,6 +1323,7 @@ function showCue(cue,animate) {
       break;
     case 'landBid':
       clearBubbles();
+      $('status').textContent='';
       $('declared').textContent=bid;
       focusOn([],$('declared'));
       if (animate) bounce($('declared'));
@@ -1419,15 +1498,14 @@ if (new URLSearchParams(location.search).has('debug')) {
     if (name==='deal') return;
     react();
     if (name==='reaction') return;
-    turn();
+    let move=turn();
     if (name==='cpu') return;
     while (game.turn) {
       const seat=game.turn;
-      const move=choose(seat);
-      if (move.type==='call') break;
       decisions[seat]=move;
-      declare(move.n);
-      turn();
+      if (move.type==='call') break;
+      declare(move.n,move.pace);
+      move=turn();
     }
     if (name==='you') return;
     challenge();
