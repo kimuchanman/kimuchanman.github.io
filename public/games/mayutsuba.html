@@ -76,6 +76,10 @@ h1 { width:min(87vw,76svh); margin:auto 0; filter:drop-shadow(0 5px #0e192c) }
 .beast:nth-child(3) .breathe { animation-delay:-1.5s }
 @keyframes breath { to { transform:scale(.992,1.025) } }
 .glance { animation:look .95s ease both }
+.ponder>* { animation:ponder 1.2s ease-in-out infinite }
+.ponder>:nth-child(2) { animation-delay:.2s }
+.ponder>:nth-child(3) { animation-delay:.4s }
+@keyframes ponder { 0%,70%,100% { opacity:.25 } 35% { opacity:1 } }
 @keyframes look { 30%,75% { transform:translateY(5px) } }
 .fall { animation:fall .68s cubic-bezier(.2,.6,.3,1) backwards }
 @keyframes fall { from { transform:translate(27px,-190px) rotate(-40deg); opacity:0 } 48% { transform:translate(-16px,-59px) rotate(15deg) } }
@@ -123,6 +127,12 @@ output { font:900 clamp(26px,4.4svh,48px)/1 system-ui }
 #shout { position:fixed; inset:0; z-index:4; display:grid; place-content:center; background:#0c153579; pointer-events:none }
 #shout>div { width:min(97vw,96svh); transform:rotate(-7deg); animation:pop .24s ease-out }
 @keyframes pop { from { transform:scale(1.6) rotate(-12deg); opacity:0 } }
+#table:has(#opening:not([hidden]) ~ #finish[hidden]) #hand { flex-direction:column; gap:4px }
+#table:has(#opening:not([hidden]) ~ #finish[hidden]) #self { width:min(70%,300px); max-width:none }
+#table:has(#opening:not([hidden]) ~ #finish[hidden]) #self>svg:first-child { height:clamp(92px,17svh,168px) }
+#table:has(#opening:not([hidden]) ~ #finish[hidden]) #controls { width:100%; min-height:3.6em }
+.flip { animation:flip .55s cubic-bezier(.3,1.5,.6,1) }
+@keyframes flip { from { transform:scaleX(0) } 55% { transform:scale(1.18) } }
 #comparison { display:flex; justify-content:center; align-items:center; gap:.45em; font:900 1.1em var(--serif); min-height:8svh }
 #comparison b { font-size:clamp(32px,6.6svh,66px) }
 #comparison i { color:#ad8b55; font-style:normal }
@@ -672,7 +682,7 @@ function animal(id,face,key,falling=false,delay=0) {
   const mask = ears + path(head,coat,ink,6)+marks+path('M38 152Q49 178 113 183Q57 185 38 152',ink)+
     mirror(oval(65,142,13,6,'#fc79688c'))+whiskers+nose+eyes(face);
   const accent = face==='big'?path('M204 55L214 27L227 34ZM212 61L233 49L236 60Z',gold,ink,2):
-    face==='think'?repeat(3,i=>oval(194+i*14,47-i*6,4+i,4+i,cream)):'';
+    face==='think'?group('',repeat(3,i=>oval(194+i*14,47-i*6,4+i,4+i,cream)),'ponder'):'';
   return svg(240,224,oval(120,214,104,9,'#0c132973')+group('',kimono+
     group(face==='odd'?'rotate(-11 120 157)':'',mask+(key?group('translate(43 1)',leaf(key,falling,delay)):'')+accent),'breathe'));
 }
@@ -748,10 +758,11 @@ function fx(type) {
 }
 
 let game, view, tells, decisions, stats, screen='title', picked=1, hintSeat=0, speaking=0;
-let opened=false, settled=false, frozen=false, quick=false, first=!saved('intro'), teaching=false;
+let opened=false, settled=false, counting=false, flippedAt=0, frozen=false, quick=false, first=!saved('intro'), teaching=false;
 let timer, pending, turnStarted=0;
 const names = seat => game.players[seat].name;
 const persona = seat => S.CAST[game.players[seat].id];
+const pace = {tanuki:1.15,kitsune:1,kawauso:.8,neko:1.1};
 const choose = seat => S.decide(S.viewFor(game,seat),persona(seat),game.rand);
 const canAct = () => screen==='you' && !frozen && !game.turn && game.phase==='bid';
 const afterCall = () => screen==='call' || screen==='reveal';
@@ -773,6 +784,11 @@ function wait(ms,fn) {
 function skip() {
   if (frozen || $('guide').open) return;
   if (afterCall() && !settled) {
+    // 自分の葉っぱを見る前に、早送りで結果まで進まないようにする。
+    if (!counting) {
+      if (!opened || performance.now()-flippedAt>600) advance();
+      return;
+    }
     cancel();
     finish();
   } else if (screen==='cpu' || screen==='reaction' || screen==='deal') advance();
@@ -812,7 +828,7 @@ function deal() {
   view=S.viewFor(game,0);
   tells={};
   decisions={};
-  opened=settled=false;
+  opened=settled=counting=false;
   speaking=hintSeat=0;
   screen='deal';
   for (const seat of view.seats.slice(1)) tells[seat]=S.reaction(S.viewFor(game,seat),persona(seat),game.rand);
@@ -863,7 +879,8 @@ function turn() {
   if (frozen) return;
   const move=choose(seat);
   const doubt=Math.max(0,1-Math.abs(move.over-persona(seat).nerve)/.5);
-  wait(600+1400*doubt,()=>{
+  const thinking=game.bids.length ? 1300+2300*doubt : 2000;
+  wait(thinking*pace[game.players[seat].id],()=>{
     decisions[seat]=move;
     if (move.type==='call') challenge();
     else declare(move.n);
@@ -880,7 +897,7 @@ function declare(n) {
   fx('bid');
   renderStage();
   renderBid();
-  wait(seat?800:340,turn);
+  wait(seat?1000:340,turn);
 }
 
 const clues={big:'おおきい？',small:'ちいさい？',odd:'へんなはっぱ？',calm:'すまし顔'};
@@ -966,8 +983,8 @@ function challenge() {
   $('opening').hidden=false;
   $('status').classList.remove('mine');
   $('status').textContent=names(result.caller)+'「'+names(result.bidder)+'の '+result.bid+' は言いすぎ！」';
-  $('verdict').textContent='タップで結果を見る';
-  $('seen').textContent='あなたの葉っぱは最後に開くよ';
+  $('verdict').textContent='';
+  $('seen').textContent='';
   $('picker').hidden=true;
   compare('？');
   fx('call');
@@ -975,13 +992,31 @@ function challenge() {
     $('shout').hidden=true;
     screen='reveal';
     renderStage();
-    wait(480,reveal);
+    $('status').textContent='あなたの葉っぱは…';
+    fx('wood');
+    wait(900,flip);
   });
 }
 function compare(total) {
   $('comparison').innerHTML=`宣言 <b>${game.result.bid}</b> <i>／</i> 合計 <b>${total}</b>`;
 }
+function flip() {
+  const own=game.result.keys[0], {sum,extras}=visible(view);
+  opened=true;
+  flippedAt=performance.now();
+  renderStage();
+  $('self').firstElementChild.classList.add('flip');
+  $('status').textContent='あなたの葉っぱは '+label(own)+'！';
+  $('seen').innerHTML='見えていた <b>'+sum+'</b>'+(extras.length?'（'+extras.join('・')+'）':'')+
+    ' ＋ あなた <b>'+label(own)+'</b>'+(special[own]?'（'+effects[label(own)]+'）':'')+'<div>ってことは…？</div>';
+  $('verdict').textContent='タップで合計を数える';
+  fx('leaf');
+  fx('drum');
+  wait(2400,reveal);
+}
 function reveal() {
+  counting=true;
+  $('verdict').textContent='タップで結果を見る';
   const {keys,seats,steps}=game.result;
   const queue=[];
   let sum=0;
@@ -990,14 +1025,10 @@ function reveal() {
       button.classList.toggle('counting',Number(button.dataset.seat)===seat);
     }
   }
-  for (const index of [...keys.keys()].slice(1).concat(0)) {
+  for (const index of keys.keys()) {
     queue.push(()=>{
       const key=keys[index];
       highlight(seats[index]);
-      if (index===0) {
-        opened=true;
-        renderStage();
-      }
       sum+=S.TYPE[key].value;
       $('status').textContent=names(seats[index])+'の葉っぱは '+label(key);
       $('seen').textContent=key==='moon'?'つきよ。次の回は全部混ぜ直すよ':special[key]?'特別な葉っぱはあとで計算するよ':'数字を足しているよ';
@@ -1023,7 +1054,7 @@ function reveal() {
       compare(sum);
     });
   }
-  const delay=Math.min(1080,3400/queue.length);
+  const delay=Math.min(850,3400/queue.length);
   function next() {
     if (!queue.length) {
       verdict();
@@ -1051,9 +1082,9 @@ function finish() {
   verdict();
   renderStage();
   const {keys,loser,drawn,caller,bidder,steps,values,total}=game.result;
-  const sum=values.map(n=>n<0?'('+n+')':n).join(' + ');
+  const sum=values.map((n,i)=>(i?'':'<b>')+(n<0?'('+n+')':n)+(i?'':'</b>')).join(' + ');
   const formula=steps.some(step=>step.kind==='double')?'('+sum+') × 2':sum;
-  $('seen').innerHTML='あなたの葉っぱは '+label(keys[0])+(drawn?'　かぜ → '+label(drawn):'')+
+  $('seen').innerHTML='あなたの葉っぱは <b>'+label(keys[0])+'</b>'+(drawn?'　かぜ → '+label(drawn):'')+
     '<div>'+formula+' = '+total+'</div>';
   $('finish').hidden=false;
   $('comments').innerHTML=game.players.slice(1).map(({name},i)=>{
