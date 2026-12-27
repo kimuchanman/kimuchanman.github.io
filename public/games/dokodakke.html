@@ -318,7 +318,7 @@ const Sim = (() => {
   function view(s, seat=s.turn) {
     return {
       board:s.board, seat, own:s.dens[seat].slice(), counts:s.dens.map(d=>d.length), left:s.left.slice(),
-      field:s.field.map(Boolean), target:s.open[0]?.value, groups:s.groups.map(g=>g.slice()),
+      field:s.field.map(Boolean), open:s.open, target:s.open[0]?.value, groups:s.groups.map(g=>g.slice()),
       memory:s.memory[seat], profile:s.profiles[seat],
       key:s.seed + 101*s.turns + 17*s.open.length + seat
     };
@@ -348,30 +348,53 @@ const Sim = (() => {
     }
     return options;
   }
+  const sum = list => list.reduce((n,x)=>n+x,0);
+  function unseen(v) {
+    const pool=[0,...Array(12).fill(3)];
+    for (const n of v.groups.flat()) pool[n]=0;
+    for (const n of [...v.open.map(o=>o.value),...range(totalNuts).map(id=>known(v,id))]) if (n && pool[n]) pool[n]--;
+    return pool;
+  }
+  // 巣穴は小さい順なので、見えている実に挟まれた数字だけが候補になる。
+  function chances(v, pool, place, skip=0) {
+    const {firstField,denSize}=v.board;
+    if (place>=firstField) return pool.map(n=>n/(sum(pool)||1));
+    const seat=place>>1, step=place%2 ? -1 : 1;
+    const start=denSize*seat+v.left[seat], end=start+v.counts[seat];
+    const seen=id=>Math.floor(id/denSize)===seat ? known(v,id) ?? v.open.find(o=>o.id===id)?.value : undefined;
+    const first=slot(v,place)+skip*step;
+    let last=first;
+    while (last>=start && last<end && !known(v,last)) last+=step;
+    const size=Math.abs(last-first);
+    const near=seen(first-step) ?? (step>0 ? 1 : 12), far=seen(last) ?? (step>0 ? 12 : 1);
+    const between=n=>sum(pool.filter((_,i)=>(i-n)*step>=0 && (far-i)*step>=0));
+    const total=between(near);
+    if (!size || total<size) return pool.map(()=>0);
+    const allFrom=n=>range(size).reduce((p,i)=>p*Math.max(0,between(n)-i)/(total-i),1);
+    return pool.map((_,n)=>n && (n-near)*step>=0 ? allFrom(n)-allFrom(n+step) : 0);
+  }
   function decide(v) {
     const rand = random(v.key);
-    const options = choices(v);
-    function rank({place,value}) {
-      if (v.target && value===v.target) return 20;
-      if (v.target && value) return -10;
-      if (value) {
-        const total = options.reduce((n,o)=>n+(o.value===value ? o.copies : 0),0);
-        if (total>=3) return wins([...v.groups[v.seat],value]) ? 30 : 20;
-        if (total===2) return 4;
-      }
-      if (place>=v.board.firstField) return value ? 0 : .6;
-      const low = place%2===0;
-      if (v.target) return (v.target<=6)===low ? 1 : -.7;
-      return value ? Math.abs(value-6.5)*.19 : 1;
+    const options = choices(v), pool = unseen(v);
+    const held = n => sum(options.filter(o=>o.value===n).map(o=>o.copies));
+    const prize = n => wins([...v.groups[v.seat],n]) ? 1.6 : 1;
+    function rank({place,value,copies}) {
+      if (v.target && value && value!==v.target) return -10;
+      if (value && held(value)>=3-v.open.length) return 20*prize(value);
+      const odds = chances(v,pool,place,value ? copies : 0);
+      if (value) return odds[value] && (v.target || held(value)===2) ? odds[value]*prize(value) : -1;
+      if (v.target) return odds[v.target];
+      // 予想の実を先に掘れば、外れても出た数字を探し直せるうえ、覚えた場所を人に見せずに済む。
+      return sum(odds.map((p,n)=>p*[.05,.25,prize(n)][Math.min(2,held(n))]));
     }
     let best = -Infinity, pick;
     for (const o of options) {
-      const score = rank(o)+rand()*1.5;
+      const score = rank(o)+rand()*.25;
       if (score>best) { best=score; pick=o; }
     }
     const {place,value} = pick;
     const recall = value!=null && (place>=v.board.firstField || (place>>1)!==v.seat);
-    const mind = value ? 'sure' : best>1.8 ? 'maybe' : 'guess';
+    const mind = value ? 'sure' : best>.35 ? 'maybe' : 'guess';
     const bluff = !value && rand()<v.profile.bluff;
     return {place, value, recall, mind, bluff};
   }

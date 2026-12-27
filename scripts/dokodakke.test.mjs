@@ -249,6 +249,51 @@ test('5人で1000試合とも勝者が決まり、記憶がいい順に勝率が
   assert.ok(human>squirrel && squirrel>fox && fox>bear && bear>rabbit);
 });
 
+test('覚えている実のすぐ奥が一番有望なら、手前の実から掘る',()=>{
+  const s=S.create(50);
+  s.turn=1;
+  s.memory[1]={20:11,27:11};
+  const move=S.decide(S.view(s));
+  assert.equal(move.value,11);
+  assert.equal(S.dig(s,move).open[0].value,11);
+});
+
+for (const players of [4,5]) test(`${players}人で2個わかっている数字は、先に3個目の予想を掘る。当たれば残りを、外れたら出た数字を追う`,()=>{
+  const seen={hit:0,chase:0};
+  for (let seed=1;seed<=400;seed++) {
+    const s=S.create(seed,S.perfect,players);
+    const {fieldOffset,denSize}=s.board;
+    s.turn=1;
+    const [n]=s.field;
+    const pair=s.field.flatMap((value,i)=>value===n ? [i] : []);
+    const own=s.dens[1], trio=own.some((value,i)=>value===own[i+2]);
+    if (pair.length!==2 || own.includes(n) || trio) continue;
+    s.memory[1]={[fieldOffset+pair[0]]:n,[fieldOffset+pair[1]]:n};
+    const move=S.decide(S.view(s));
+    assert.equal(move.value,undefined,`seed=${seed}`);
+
+    let t=S.dig(s,move);
+    const got=t.open[0].value;
+    if (got===n) {
+      t=S.dig(t,S.decide(S.view(t)));
+      t=S.dig(t,S.decide(S.view(t)));
+      assert.equal(t.phase,'match');
+      seen.hit++;
+      continue;
+    }
+    const twins=t.dens.flatMap((den,i)=>i===1 ? [] : [[den[0],t.left[i]],[den.at(-1),t.left[i]+den.length-1]]
+      .filter(([value])=>value===got).map(([,at])=>i*denSize+at));
+    if (twins.length!==2) continue;
+    for (const id of twins) t.memory[1][id]=got;
+    t=S.dig(t,S.decide(S.view(t)));
+    t=S.dig(t,S.decide(S.view(t)));
+    assert.equal(t.phase,'match');
+    seen.chase++;
+  }
+  console.log(`${players}人 予想が当たった ${seen.hit} 外れて別の数字を追った ${seen.chase}`);
+  assert.ok(seen.hit>=5 && seen.chase>=1);
+});
+
 test('種明かしは実際に覚えて当てた回数、取り違え、顔が逆だった回数だけを伝える',()=>{
   let s=S.create(27);
   const facts=s.records.map(()=>[0,0,0]);
@@ -313,5 +358,5 @@ test('最後の全公開は配ったときの36個と残りの実に一致し、
     kinds[chased.some(m=>m.ids.length===2)?'two':'one']++;
   }
   console.log('最後に光らせる実',JSON.stringify(kinds));
-  assert.ok(kinds.two>150);
+  assert.ok(Object.values(kinds).every(n=>n>=20));
 });
