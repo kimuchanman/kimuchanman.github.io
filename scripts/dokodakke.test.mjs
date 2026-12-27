@@ -187,7 +187,7 @@ test('公開した原っぱの位置だけを覚え、隣への取り違えと�
   assert.equal(next.memory[1][29],undefined);
   assert.equal(next.memory[1][28]??next.memory[1][30],s.field[1]);
   assert.equal(next.records[1].mixed,1);
-  assert.match(story.secret(next,1),/隣と混同 1回/);
+  assert.equal(story.secret(next,1)[1],1);
   assert.equal(next.memory[0][29],s.field[1]);
 });
 
@@ -266,6 +266,50 @@ test('種明かしは実際に覚えて当てた回数、取り違え、顔が�
   for (let i=1;i<=3;i++) {
     const [hits,,lies]=facts[i];
     const swaps=s.records[i].mixed;
-    assert.equal(story.secret(s,i),`覚えて正解 ${hits}回・隣と混同 ${swaps}回・顔が逆 ${lies}回`);
+    assert.deepEqual([...story.secret(s,i)],[hits,swaps,lies]);
   }
+});
+
+test('最後の全公開は配ったときの36個と残りの実に一致し、探していた実の場所を正しく示す',()=>{
+  const kinds={two:0,one:0,seven:0,none:0};
+  for (const players of [4,5]) for (let seed=1;seed<=150;seed++) {
+    const first=S.create(seed,S.animals[2],players);
+    const {denSize,fieldOffset}=first.board;
+    const dealt=[...first.dens.flat(),...first.field];
+    let s=first;
+    const misses=[];
+    while (s.winner===null) {
+      if (s.phase==='dig') s=S.dig(s,S.decide(S.view(s)));
+      else {
+        if (s.phase==='miss' && !s.turn) misses.push({value:s.open[0].value,ids:s.open.slice(0,-1).map(o=>o.id)});
+        s=S.settle(s);
+      }
+    }
+    assert.deepEqual(JSON.parse(JSON.stringify(s.chases)),JSON.parse(JSON.stringify(misses)));
+    const {dens,field}=story.buried(s);
+    const all=[...dens.flat(),...field];
+    assert.deepEqual(all.map(n=>n.id),dealt.map((_,i)=>i));
+    assert.deepEqual(all.map(n=>n.value),dealt);
+    dens.forEach((d,i)=>assert.deepEqual(Array.from(d.filter(n=>!n.gone),n=>n.value),[...s.dens[i]]));
+    assert.deepEqual(Array.from(field,n=>n.gone?null:n.value),[...s.field]);
+
+    const cues=story.finale(s), found=story.sought(s);
+    assert.deepEqual(Array.from(cues.filter(c=>c.step==='unearth'),c=>c.area),Array.from({length:players},(_,i)=>i));
+    if (!found) { kinds.none++; continue; }
+    assert.equal(cues.at(-1).step,'sought');
+    for (const id of found.ids) {
+      assert.equal(all[id].value,found.value);
+      assert.equal(all[id].gone,false);
+      assert.ok(id>=denSize);
+      const place=id>=fieldOffset ? '「'+story.signs[id-fieldOffset]+'」' : story.names[Math.floor(id/denSize)]+'の巣穴';
+      assert.ok(found.line.includes(place));
+    }
+    const chased=misses.filter(m=>m.value===found.value && !found.ids.some(id=>m.ids.includes(id)));
+    if (found.line.startsWith('あなたが探してた')) {
+      assert.ok(chased.length);
+      kinds[chased.some(m=>m.ids.length===2)?'two':'one']++;
+    } else { assert.equal(found.value,7); kinds.seven++; }
+  }
+  console.log('最後に光らせる実',JSON.stringify(kinds));
+  assert.ok(kinds.two>150);
 });
