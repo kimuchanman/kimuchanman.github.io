@@ -415,7 +415,7 @@ const Story = (() => {
   }
   function secret(s,i) {
     const {recall,mixed,lies,bluff}=s.records[i];
-    return '覚えて正解 '+recall+'回・隣と混同 '+mixed+'回・顔のうそ '+lies+'回・はったり '+bluff+'回';
+    return '覚えて正解 '+recall+'回・隣と混同 '+mixed+'回・顔が逆 '+lies+'回・はったり '+bluff+'回';
   }
   function ending(s) {
     const groups=s.groups[s.winner];
@@ -752,7 +752,13 @@ function choose(place) {
   if (!coached) { coached=true; save('coached',true); }
   dig({place});
 }
-function start(seed=crypto.getRandomValues(new Uint32Array(1))[0]) {
+function newSeed() {
+  let seed=crypto.getRandomValues(new Uint32Array(1))[0];
+  // 初回は、動物の番を見て待つ前に掘り方の案内を出す。
+  while (!coached && Sim.create(seed).turn!==0) seed++;
+  return seed;
+}
+function start(seed=newSeed()) {
   pause();
   pending=null;
   frozen=false;

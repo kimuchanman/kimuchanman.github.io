@@ -181,6 +181,6 @@ test('種明かしは実際に覚えて当てた回数、取り違え、顔の�
   for (let i=1;i<=3;i++) {
     const [hits,,lies,bluffs]=facts[i];
     const swaps=s.records[i].mixed;
-    assert.equal(story.secret(s,i),`覚えて正解 ${hits}回・隣と混同 ${swaps}回・顔のうそ ${lies}回・はったり ${bluffs}回`);
+    assert.equal(story.secret(s,i),`覚えて正解 ${hits}回・隣と混同 ${swaps}回・顔が逆 ${lies}回・はったり ${bluffs}回`);
   }
 });
