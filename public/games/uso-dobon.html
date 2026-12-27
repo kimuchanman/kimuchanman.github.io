@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>うそドボン！</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#113259;--deep:#09234a;--lemon:#ffdb56;--mint:#79f9da;--snow:#f4ffff}
+body{margin:0;background:#0c4479;color:white;font:700 16px/1.4 "Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;user-select:none;-webkit-user-select:none}
+button{color:inherit;font:inherit;cursor:pointer;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:16px;background:#123361;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #ed4685;outline-offset:3px}
+button:active{translate:0 2px}
+svg{display:block;width:100%;height:100%;overflow:visible}
+#sky,#sea,#shore{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:clip}
+#sky{bottom:45%;background:linear-gradient(#101c50,#244590 50%,#75dded)}
+#sea{top:55%;background:linear-gradient(#17adcb,#1181b1 29%,#114982 85%,#122e60)}
+#shore{top:40%;height:21%}
+main{width:min(96%,780px,100dvh);margin:auto;height:100vh;height:100dvh;padding:max(6px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:clamp(4px,1vh,12px);text-align:center}
+header{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:44px}
+header button,#close{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;border:1px solid #93dcff78;border-radius:23px;background:#132957d6}
+header button svg{width:19px;height:19px}
+header button[aria-pressed=true]{background:var(--mint);color:var(--deep)}
+#sound{padding:0}
+.logo{font-weight:1000;letter-spacing:-.055em;transform:rotate(-4deg);margin:0 auto 0 0;color:white;text-shadow:0 3px 0 #167ea5,0 5px 0 #0b244e;font-size:clamp(19px,4vw,28px);white-space:nowrap}
+.logo b{color:var(--lemon)}
+section{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center}
+#home{justify-content:center;gap:clamp(12px,3vh,30px)}
+#home .logo{font-size:min(15vw,10dvh,94px);line-height:1.25;margin:0 auto;paint-order:stroke fill;-webkit-text-stroke:.105em var(--deep);text-shadow:0 .09em 0 #16669b,0 .15em 0 var(--deep)}
+#home .logo b{display:inline-block;transform:translateY(.06em) rotate(2deg)}
+#home .tag{font-size:clamp(14px,2.1vh,20px);color:var(--mint);letter-spacing:.14em}
+#hero{width:100%;height:min(41dvh,84vw);max-width:630px}
+#home p{font-size:clamp(16px,2.45vh,24px);line-height:1.6;text-shadow:0 2px 1px #103e70;margin:0}
+.primary{background:var(--lemon);border:3px solid #fff3a8;box-shadow:0 5px 0 #e79423,0 8px 0 #0a315f;color:var(--deep);font-size:clamp(20px,3vh,26px);font-weight:900;min-height:clamp(54px,8vh,72px);border-radius:38px;width:min(78%,360px);margin:0 0 10px}
+#game{width:100%;gap:clamp(5px,1.1dvh,12px)}
+#ribbon{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:clamp(12px,2dvh,16px);background:#08193991;padding:5px 12px;border-radius:20px}
+#current{color:var(--mint)}
+#players{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(4px,1.4vw,12px);width:100%}
+.player{display:flex;flex-direction:column;align-items:center;min-width:0;position:relative;--accent:#ffdb56}
+.player:nth-child(2){--accent:#82e4ff}
+.player:nth-child(3){--accent:#ffad7b}
+.player:nth-child(4){--accent:#deb4ff}
+.bubble{width:94%;margin-bottom:5px;line-height:clamp(26px,4.4dvh,38px);min-height:26px;position:relative;font-size:clamp(12px,2dvh,17px);border-radius:16px;background:white;color:var(--ink)}
+.bubble:after{content:"";position:absolute;bottom:-5px;left:48%;border:6px solid transparent;border-top-color:inherit;border-bottom:0}
+.bubble:empty{visibility:hidden}
+.player[data-mode=roll] .bubble{background:var(--lemon);border-color:var(--lemon);font-size:clamp(18px,3dvh,26px)}
+.player[data-mode=call] .bubble{background:#ff6983;color:#24153b;border-color:#ff6983}
+.bubble{border-color:white}
+.portrait{position:relative;height:clamp(60px,10.4dvh,108px);width:100%;z-index:1}
+.portrait:before{content:"";position:absolute;inset:8% 6% -8%;border-radius:50%;background:radial-gradient(ellipse,#ffffffac,transparent 70%);opacity:0;z-index:-1}
+.stats{width:100%;border-radius:15px;background:#102c59ed;box-shadow:0 3px #081d42;padding:4px 0;font-size:clamp(12px,1.8dvh,16px);line-height:1.35;border:2px solid transparent}
+.stats strong{display:block;font-size:clamp(13px,2dvh,19px);color:var(--accent)}
+.stats small{display:block;color:#cde9ff;font-size:.93em}
+.player[data-mode]:not([data-mode=""]) .portrait:before{opacity:1}
+.player[data-mode]:not([data-mode=""]) .stats{background:#fffce9;color:var(--ink);border-color:var(--accent)}
+.player[data-mode]:not([data-mode=""]) .stats :is(strong,small){color:var(--ink)}
+.player.out .portrait{opacity:.55}
+#bridge{position:relative;width:100%;flex:1;min-height:0;overflow:clip;--tile:clamp(34px,6vh,56px)}
+#tiles{position:absolute;display:grid;grid-template-columns:repeat(10,1fr);width:100%;height:var(--tile);bottom:22%;gap:1px}
+.tile{position:relative;color:#164678;font:900 clamp(14px,2.45dvh,24px)/1 sans-serif}
+.tile b{position:absolute;inset:0 0 23%;display:grid;place-items:center}
+#tile9.on b{font-size:min(3.1vw,19px)}
+.tile.on b{color:#763712}
+#tokens{position:absolute;inset:0 0 calc(22% + var(--tile) * .84);container-type:size}
+.token{position:absolute;bottom:0;width:10%;height:min(10cqw,100cqh,84px);transform-origin:center bottom}
+.token.stack{height:min(10cqw,50cqh,74px)}
+.token.split{width:5%;height:min(5cqw,50cqh,56px)}
+.token.upper{bottom:min(10cqw,50cqh,74px)}
+.token.split.upper{bottom:min(5cqw,50cqh,56px)}
+.token.focus:before{content:"";position:absolute;inset:15% 0 -6%;background:#ffe370;border:2px solid white;border-radius:50%;z-index:-1}
+.token.focus{z-index:2}
+#swim{position:absolute;bottom:0;width:24%;height:65%;z-index:4}
+#console,#resultBox,dialog{background:var(--snow);border:3px solid white;color:var(--ink);box-shadow:0 5px 0 #80cddd,0 8px 0 #082649;border-radius:26px}
+#console{width:100%;height:clamp(188px,29.7dvh,278px);display:flex;flex-direction:column;justify-content:space-evenly;padding:4px clamp(8px,2vw,22px);margin-bottom:6px}
+#message{display:flex;align-items:center;justify-content:center;gap:clamp(9px,2vw,22px)}
+#die{width:clamp(52px,8dvh,84px);aspect-ratio:1;flex:none;display:grid;place-items:center;color:white;border-radius:24%;background:#264776;border:3px solid var(--ink);box-shadow:0 4px 0 #102743;font:1000 clamp(32px,5.8dvh,60px)/1 sans-serif;transform:rotate(-6deg)}
+#die.open{background:#fff;color:#174477;box-shadow:0 4px #80bcd9}
+#die.cross{background:#fff1f1;color:#c32d55}
+#words{min-width:0}
+#line{font-size:clamp(18px,min(5.5vw,3.25dvh),31px);font-weight:900;line-height:1.42}
+#detail,#hint{font-size:clamp(12px,min(3.5vw,2.1dvh),18px);line-height:1.6}
+#hint{color:#155379}
+#actions{display:flex;gap:clamp(6px,1.6vw,13px);margin:0 0 6px}
+#actions button{flex:1;height:clamp(68px,10.5dvh,100px);font-size:clamp(18px,3dvh,26px);border:2px solid #16497a;box-shadow:0 4px #123a67;color:var(--ink);background:#bceeff;font-weight:900;padding:0 2px}
+#actions button.no{background:#ff7b88;color:#37142d}
+#actions button b{display:block;font-size:clamp(27px,4dvh,41px);line-height:1.1}
+#actions button small{display:block;font-size:clamp(13px,2dvh,18px)}
+#actions button .fib{color:#9c2540}
+#actions button .truth{color:#065456}
+#console[data-step=reveal],#console[data-step=judge]{background:#fff3b7}
+#console[data-step=reveal] #die{width:clamp(84px,14dvh,122px);font-size:clamp(56px,9dvh,88px)}
+#console[data-step=splash]{background:#b2f8ff}
+#result{justify-content:center;gap:clamp(12px,2.5dvh,28px)}
+#crown{height:min(17dvh,150px);width:90%}
+#resultBox{width:100%;padding:clamp(10px,2.4vh,24px) 8px}
+h2{font-size:clamp(22px,3.9vh,36px);margin:0}
+#reason{margin:3px 0 14px}
+table{width:100%;border-collapse:collapse;font-size:clamp(12px,min(3.45vw,2vh),18px)}
+th,td{padding:clamp(6px,1.35vh,14px) 2px;border-bottom:1px solid #c0e1ed}
+tr.win{background:#fff1ad}
+caption{font-size:1.2em;color:#076c80}
+dialog{padding:0 18px 16px;width:min(94%,550px);max-height:90dvh;line-height:1.65;font-size:15px}
+dialog::backdrop{background:#061739ba}
+dialog header{position:sticky;top:0;justify-content:space-between;background:var(--snow);padding:10px 0}
+#close{color:white;padding:0 16px}
+h3{color:#05617a;margin:14px 0 4px}
+dialog p{margin:6px 0}
+#cast p{display:flex;gap:10px;align-items:center}
+#cast svg{width:56px;height:54px;flex:none}
+@media(max-width:480px){
+  header{gap:4px}header button{padding:0 9px;font-size:12px}
+  #ribbon{padding:6px 9px}
+  .stats{font-size:12px}
+  #line{font-size:18px}
+  #detail{font-size:12px}
+  #console{height:clamp(186px,29dvh,248px)}
+}
+@media(max-height:600px){
+  .portrait{height:9dvh}.bubble{line-height:23px;min-height:23px}
+  .stats{padding:0}#console{height:165px}#game{gap:3px}
+}
+@keyframes peek{30%,58%{transform:translateX(4px)}}
+@keyframes tilt{35%{transform:rotate(-7deg)}75%{transform:rotate(5deg)}}
+@keyframes pop{0%{transform:scale(.64) rotate(18deg)}65%{transform:scale(1.09) rotate(-10deg)}}
+@keyframes travel{from{transform:translateX(var(--from))}50%{transform:translate(calc(var(--from) / 2),-15%)}to{transform:translateX(0)}}
+@keyframes swim{0%{transform:translateY(-48%) rotate(15deg)}22%{transform:translateY(15%) rotate(-8deg)}60%{transform:translateY(0)}100%{transform:translate(85%,12%) rotate(7deg);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+  .ponder .eyes{animation:peek .65s 2}
+  .waiting .player:not(:first-child) .eyes{animation:peek 1.4s .3s 2}
+  .waiting .player:nth-child(3) .eyes{animation-delay:1s}
+  .ponder .portrait{animation:tilt .8s}
+  #console[data-step=reveal] #die,#console[data-step=roll] #die{animation:pop .44s}
+  #swim{animation:swim 1.62s both}
+  .fast #swim{animation-duration:.39s}
+  .travel{animation:travel .7s ease-in-out}
+  .fast .travel{animation-duration:.17s}
+}
+.paused *{animation-play-state:paused!important}
+.frozen *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div><div id="sea" aria-hidden="true"></div><div id="shore" aria-hidden="true"></div>
+<main>
+<header>
+<div id="mini" class="logo" hidden>うそ<b>ドボン！</b></div>
+<button id="speed" aria-label="早送り" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 4 12 12 2 20ZM12 4 22 12 12 20Z"/></svg>早送り</button>
+<button id="help">遊び方</button>
+<button id="sound" aria-label="効果音" aria-pressed="false"></button>
+</header>
+<section id="home">
+<div class="tag">氷の橋で、うそくらべ</div>
+<h1 class="logo">うそ<b>ドボン！</b></h1>
+<div id="hero" aria-hidden="true"></div>
+<p>うそを見破ると、あなたが進む！<br>先に３個、橋を渡ろう。</p>
+<button class="primary" id="start">あそぶ　▶</button>
+</section>
+<section id="game" hidden>
+<div id="ribbon"><span id="round"></span><span id="current"></span><span>順番 →</span></div>
+<div id="players"></div>
+<div id="bridge"><div id="tiles"></div><div id="tokens"></div><div id="swim" hidden></div></div>
+<div id="console">
+<div id="message" aria-live="polite" aria-atomic="true">
+<div id="die"></div><div id="words"><div id="line"></div><div id="detail"></div></div>
+</div>
+<div id="hint"></div>
+<div id="actions" hidden></div>
+</div>
+</section>
+<section id="result" hidden>
+<div id="crown"></div>
+<div id="resultBox"><h2 id="winner"></h2><p id="reason"></p><table><caption>種明かし</caption>
+<thead><tr><th>名前</th><th>上陸</th><th>合計点</th><th>うそ</th><th>ばれた</th><th>見破った</th></tr></thead>
+<tbody id="records"></tbody></table></div>
+<button class="primary" id="again">もう一度あそぶ</button>
+</section>
+</main>
+<dialog id="rules" aria-labelledby="how">
+<header><h2 id="how">遊び方</h2><button id="close">閉じる</button></header>
+<p>あなたはペンギン。７個の駒のうち１個を橋の手前に置くよ。８マスの橋を越えて合計９マス以上進むと上陸。先に３個上陸させたら勝ち！</p>
+<h3>自分だけが目を見られるよ</h3>
+<p>サイコロは１、２、３、４、×、×。どの目が出ても１〜４の好きな数字を言えるよ。×なら必ずうそになるよ。</p>
+<h3>信じる？　うそドボン？</h3>
+<p>矢印の順に次の人から決めよう。全員が信じたら、目は見せずに言った数だけ進めるよ。最初に疑った人がいたら、そこで目を公開！</p>
+<p>・うそなら、振った人がドボン。疑った人が代わりに進むよ。</p>
+<p>・本当なら、疑った人がドボン。振った人が進むよ。</p>
+<p>「うそ」「本当」の記録は目を見せた回数だけ。動物はうそを見破られるたびに、少しずつ癖を隠すのがうまくなるよ。</p>
+<h3>北の海の仲間たち</h3><div id="cast"></div>
+<h3>駒がなくなったら</h3>
+<p>落ちた駒は海で遊ぶよ。落ちても上陸しても、手持ちから次の駒を手前に置こう。「残り」は橋の駒も含むよ。駒切れの人は番を飛ばして観戦。あなたの駒がなくなると全員の目が見えるよ。</p>
+<p>上陸は全員を通して早い順に１点、２点、３点…。動ける人が１人以下になったら、そこで試合終了。駒切れの人も含めて上陸数が多い人が勝ち。同じ数なら合計点で決め、点も同じなら同時優勝だよ。</p>
+</dialog>
+<script id="sim">
+const Sim = (() => {
+  const faces = [1,2,3,4,'×','×'];
+  const profiles = [
+    {bold:0, caution:0, tell:[0,0]},
+    {bold:-.75, caution:.84, tell:[.14,.72]},
+    {bold:1.16, caution:0, tell:[.26,.52]},
+    {bold:.15, caution:-.95, tell:[.19,.61]}
+  ];
+  function random(seed) {
+    let x=seed>>>0;
+    return () => {
+      x=(Math.imul(x,1664525)+1013904223)>>>0;
+      return x/4294967296;
+    };
+  }
+  const left = p => p.stock + Number(p.pos!==null);
+  const tellStrength = p => 1/(1+p.caught*.6);
+  const nextPoints = players => 1+players.reduce((sum,p)=>sum+p.landed,0);
+  function order(players,turn) {
+    const list=[];
+    for(let k=1;k<=3;k++) {
+      const seat=(turn+k)%4;
+      if(left(players[seat])) list.push(seat);
+    }
+    return list;
+  }
+  function roll(s,turn,rand) {
+    return {...s,turn,round:s.round+1,die:faces[Math.floor(rand()*6)],
+      queue:order(s.players,turn),passed:[],claim:null,tell:false,caller:null,phase:'claim'};
+  }
+  function create(rand) {
+    const players=profiles.map(()=>({bids:[0,0,0,0],stock:6,pos:0,fallen:0,landed:0,points:0,caught:0,honest:0,found:0}));
+    return roll({players,lies:[0,0,0,0],round:0,winners:[]}, Math.floor(rand()*4),rand);
+  }
+  function view(s,seat) {
+    return {seat,turn:s.turn,players:s.players.map(p=>({...p,bids:p.bids.slice()})),claim:s.claim,
+      queue:s.queue.slice(),tell:s.tell,die:seat===s.turn ? s.die : null};
+  }
+  function declare(s,n,coin) {
+    if(s.phase!=='claim' || ![1,2,3,4].includes(n)) throw Error('宣言できません');
+    const lie=n!==s.die;
+    const [calm,bluff]=profiles[s.turn].tell;
+    const extra=(bluff-calm)*tellStrength(s.players[s.turn]);
+    const tell=coin<(lie ? calm+extra : calm);
+    const lies=s.lies.slice();
+    if(lie) lies[s.turn]++;
+    return {...s,claim:n,tell,lies,phase:'vote'};
+  }
+  function vote(s,doubt) {
+    if(s.phase!=='vote') throw Error('判定済みです');
+    const [seat,...queue]=s.queue;
+    if(doubt) return {...s,phase:'resolve',caller:seat,queue:[]};
+    return {...s,passed:[...s.passed,seat],queue,phase:queue.length?'vote':'resolve'};
+  }
+  function outcome(s) {
+    if(s.phase!=='resolve') throw Error('判定待ちです');
+    const exposed=s.caller!==null, caught=exposed && s.die!==s.claim;
+    const mover=caught?s.caller:s.turn, loser=caught?s.turn:s.caller;
+    const distance=s.claim;
+    return {exposed,caught,mover,loser,distance,cross:s.players[mover].pos+distance>=9};
+  }
+  function replace(p) {
+    p.pos=p.stock ? 0 : null;
+    if(p.stock) p.stock--;
+  }
+  function winners(players) {
+    const best=Math.max(...players.map(p=>p.landed));
+    if(best<3 && players.filter(left).length>1) return [];
+    const high=Math.max(...players.filter(p=>p.landed===best).map(p=>p.points));
+    return players.flatMap((p,i)=>p.landed===best && p.points===high ? [i] : []);
+  }
+  function settle(s,rand) {
+    const {exposed,caught,mover,loser,distance,cross}=outcome(s);
+    const players=s.players.map(p=>({...p,bids:p.bids.slice()}));
+    players[s.turn].bids[s.claim-1]++;
+    if(exposed) {
+      if(caught) { players[s.turn].caught++; players[s.caller].found++; }
+      else players[s.turn].honest++;
+      players[loser].fallen++;
+      replace(players[loser]);
+    }
+    const p=players[mover];
+    if(cross) {
+      p.points+=nextPoints(players);
+      p.landed++;
+      replace(p);
+    } else p.pos+=distance;
+    const next={...s,players,winners:winners(players)};
+    if(next.winners.length) return {...next,phase:'end'};
+    return roll(next,order(players,s.turn)[0],rand);
+  }
+  function bid(v,rand) {
+    const me=v.players[v.turn], bold=profiles[v.turn].bold;
+    let best=-Infinity, number;
+    for(let n=1;n<=4;n++) {
+      const lie=n!==v.die;
+      const goal=me.pos+n>=9;
+      const risk=.08+.068*n+(goal ? .1 : 0);
+      const challenged=1-(1-risk)**v.queue.length;
+      const gain=Math.min(9-me.pos,n)+(goal?2:0);
+      const loss=1+me.pos*.3+2/left(me);
+      const value=lie ? gain*(1-challenged*.72)-loss*challenged+bold*n*.43 : gain+.45;
+      const score=value+rand()*2.3 - (lie ? me.bids[n-1]*.55 : 0);
+      if(score>best) { best=score; number=n; }
+    }
+    return number;
+  }
+  function suspicion(v) {
+    const p=v.players[v.turn], n=v.claim;
+    const goal=p.pos+n>=9;
+    const prior=.29+.01*n+(goal ? .08 : 0);
+    const history=(5*prior+p.caught)/(5+p.caught+p.honest);
+    const cue=v.turn===0 ? 0 : (v.tell ? .06 : -.037)*tellStrength(p);
+    const total=p.bids.reduce((a,b)=>a+b,0);
+    const repeats=Math.max(0,p.bids[n-1]-total/4)/(4+total);
+    return Math.min(.68,Math.max(.05,history+cue+Math.min(.12,repeats*.5)));
+  }
+  function consider(v,coin) {
+    const me=v.players[v.seat], other=v.players[v.turn], distance=v.claim;
+    const gain=distance+(me.pos+distance>=9?2:0)+other.pos*.28+1/left(other);
+    const threat=other.pos+distance>=9 ? (other.landed===2?9:1.6) : 0;
+    const loss=2.6+me.pos*.64+3.5/left(me);
+    const later=v.queue.length-1;
+    const chance=suspicion(v);
+    const value=chance*(gain+threat/(1+later))-(1-chance)*loss-later*.42-profiles[v.seat].caution;
+    return {doubt:value+(coin-.5)*3>0,hesitate:Math.abs(value)<1.25};
+  }
+  return {random,create,view,left,nextPoints,declare,vote,outcome,settle,winners,bid,consider,suspicion};
+})();
+</script>
+
+<script id="story">
+const Story = (() => {
+  const names=['あなた','シロクマ','セイウチ','アザラシ'];
+  const habits=['','汗をかく','目をそらす','目をつむる'];
+  const cue=(step,line,detail='',ms=0,actor=null)=>({step,line,detail,ms,actor});
+  const travel=s=>s.claim+'マス';
+  function duration(cue,fast) {
+    if(!fast) return cue.ms;
+    if(cue.step==='reveal' || cue.step==='judge') return 600;
+    return ({say:262.5,trust:200,wait:312.5})[cue.step] ?? cue.ms/4;
+  }
+  function choose(s,first) {
+    return cue('choose','いくつって言う？',s.die==='×'?'× は必ずうそ。好きな数字を選ぼう':first?'出た目と違う数字を言ってもいいよ':'相手の顔を見て数字を選ぼう');
+  }
+  function ask(s,first) {
+    const p=s.players[s.turn];
+    const record='残り'+Sim.left(p)+'個　'+(p.pos?p.pos+'マス目':'橋の手前')+'　うそ'+p.caught+'回・本当'+p.honest+'回';
+    const hint=p.pos+s.claim>=9?'このままなら渡り切る！':first?'見破ればあなたが'+travel(s)+'進むよ':'当たれば'+travel(s)+'、外れたらドボン！';
+    return {...cue('ask',names[s.turn]+'「'+s.claim+'！」',record),hint};
+  }
+  function rolling(s) {
+    return cue('roll',names[s.turn]+'の番','サイコロを振るよ',800,s.turn);
+  }
+  function planning(s) {
+    return cue('plan',names[s.turn]+(s.tell?'「ええと…」':'「よしっ」'),s.tell?habits[s.turn]+'…？':'いくつって言うかな？',s.tell?1520:650,s.turn);
+  }
+  function announced(s) {
+    return cue('say',names[s.turn]+'「'+s.claim+'！」',travel(s)+'進めるよ',1400,s.turn);
+  }
+  function thinking(s,hesitate) {
+    const seat=s.queue[0];
+    return cue('think',names[seat]+(hesitate?'「うーん…」':'「どれどれ」'),names[s.turn]+'の「'+s.claim+'」を信じる？',hesitate?1720:920,seat);
+  }
+  function decision(s,seat) {
+    return s.caller!==null ? cue('call',names[seat]+'「うそドボン！」',names[s.turn]+'が言ったのは「'+s.claim+'」',1430,seat)
+      :cue('trust',names[seat]+'「信じる！」',names[s.turn]+'は「'+s.claim+'」だって',1000,seat);
+  }
+  function resolve(s) {
+    const {exposed,caught,mover,loser,distance,cross}=Sim.outcome(s);
+    const actor=names[mover], fallen=names[loser];
+    const points=Sim.nextPoints(s.players);
+    const cues=exposed ? [
+      cue('wait','本当の目は…',names[s.turn]+'の「'+s.claim+'」、どうかな？',1600),
+      cue('reveal','出たのは「'+s.die+'」！',names[s.turn]+'が言ったのは「'+s.claim+'」',2000),
+      cue('judge',caught?'うそを見破った！':'本当だった！',fallen+'が海に落ちるよ',1900,loser),
+      cue('splash',fallen+'、ドボン！','すいすい、海も楽しいね',1680,loser)
+    ] : [cue('safe','みんな信じた！','目はひみつのまま',940)];
+    cues.push(cue('move',actor+'が '+distance+'マス進む！','氷の橋を渡ろう',1130,mover));
+    if(cross) cues.push(cue('land',actor+'が渡り切った！',(s.players[mover].landed+1)+'個目の上陸！　＋'+points+'点',1630,mover));
+    return cues;
+  }
+  function ending(s) {
+    const many=s.winners.length>1;
+    const winner=s.winners.map(i=>names[i]).join('・');
+    const p=s.players[s.winners[0]];
+    const reason=p.landed===3?'先に3個渡り切ったよ！':p.landed+'個上陸、合計'+p.points+'点'+(many?'で同点！':'で優勝！');
+    return {winner:many?'同時優勝！':winner+'の勝ち！',reason:many?winner+'　'+reason:reason};
+  }
+  return {names,duration,choose,ask,rolling,planning,announced,thinking,decision,resolve,ending};
+})();
+</script>
+
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const {names}=Story;
+const ink='#10284b', white='#fffefa';
+const svg=(box,body,fit='xMidYMid meet')=>`<svg viewBox="${box}" preserveAspectRatio="${fit}" aria-hidden="true">${body}</svg>`;
+const path=(d,color,line='none',w=3)=>`<path d="${d}" fill="${color}" stroke="${line}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const oval=(x,y,a,b,color,line='none',w=3)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${color}" stroke="${line}" stroke-width="${w}"/>`;
+const group=(t,str)=>`<g transform="${t}">${str}</g>`;
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const star=(x,y,r,c)=>group('translate('+x+' '+y+') scale('+r+')',path('M0 -1Q.1 -.1 .84 0Q.1 .13 0 1Q-.09 .16 -.84 0Q-.1 -.12 0 -1',c));
+function landscape() {
+  const rand=Sim.random(486);
+  const defs=`<defs>
+    <linearGradient id="a" x1="0" y1="0" x2=".2" y2="1">
+    <stop stop-color="#9d7bff" stop-opacity="0"/><stop offset=".55" stop-color="#70c6ff" stop-opacity=".35"/><stop offset="1" stop-color="#4dffcb" stop-opacity=".9"/>
+    </linearGradient></defs>`;
+  $('sky').innerHTML=svg('0 0 600 400',defs+
+    path('M-20 -80H640V90C478 35 466 356 263 224S122 78 -20 163Z','url(#a)')+
+    path('M-40 -110H640V172C528 54 390 274 211 170S43 241 -40 239Z','url(#a)')+
+    repeat(82,i=>i%6?oval(600*rand(),320*rand(),1,1,'#d0faff'):star(rand()*600,rand()*300,3+rand()*5,white)),'none');
+  const mountains=repeat(14,i=>{
+    const h=32+rand()*74;
+    return group('translate('+(i*78-52)+' 123) scale(1 '+h/100+')',
+      path('M-112 0 -2 -100 90 0Z','#a9e7fa')+
+      path('M-2 -100 13 -48 -12 -24 5 0H90Z','#6daeda')+
+      path('M-2 -100 -55 -52 -18 -63 -10 -48 -1 -69 33 -60Z','#f1ffff'));
+  });
+  $('shore').innerHTML=svg('0 0 1000 170',mountains+
+    path('M0 110L103 105 142 114 203 93 214 97 253 87 310 111 645 118 774 101 902 105 927 84 1000 75V130L740 134 564 124 384 140 277 127 0 138Z','#c3faff')+
+    path('M0 114L221 118 324 122 142 130 0 126ZM1000 103L814 120 695 116 801 128 1000 125Z',white),'none');
+  $('sea').innerHTML=svg('0 0 680 380',repeat(94,i=>{
+    const x=rand()*680,y=rand()*360;
+    return i%9?oval(x,y,3+rand()*19,1+rand(),'#9cf7ff5c'):
+      group('translate('+x+' '+y+') scale('+(rand()+.3)+')',path('M-34 0L14 -6 34 0 20 8 -22 8Z','#40c9de')+path('M-34 0L-17 -6 23 -5 34 0 15 4 -24 3Z','#9beffe'));
+  }),'none');
+}
+function animal(i,mood='normal') {
+  const body=['#233961','#f7fcff','#bf683b','#b4b6ec'][i];
+  const mirror=art=>art+group('translate(100 0) scale(-1 1)',art);
+  const lines=(d,w=3)=>path(d,'none',ink,w);
+  const sleepy=mood==='happy'||mood==='close';
+  const eye=mood==='happy'?lines('M25 51 Q31 40 37 51',4):mood==='close'?lines('M25 47Q32 55 38 46',4):
+    oval(32,48,6,8,white)+oval(32,49,4.8,6.1,ink)+oval(30,46,1.6,1.8,white);
+  const glancing=mood==='side';
+  const walrusEyes=mirror(oval(31,41,9,9,white,ink,2))+
+    group(glancing?'translate(-4 -2)':'',mirror(oval(31,41,5,6,ink)+oval(30,39,1.7,1.7,white)));
+  const eyes='<g class="eyes">'+group(mood==='think'?'translate(3 -3)':'',
+    i===2 ? sleepy?group('translate(0 -8)',mirror(eye)):walrusEyes : mirror(eye))+'</g>';
+  const brows=mood==='think'?lines('M23 35L34 38 M64 34L75 30'):
+    (i===2&&!sleepy?mirror(lines('M23 24L35 29',3.5)):'');
+  const cheeks=mirror(oval(20,59,7,3.6,'#ff9294'));
+  let ears='',head='',snout='';
+  if(i===0) {
+    head=oval(50,47,41,43,body,ink,4)+path('M15 56C15 35 35 18 50 38C66 17 86 36 85 56Q87 81 50 84Q13 81 15 56',white);
+    snout=path('M38 59Q50 49 62 59Q51 74 38 59','#ffaf26',ink,2.8)+lines('M40 59Q50 63 60 59',2);
+  } else if(i===1) {
+    ears=mirror(oval(19,22,13.5,14,white,ink,4)+oval(19,22,7,7,'#82b8d9'));
+    head=path('M9 48C9 -4 91 -4 91 48C100 97 0 97 9 48Z',body,ink,4);
+    snout=oval(50,61,17,14,'#d3ecf1');
+  } else if(i===2) {
+    head=path('M5 59Q8 50 12 31C17 0 83 0 88 31Q92 50 95 59C107 99 -7 99 5 59Z',body,ink,4)+
+      path('M36 19Q48 13 64 19','none','#924127',3);
+    snout=mirror(path('M21 64Q15 89 29 101Q35 82 38 66Z','#fff9dc',ink,3))+
+      path('M50 50C17 37 2 79 34 76Q44 76 50 69Q56 76 66 76C98 79 83 37 50 50Z','#ffc083',ink,3)+
+      mirror(lines('M27 58L9 53M27 63L5 64M28 68L11 74',2.5)+oval(35,61,1.7,1.7,ink)+oval(39,66,1.7,1.7,ink))+
+      path('M40 49Q40 44 50 44Q68 44 56 55Q50 61 40 49',ink)+lines('M50 55V69');
+  } else {
+    head=path('M7 53C7 -5 93 -5 93 53C93 98 7 98 7 53',body,ink,4)+
+      mirror(oval(29,26,5,3,'#888ecc')+oval(19,34,3,2.6,'#888ecc'))+
+      oval(50,65,24,15,'#ece9ff');
+    snout=mirror(lines('M31 62L3 57M31 67L4 70',2.5));
+  }
+  if(i===1 || i===3) snout+=path('M42 56Q42 51 50 52Q62 52 57 58Q49 66 42 56',ink)+
+    lines('M50 58V64M39 64Q44 71 50 64Q56 71 61 64',2.6);
+  const scarf=['#ffd135','#42daea','#ed526c','#955ed3'][i];
+  const collar=path('M25 74Q47 83 75 74Q82 79 76 87Q57 99 25 88Q17 81 25 74',scarf,ink,3)+
+    path('M62 84L88 91 83 102 57 92Z',scarf,ink,3);
+  const sweat=mood==='sweat'||mood==='think'?path('M85 22Q68 43 85 44Q101 43 85 22','#53dfff',ink,2.5)+oval(82,37,2,3,white):'';
+  return ears+head+cheeks+brows+eyes+collar+snout+sweat;
+}
+const face=(i,mood)=>svg('-4 -2 108 108',animal(i,mood));
+function ice(on=false) {
+  return path('M1 28L8 11 80 9 99 26 93 71 77 89 19 92 6 75Z',on?'#e6942a':'#348dc2',ink,2)+
+    path('M10 49L31 59 23 87 14 74ZM58 54L81 61 76 86 42 87Z',on?'#ffbc38':'#5bcbec')+
+    path('M2 25L14 6 80 4 98 24 94 52 80 67 22 69 5 51Z',on?'#ffdf68':'#e1faff',white,4)+
+    path('M11 25L18 13 49 11', 'none',white,5);
+}
+function hero() {
+  const animals=group('translate(46 80) rotate(-13 65 70) scale(1.25)',animal(1,'sweat'))+
+    group('translate(310 67) rotate(14 65 70) scale(1.26)',animal(2,'side'))+
+    group('translate(150 12) scale(1.82)',animal(0,'happy'));
+  const swimmer=group('translate(295 192) rotate(15 58 49) scale(1.06)',animal(3,'happy'));
+  const die=group('translate(59 12) rotate(-16 34 34)',path('M0 14Q0 0 14 0H55Q68 0 68 16V56Q68 74 54 74H14Q0 74 0 59Z','#81cdea',ink,4)+
+    '<rect width="68" height="63" rx="14" fill="white" stroke="'+ink+'" stroke-width="4"/>'+path('M19 17L49 47M19 47L49 17','none','#ec476a',10));
+  $('hero').innerHTML=svg('0 0 480 315',
+    oval(224,237,198,19,'#0b447b99')+group('translate(23 152) scale(4.2 1.12)',ice())+
+    animals+die+star(400,29,26,'#ffdf68')+star(439,63,11,white)+star(24,119,13,white)+
+    oval(346,281,103,16,'#7eeaff')+swimmer+
+    path('M244 279Q269 275 251 247Q282 251 285 270Q306 259 319 284Q356 272 383 281Q399 264 418 272Q432 231 452 235Q438 259 442 272L465 272Q392 307 244 279Z','#cafaff',white,4)+
+    oval(460,224,5,8,white)+oval(233,245,6,7,white));
+}
+function cast() {
+  const info=['','正直で、あまり疑わない。うそのときは汗が出やすいよ。','強気で大きな数字が好き。うそをつくと目をそらすかも。','よく疑う。うそをつくと目をぎゅっと閉じがち。'];
+  $('cast').innerHTML=info.map((text,i)=>i?'<p>'+face(i)+'<span>'+names[i]+'：'+text+'</span></p>':'').join('');
+}
+landscape();
+hero();
+cast();
+const paintCache=new WeakMap();
+function paint(node,html) {
+  if(paintCache.get(node)===html) return;
+  node.innerHTML=html;
+  paintCache.set(node,html);
+}
+function text(node,str) {
+  if(node.textContent!==str) node.textContent=str;
+}
+function read(key,fallback=false) {
+  try {
+    const value=localStorage.getItem('uso-dobon.'+key);
+    return value==null ? fallback : value==='1';
+  } catch { return fallback; }
+}
+function save(key,value) {
+  try { localStorage.setItem('uso-dobon.'+key,value?'1':'0'); } catch {}
+}
+let audio,restTimer,enabled=read('sound',true),fast=read('fast'),coached=read('played'),first;
+let game,cue,rand,pending,timer,frozen=false;
+const paused=()=>document.hidden || $('rules').open || frozen;
+function quiet() {
+  clearTimeout(restTimer);
+  if(audio?.state==='running') audio.suspend().catch(()=>{});
+}
+function sound(step) {
+  if(!enabled || paused() || !window.AudioContext) return;
+  const effect={roll:[340,180,.11],say:[520,700,.09],call:[220,610,.2],reveal:[850,1150,.2],
+    splash:[790,95,.36],move:[280,470,.12],land:[510,1040,.31],end:[380,930,.43],tap:[420,680,.09]}[step];
+  if(!effect) return;
+  try {
+    audio??=new AudioContext();
+    if(audio.state!=='running') audio.resume().catch(()=>{});
+    const [from,to,seconds]=effect;
+    const osc=audio.createOscillator(), gain=audio.createGain(), now=audio.currentTime;
+    osc.type=step==='splash'?'triangle':'sine';
+    osc.frequency.setValueAtTime(from,now);
+    osc.frequency.exponentialRampToValueAtTime(to,now+seconds);
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(.14,now+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+seconds);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(now);
+    osc.stop(now+seconds);
+    clearTimeout(restTimer);
+    restTimer=setTimeout(quiet,6000);
+  } catch {}
+}
+function soundButton() {
+  $('sound').setAttribute('aria-pressed',enabled);
+  $('sound').innerHTML=svg('0 0 24 24',path('M2 9H6L12 4V20L6 15H2Z','currentColor')+
+    path(enabled?'M15 8Q19 12 15 16M18 5Q25 12 18 19':'M16 9L22 15M16 15L22 9','none','currentColor',2));
+}
+$('sound').onclick=()=>{
+  enabled=!enabled;
+  save('sound',enabled);
+  soundButton();
+  if(enabled) sound('tap'); else quiet();
+};
+soundButton();
+function pause() {
+  clearTimeout(timer);
+  if(pending?.since!=null) {
+    pending.remaining-=(performance.now()-pending.since)/Story.duration(cue,fast);
+    pending.since=null;
+  }
+}
+function resume() {
+  if(!pending || paused() || pending.since!=null) return;
+  pending.since=performance.now();
+  timer=setTimeout(()=>{
+    const {done}=pending;
+    pending=null;
+    done();
+  },Math.ceil(Math.max(0,pending.remaining)*Story.duration(cue,fast)));
+}
+function speed(on) {
+  pause();
+  fast=Boolean(on);
+  $('speed').setAttribute('aria-pressed',fast);
+  document.body.classList.toggle('fast',fast);
+  resume();
+}
+speed(fast);
+$('speed').onclick=()=>{speed(!fast);save('fast',fast);};
+function syncPause() {
+  document.body.classList.toggle('paused',paused());
+  if(paused()) {pause();quiet();} else resume();
+}
+$('help').onclick=()=>{
+  $('rules').showModal();
+  $('rules').scrollTop=0;
+  syncPause();
+};
+$('close').onclick=()=>$('rules').close();
+$('rules').onclose=syncPause;
+document.addEventListener('visibilitychange',syncPause);
+document.addEventListener('keydown',e=>{
+  if(e.repeat && (e.key==='Enter'||e.key===' ')) e.preventDefault();
+});
+function screen(id) {
+  for(const key of ['home','game','result']) $(key).hidden=key!==id;
+  $('mini').hidden=id==='home';
+}
+$('players').innerHTML=repeat(4,i=>`<div class="player" id="p${i}"><div class="bubble" id="b${i}"></div><div class="portrait" id="f${i}"></div><div class="stats" id="s${i}"></div></div>`);
+$('tiles').innerHTML=repeat(10,i=>`<div class="tile" id="tile${i}"></div>`);
+$('tokens').innerHTML=repeat(4,i=>`<div class="token" id="t${i}"></div>`);
+const watching=()=>Boolean(game && !Sim.left(game.players[0]));
+const action=()=>['choose','ask'].includes(cue?.step);
+function players() {
+  const {turn,caller,claim,tell,passed}=game;
+  const {step,actor}=cue;
+  $('players').classList.toggle('waiting',action());
+  game.players.forEach((p,i)=>{
+    const el=$('p'+i);
+    const thinking=actor===i && ['think','plan'].includes(step);
+    const roller=i===turn, calling=i===caller;
+    const mode=roller?'roll':calling?'call':actor===i || (i===0&&step==='ask')?'active':'';
+    if(el.dataset.mode!==mode) el.dataset.mode=mode;
+    el.classList.toggle('out',!Sim.left(p));
+    el.classList.toggle('ponder',thinking);
+    const speaking=roller && claim && step!=='plan';
+    text($('b'+i),speaking?'「'+claim+'」':roller?'振るよ':calling?'うそ！':passed.includes(i)?'信じる':thinking?'うーん…':i===0&&step==='ask'?'どうする？':'');
+    const habit=tell && roller?['','sweat','side','close'][i]:'normal';
+    const mood=actor===i && ['splash','land','move'].includes(step)?'happy':step==='think' && thinking?'think':habit;
+    paint($('f'+i),face(i,mood));
+    paint($('s'+i),'<strong>'+names[i]+'</strong>'+(Sim.left(p)?'残り '+Sim.left(p)+' 個':'観戦中')+'<small>上陸 '+p.landed+'・'+p.points+'点</small>');
+  });
+}
+function bridge() {
+  const {actor,step}=cue;
+  const outcome=game.phase==='resolve'?Sim.outcome(game):null;
+  const moving=step==='move'||step==='land';
+  const pods=Array.from({length:10},()=>[]);
+  game.players.forEach((p,i)=>{
+    const lost=outcome?.loser===i && (step==='splash'||moving);
+    const pos=lost?(moving && p.stock?0:null):moving && outcome.mover===i?Math.min(9,p.pos+outcome.distance):p.pos;
+    $('t'+i).hidden=pos===null;
+    if(pos!==null) pods[pos].push(i);
+  });
+  pods.forEach((pod,j)=>{
+    const hot=i=>game.turn===i || game.caller===i || actor===i || (i===0 && cue.step==='ask');
+    const on=pod.some(hot),tile=$('tile'+j);
+    tile.classList.toggle('on',on);
+    const goal=on && j===9 ? Sim.nextPoints(game.players)+'点' : '⚑';
+    paint(tile,svg('0 0 100 100',ice(on),'none')+'<b>'+(j===0?'Ｓ':j===9?goal:j)+'</b>');
+    pod.forEach((i,k)=>{
+      const token=$('t'+i);
+      token.classList.toggle('focus',hot(i));
+      const traveling=moving && outcome.mover===i;
+      if(traveling) token.style.setProperty('--from',(game.players[i].pos-j)*10+'cqw');
+      token.classList.toggle('travel',traveling);
+      const split=pod.length>2, stacked=pod.length>1;
+      token.style.left=(10*j+(split && k%2?5:0))+'%';
+      token.classList.toggle('stack',stacked);
+      token.classList.toggle('split',split);
+      token.classList.toggle('upper',split?k>1:k>0);
+      const label=names[i]+(j===0?'は橋の手前':j===9?'は上陸':j+'マス目');
+      if(token.getAttribute('aria-label')!==label) token.setAttribute('aria-label',label);
+      paint(token,face(i,moving && actor===i?'happy':'normal'));
+    });
+  });
+  $('swim').hidden=step!=='splash';
+  if(step==='splash') {
+    $('swim').style.left=Math.min(55,game.players[actor].pos*10)+'%';
+    paint($('swim'),svg('0 0 156 110',group('translate(28 0) rotate(-12 50 53)',animal(actor,'happy'))+
+      path('M0 90Q25 92 15 56Q43 74 40 85Q63 72 75 91Q97 74 115 86Q117 57 146 57Q126 84 156 88Q73 120 0 90','#6beaff',white,4)));
+  }
+}
+function choices() {
+  $('actions').hidden=!action();
+  if(!action()) return;
+  if(cue.step==='choose') {
+    paint($('actions'),repeat(4,i=>{
+      const n=i+1, truth=n===game.die;
+      const label=truth?'本当':'うそ';
+      return `<button data-choice="${n}" aria-label="${n}と言う、${label}、${n}マス"><b>${n}</b><small class="${truth?'truth':'fib'}">${label}</small></button>`;
+    }));
+  } else {
+    paint($('actions'),'<button data-choice="pass">信じる</button><button class="no" data-choice="call">うそドボン！</button>');
+  }
+}
+function render(next) {
+  cue=next;
+  const {step,line,detail}=cue;
+  text($('round'),watching()?'観戦中':'第'+game.round+'手');
+  text($('current'),'次の上陸は '+Sim.nextPoints(game.players)+' 点');
+  players();
+  bridge();
+  $('console').dataset.step=step;
+  const visible=step!=='roll' && step!=='wait' && (!game.turn||watching()||['reveal','judge','splash'].includes(step)||
+    (game.caller!==null && ['move','land'].includes(step)));
+  const die=$('die');
+  text(die,visible?String(game.die):'？');
+  die.classList.toggle('open',visible);
+  die.classList.toggle('cross',visible && game.die==='×');
+  die.setAttribute('aria-label',visible?'出た目は'+game.die:'目はひみつ');
+  text($('line'),line);
+  text($('detail'),detail);
+  const extra=first && step==='think'?'次の人から順に、うそかどうか考えるよ':'';
+  text($('hint'),cue.hint||extra);
+  $('hint').hidden=!$('hint').textContent;
+  choices();
+}
+function play(cues,done) {
+  if(!cues.length) return done();
+  render(cues[0]);
+  sound(cue.step);
+  pending={remaining:1,done:()=>play(cues.slice(1),done)};
+  resume();
+}
+function finish() {
+  screen('result');
+  cue={step:'result'};
+  const {winner,reason}=Story.ending(game);
+  text($('winner'),winner);
+  text($('reason'),reason);
+  paint($('crown'),svg('0 0 '+game.winners.length*112+' 134',game.winners.map((i,k)=>group('translate('+(k*112+6)+' 29)',animal(i,'happy')+
+    path('M25 -17L38 -6 50 -27 62 -6 76 -17 71 5H29Z','#ffdf55',ink,3))).join('')));
+  paint($('records'),game.players.map((p,i)=>'<tr class="'+(game.winners.includes(i)?'win':'')+'"><th>'+names[i]+'</th>'+
+    [p.landed,p.points,game.lies[i],p.caught,p.found].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join(''));
+  $('again').focus({preventScroll:true});
+  sound('end');
+}
+function nextVote() {
+  if(game.phase==='resolve') {
+    play(Story.resolve(game),()=>{
+      game=Sim.settle(game,rand);
+      if(game.phase==='end') finish(); else turn();
+    });
+    return;
+  }
+  const seat=game.queue[0];
+  if(!seat) return render(Story.ask(game,first));
+  const choice=Sim.consider(Sim.view(game,seat),rand());
+  play([Story.thinking(game,choice.hesitate)],()=>decide(choice.doubt));
+}
+function decide(doubt) {
+  const seat=game.queue[0];
+  game=Sim.vote(game,doubt);
+  play([Story.decision(game,seat)],nextVote);
+}
+function declare(n) {
+  game=Sim.declare(game,n,rand());
+  const cues=game.turn?[Story.planning(game)]:[];
+  play([...cues,Story.announced(game)],nextVote);
+}
+function turn() {
+  play([Story.rolling(game)],()=>{
+    if(game.turn===0) render(Story.choose(game,first));
+    else declare(Sim.bid(Sim.view(game,game.turn),rand));
+  });
+}
+function reset(seed,freeze) {
+  pause();
+  pending=null;
+  frozen=freeze;
+  document.body.classList.toggle('frozen',freeze);
+  document.body.classList.remove('paused');
+  rand=Sim.random(seed);
+  game=Sim.create(rand);
+  first=!coached;
+  screen('game');
+}
+function start(seed) {
+  if(seed==null) {
+    // 初回は動物の手番を待たずに数字を選べるようにする。
+    do {seed=crypto.getRandomValues(new Uint32Array(1))[0];}
+    while(!coached && Sim.create(Sim.random(seed)).turn!==0);
+  }
+  reset(seed,false);
+  turn();
+}
+$('start').onclick=$('again').onclick=()=>start();
+$('actions').onclick=e=>{
+  const choice=e.target.closest('button')?.dataset.choice;
+  if(!choice || !action() || paused()) return;
+  if(!coached) {coached=true;save('played',true);}
+  sound('tap');
+  if(cue.step==='choose') declare(Number(choice)); else decide(choice==='call');
+};
+if(new URLSearchParams(location.search).has('debug')) {
+  function show(name) {
+    reset(1465,true);
+    first=true;
+    for(let k=0;k<600;k++) {
+      if(game.phase==='end') {
+        if(name==='result') return finish();
+        game=Sim.create(rand);
+      }
+      if(name==='choose' && !game.turn && game.die==='×') return render(Story.choose(game,true));
+      game=Sim.declare(game,Sim.bid(Sim.view(game,game.turn),rand),rand());
+      if(name==='watch' && watching()) return render({...Story.announced(game),step:'watch'});
+      while(game.phase==='vote') {
+        const seat=game.queue[0];
+        if(name==='ask' && !seat && game.round>7) return render(Story.ask(game,true));
+        if(name==='think' && seat && game.round>4) return render(Story.thinking(game,true));
+        game=Sim.vote(game,Sim.consider(Sim.view(game,seat),rand()).doubt);
+      }
+      const target=Story.resolve(game).find(c=>c.step===name);
+      if(target) return render(target);
+      game=Sim.settle(game,rand);
+    }
+    throw Error('場面が見つかりません: '+name);
+  }
+  window.__dbg={snapshot:()=>structuredClone({game,cue,fast,enabled,first,watching:watching(),canAct:action()&&!paused()}),start,show,fast:speed};
+}
+})();
+</script>
+</body>
+</html>
