@@ -30,6 +30,46 @@ test('1〜12が3つずつ。4席に昇順で7つずつ、原っぱに8つ。先�
   assert.equal(starters.size,4);
 });
 
+test('5人は昇順に6つずつと原っぱ6か所。全席が先手になる',()=>{
+  const starters=new Set();
+  for (let seed=1;seed<=50;seed++) {
+    const s=S.create(seed,S.perfect,5);
+    starters.add(s.turn);
+    assert.deepEqual(values(s),deck);
+    assert.equal(s.dens.length,5);
+    assert.equal(s.field.length,6);
+    for (const d of s.dens) {
+      assert.equal(d.length,6);
+      assert.deepEqual([...d],[...d].sort(numeric));
+    }
+  }
+  assert.equal(starters.size,5);
+});
+
+test('5人の各席の両端と原っぱを掘り、外れた実を同じ位置へ戻す',()=>{
+  const s=S.create(123,S.perfect,5);
+  s.turn=4;
+  for (let place=0;place<16;place++) {
+    const t=S.dig(s,{place});
+    const expected=place<10 ? s.dens[place>>1].at(place%2 ? -1 : 0) : s.field[place-10];
+    assert.equal(t.open[0].value,expected);
+    assert.equal(t.open[0].id,place<10 ? (place>>1)*6+(place%2 ? 5 : 0) : 30+place-10);
+    if (place>=10) assert.throws(()=>S.dig(t,{place}));
+    const other=t.field.findIndex(n=>n && n!==expected);
+    const next=S.settle(S.dig(t,{place:10+other}));
+    assert.deepEqual(next.dens,s.dens);
+    assert.deepEqual(next.left,s.left);
+    assert.deepEqual(next.field,s.field);
+    assert.equal(next.turn,0);
+    assert.equal(next.open.length,0);
+  }
+  assert.throws(()=>S.dig(s,{place:16}));
+  assert.equal(story.where(8,s.board),'クマの小さい実');
+  assert.equal(story.where(10,s.board),'原っぱの「あ」');
+  assert.equal(story.plan(4,{place:9,mind:'sure'},0,s.board)[1].line,'クマが 自分の「大きい実」を掘るよ');
+  assert.equal(story.reveal(S.dig(s,{place:15}))[0].line,'クマが 原っぱの「き」を掘るよ');
+});
+
 test('同じ端は次の実を掘る。外れたら全ての位置と残数が戻り、手番が移る', () => {
   for (const place of [0,1,6,7]) {
     const s=S.create(123);
@@ -83,32 +123,54 @@ test('7の1組、2組の合計の一の位が7、3組のどれかで勝つ',()=>
   }
 });
 
-test('他席と原っぱの伏せた実を変えても、公開した実が同じなら判断・記憶・間・声は同じ',()=>{
+for (const players of [4,5]) test(`${players}人で他席と原っぱの伏せた実を変えても、公開した実が同じなら判断・記憶・間・声は同じ`,()=>{
+  const {firstField,fieldOffset}=S.layout(players);
+  const tested=new Set();
   for (let seed=1;seed<=60;seed++) {
-    let a=S.create(seed);
-    a.turn=seed%3+1;
-    const b=S.create(seed);
+    const a=S.create(seed,S.perfect,players);
+    a.turn=seed%(players-1)+1;
+    const b=S.create(seed,S.perfect,players);
     b.turn=a.turn;
     for (const s of [a,b]) {
-      s.memory[s.turn]={0:2,29:6,31:4,34:9};
+      s.memory[s.turn]={0:2,[fieldOffset+1]:6,[fieldOffset+3]:4,34:9};
     }
-    [b.dens[0],b.dens[1+a.turn%3]]=[b.dens[1+a.turn%3],b.dens[0]];
-    b.field.splice(2,6,...b.field.slice(2).reverse());
+    const otherSeat=1+a.turn%(players-1);
+    [b.dens[0],b.dens[otherSeat]]=[b.dens[otherSeat],b.dens[0]];
+    b.field.splice(2,b.field.length-2,...b.field.slice(2).reverse());
     const next=s=>{
-      const t=S.dig(S.dig(s,{place:8}),{place:9});
+      const t=S.dig(S.dig(s,{place:firstField}),{place:firstField+1});
       if (t.phase!=='miss') return;
       const u=S.settle(t);
       return {...u,turn:s.turn};
     };
     const x=next(a),y=next(b);
     if (!x) continue;
+    tested.add(a.turn);
     assert.deepEqual(x.memory,y.memory);
-    for (const [p,q] of [[x,y],[S.dig(x,{place:8}),S.dig(y,{place:8})]]) {
+    for (const [p,q] of [[x,y],[S.dig(x,{place:firstField}),S.dig(y,{place:firstField})]]) {
       assert.deepEqual(S.view(p),S.view(q));
       const move=S.decide(S.view(p)), other=S.decide(S.view(q));
       assert.deepEqual(move,other);
-      assert.deepEqual(story.plan(p.turn,move,p.open.length),story.plan(q.turn,other,q.open.length));
+      assert.deepEqual(story.plan(p.turn,move,p.open.length,p.board),story.plan(q.turn,other,q.open.length,q.board));
     }
+  }
+  assert.equal(tested.size,players-1);
+});
+
+test('5人の原っぱで取り違えるのは同じ行の隣だけ。行末と次の行頭は入れ替わらない',()=>{
+  for (const [id,neighbor] of [[32,31],[33,34]]) {
+    const seen=new Set();
+    for (let seed=1;seed<=30;seed++) {
+      const s=S.create(seed,S.perfect,5);
+      s.profiles[4]={...S.animals[4],forget:0,swap:1};
+      s.memory[4][id]=s.field[id-30];
+      const t=S.dig(S.dig(s,{place:0}),{place:1});
+      const next=S.settle(t);
+      const [remembered]=Object.keys(next.memory[4]).map(Number).filter(n=>n>=30);
+      seen.add(remembered);
+      assert.equal(next.records[4].mixed,Number(remembered===neighbor));
+    }
+    assert.deepEqual(seen,new Set([id,neighbor]));
   }
 });
 
@@ -143,8 +205,8 @@ test('3つ目の予告は長く、早送りでも数字を600ms以上見せる',
   assert.ok(cues[1].min>=600);
 });
 
-function play(seed,profile) {
-  let s=S.create(seed,profile);
+function play(seed,profile,players) {
+  let s=S.create(seed,profile,players);
   while (s.winner===null) {
     assert.ok(s.turns<300,`seed=${seed}`);
     s=s.phase==='dig' ? S.dig(s,S.decide(S.view(s))) : S.settle(s);
@@ -157,26 +219,34 @@ function play(seed,profile) {
   return s;
 }
 
-test('1000試合ずつ全手で36個を維持。記憶がいいほど勝率が上がる',()=>{
-  function series(name,profile) {
-    const wins=[0,0,0,0], turns=[];
-    for (let seed=1;seed<=1000;seed++) {
-      const s=play(seed,profile);
-      wins[s.winner]++;
-      turns.push(s.turns);
-    }
-    turns.sort(numeric);
-    const median=(turns[499]+turns[500])/2;
-    console.log(`${name} 1000試合 手番中央値 ${median} 最大 ${turns.at(-1)} 勝率 `+
-      wins.map((n,i)=>story.names[i]+' '+n/10+'%').join(' / '));
-    assert.ok(median>=12 && median<=40);
-    return wins;
+function series(name,profile,players=4) {
+  const wins=Array(players).fill(0), turns=[];
+  let early=0;
+  for (let seed=1;seed<=1000;seed++) {
+    const s=play(seed,profile,players);
+    wins[s.winner]++;
+    if (s.groups[s.winner].length<3) early++;
+    turns.push(s.turns);
   }
+  turns.sort(numeric);
+  const median=(turns[499]+turns[500])/2;
+  console.log(`${players}人 ${name} 1000試合 手番中央値 ${median} 最大 ${turns.at(-1)} 3組未満 ${early/10}% 勝率 `+
+    wins.map((n,i)=>story.names[i]+' '+n/10+'%').join(' / '));
+  assert.ok(median>=12 && median<=40);
+  return wins;
+}
+
+test('1000試合ずつ全手で36個を維持。記憶がいいほど勝率が上がる',()=>{
   const [,squirrel,fox,rabbit]=series('人もキツネと同じ記憶',S.animals[2]);
   assert.ok(squirrel>fox && fox>rabbit);
   const [none]=series('人は記憶なし',S.novice);
   const [all]=series('人は完全な記憶',S.perfect);
   assert.ok(all>none+150);
+});
+
+test('5人で1000試合とも勝者が決まり、記憶がいい順に勝率が高い',()=>{
+  const [human,squirrel,fox,rabbit,bear]=series('人は完全な記憶',S.perfect,5);
+  assert.ok(human>squirrel && squirrel>fox && fox>bear && bear>rabbit);
 });
 
 test('種明かしは実際に覚えて当てた回数、取り違え、顔が逆だった回数だけを伝える',()=>{

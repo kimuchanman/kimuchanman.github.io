@@ -49,13 +49,16 @@ h1 span:last-child { color:var(--green); transform:rotate(11deg) }
 .ribbon { background:var(--green); color:var(--cream); padding:6px 26px; font-size:14px; letter-spacing:.14em; clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%) }
 #friends { width:min(98%,56vh); height:min(25vh,230px) }
 #title p { background:#fff5dbe8; padding:8px 16px; border-radius:14px; line-height:1.65; font-size:clamp(14px,3.9vw,17px) }
+#players { display:flex; padding:3px; border:2px solid var(--ink); border-radius:30px; background:var(--cream) }
+#players button { border-radius:24px; width:88px; font-size:18px }
+#players [aria-pressed=true] { background:var(--green); color:white }
 .play {
   font-size:23px; padding:12px 48px; color:var(--cream); background:#b63617;
   border-radius:60px; box-shadow:inset 0 0 0 3px #fff2c4,0 5px #642b19; border:3px solid #642b19;
   letter-spacing:.12em;
 }
 #board { min-height:0; display:grid; grid-template-rows:1.35fr 1fr 1.12fr .82fr; gap:clamp(6px,1.2vh,12px) }
-#rivals { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; min-height:0 }
+#rivals { display:grid; grid-template-columns:repeat(var(--rivals),1fr); gap:6px; min-height:0 }
 .den,#home,#field {
   border-radius:23px; border:2px solid #653416; background:#ffedb9;
   box-shadow:inset 0 0 0 2px #fff6dd,0 3px #723818;
@@ -98,7 +101,7 @@ h1 span:last-child { color:var(--green); transform:rotate(11deg) }
 @keyframes shake { 30% { transform:translateX(-7px) } 70% { transform:translateX(7px) } }
 #field { display:grid; grid-template-rows:auto 1fr; padding:3px 5%; min-height:0; background:#ced46e; box-shadow:inset 0 0 0 2px #ebed9d,0 3px #723818 }
 #field h3 { font-size:14px }
-#meadow { display:grid; grid-template-columns:repeat(4,1fr); gap:2px 6%; min-height:0 }
+#meadow { display:grid; grid-template-columns:repeat(var(--columns),1fr); gap:2px 6%; min-height:0 }
 .mound { position:relative; border-radius:50%; min-height:48px; color:white; display:grid; place-items:center }
 .mound svg { position:absolute; inset:0; width:100%; height:100% }
 .mound span { z-index:1; font-size:18px; text-shadow:0 2px #642b16 }
@@ -108,7 +111,7 @@ h1 span:last-child { color:var(--green); transform:rotate(11deg) }
 #mine { display:grid; grid-template-columns:14% 1fr 14%; align-items:center; gap:2px; min-height:0 }
 #mine .edge { height:min(95%,62px) }
 #hand { display:flex; justify-content:center; align-items:center; height:100%; min-height:0 }
-#hand svg { width:14.28%; flex-shrink:0 }
+#hand svg { width:calc(100% / var(--den-size)); flex-shrink:0 }
 .dim { position:relative }
 .dim::after { content:""; position:absolute; inset:-2px; background:#29150866; pointer-events:none; border-radius:inherit; z-index:2 }
 .mound.dim { opacity:.48 }
@@ -135,7 +138,18 @@ dialog button { margin:10px auto 3px }
 .truth svg { width:40px; height:36px }
 .truth span { width:100%; font-size:clamp(11px,3.15vw,14px); letter-spacing:-.03em }
 #again { margin-top:16px }
+@media (max-width:499px) {
+  #board.five { grid-template-rows:minmax(210px,1.8fr) 1fr minmax(128px,1.15fr) minmax(84px,.77fr) }
+  .five #rivals { grid-template:repeat(2,1fr) / repeat(2,1fr) }
+  .five .den { grid-template:1fr 48px / 1fr max(102px,60%); padding:2px 5px 5px 2px; align-items:center }
+  .five .portrait { grid-row:1/3; align-self:stretch }
+  .five .edges { align-self:stretch }
+  .five .score i { font-size:11px }
+}
 @media (max-height:705px) {
+  #title { gap:10px; padding-bottom:2vh }
+  #friends { height:21vh }
+  .truth { padding:4px 0 }
   #board { grid-template-rows:1.35fr 1fr 1.14fr .8fr; gap:7px }
   .den h3,#home h3,#field h3,#turn { font-size:13px }
   #line { font-size:15px }
@@ -169,6 +183,10 @@ dialog button { margin:10px auto 3px }
     <h1 aria-label="どこだっけ？"><span>ど</span><span>こ</span><span>だ</span><span>っ</span><span>け</span><span>？</span></h1>
     <div id="friends" aria-hidden="true"></div>
     <p>冬にそなえて埋めた木の実、どこだっけ？<br>動物の顔を見て、同じ数字を3つ掘ろう。</p>
+    <div id="players" role="group" aria-label="遊ぶ人数">
+      <button aria-pressed="true" value="4">4人</button>
+      <button aria-pressed="false" value="5">5人</button>
+    </div>
     <button id="start" class="play">あそぶ</button>
   </section>
   <section id="board" aria-label="森の広場" hidden>
@@ -199,7 +217,7 @@ dialog button { margin:10px auto 3px }
 <div id="digger" aria-hidden="true" hidden></div>
 <dialog id="rules" aria-labelledby="how">
   <h2 id="how">遊び方</h2>
-  <p>1〜12の木の実が3つずつ。4人の巣穴に7つずつと、原っぱの8か所に埋まっています。最初の人はくじで決まります。</p>
+  <p id="deal"></p>
   <p><b>① 1つ掘る</b>　誰の巣穴でも「小」で一番小さい実、「大」で一番大きい実を掘れます。原っぱは好きな土を選んでね。</p>
   <p><b>② 同じ数字を探す</b>　同じ端を続けて掘ると、次の実が出ます。違う数字が出たら全部戻して交代。3つそろえばその組をもらって交代です。</p>
   <p><b>③ 勝つには</b>　7の組なら、1組取るだけで勝ち。ほかの数字は、2組を足して一の位を7にするか、3組集めれば勝ちです。3と4なら7、5と12なら17になります。</p>
@@ -216,9 +234,18 @@ const Sim = (() => {
     null,
     {forget:.018, swap:.009, trueTell:.95, falseTell:.04, bluff:0},
     {forget:.075, swap:.035, trueTell:.32, falseTell:.67, bluff:.54},
-    {forget:.17, swap:.09, trueTell:.79, falseTell:.18, bluff:.05}
+    {forget:.17, swap:.09, trueTell:.79, falseTell:.18, bluff:.05},
+    {forget:.17, swap:.03, trueTell:.08, falseTell:.06, bluff:0}
   ];
   const range = n => Array.from({length:n}, (_,i) => i);
+  const totalNuts = 36;
+  function layout(players=4) {
+    if (players!==4 && players!==5) throw Error('選べない人数');
+    const denSize=players===5 ? 6 : 7;
+    const fieldOffset=players*denSize, fieldSize=totalNuts-fieldOffset;
+    const firstField=players*2;
+    return {players,denSize,fieldOffset,fieldSize,columns:fieldSize/2,firstField,places:firstField+fieldSize};
+  }
   function random(seed) {
     return () => {
       seed = seed + 0x6d2b79f5 | 0;
@@ -227,19 +254,22 @@ const Sim = (() => {
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  function create(seed, human = perfect) {
+  function create(seed, human = perfect, playerCount) {
+    const board=layout(playerCount);
+    const {players,denSize,fieldOffset}=board;
     const rand = random(seed);
-    const deck = range(36).map(i => i % 12 + 1);
-    for (let i=35; i>0; i--) {
+    const deck = range(totalNuts).map(i => i % 12 + 1);
+    for (let i=deck.length-1; i>0; i--) {
       const j = Math.floor(rand()*(i+1));
       [deck[i],deck[j]] = [deck[j],deck[i]];
     }
-    const dens = range(4).map(i => deck.slice(7*i,7*i+7).sort((a,b)=>a-b));
+    const seats=range(players);
+    const dens = seats.map(i => deck.slice(denSize*i,denSize*(i+1)).sort((a,b)=>a-b));
     return {
-      seed, turn:Math.floor(rand()*4), turns:1, winner:null, phase:'dig',
-      dens, left:[0,0,0,0], field:deck.slice(28), open:[], groups:range(4).map(()=>[]),
-      profiles:[human,...animals.slice(1)], memory:range(4).map(()=>({})),
-      records:range(4).map(()=>({recall:0, mixed:0, lies:0})), tells:[]
+      board, seed, turn:Math.floor(rand()*players), turns:1, winner:null, phase:'dig',
+      dens, left:seats.map(()=>0), field:deck.slice(fieldOffset), open:[], groups:seats.map(()=>[]),
+      profiles:[human,...animals.slice(1,players)], memory:seats.map(()=>({})),
+      records:seats.map(()=>({recall:0, mixed:0, lies:0})), tells:[]
     };
   }
   function wins(groups) {
@@ -253,29 +283,30 @@ const Sim = (() => {
   // 巣穴の左端が動いても、覚えた位置は配ったときの番号で追う。
   function view(s, seat=s.turn) {
     return {
-      seat, own:s.dens[seat].slice(), counts:s.dens.map(d=>d.length), left:s.left.slice(),
+      board:s.board, seat, own:s.dens[seat].slice(), counts:s.dens.map(d=>d.length), left:s.left.slice(),
       field:s.field.map(Boolean), target:s.open[0]?.value, groups:s.groups.map(g=>g.slice()),
       memory:s.memory[seat], profile:s.profiles[seat],
       key:s.seed + 101*s.turns + 17*s.open.length + seat
     };
   }
   function slot(v, place) {
-    if (place >= 8) return v.field[place-8] ? 28+place-8 : -1;
+    const {firstField,fieldOffset,denSize}=v.board;
+    if (place >= firstField) return v.field[place-firstField] ? fieldOffset+place-firstField : -1;
     const seat = place >> 1, size = v.counts[seat];
-    return size ? 7*seat + v.left[seat] + (place%2 ? size-1 : 0) : -1;
+    return size ? denSize*seat + v.left[seat] + (place%2 ? size-1 : 0) : -1;
   }
   function known(v, id) {
-    const i = id - v.seat*7 - v.left[v.seat];
+    const i = id - v.seat*v.board.denSize - v.left[v.seat];
     return v.own[i] ?? v.memory[id];
   }
   function choices(v) {
     const options = [];
-    for (let place=0; place<16; place++) {
+    for (let place=0; place<v.board.places; place++) {
       const id = slot(v,place);
       if (id<0 || options.at(-1)?.id===id) continue;
       const value = known(v,id);
       let copies = 1;
-      if (value && place<8) {
+      if (value && place<v.board.firstField) {
         const step = place%2 ? -1 : 1;
         while (copies < v.counts[place>>1] && known(v,id+copies*step)===value) copies++;
       }
@@ -294,7 +325,7 @@ const Sim = (() => {
         if (total>=3) return wins([...v.groups[v.seat],value]) ? 30 : 20;
         if (total===2) return 4;
       }
-      if (place>=8) return value ? 0 : .6;
+      if (place>=v.board.firstField) return value ? 0 : .6;
       const low = place%2===0;
       if (v.target) return (v.target<=6)===low ? 1 : -.7;
       return value ? Math.abs(value-6.5)*.19 : 1;
@@ -305,7 +336,7 @@ const Sim = (() => {
       if (score>best) { best=score; pick=o; }
     }
     const {place,value} = pick;
-    const recall = value!=null && (place>=8 || (place>>1)!==v.seat);
+    const recall = value!=null && (place>=v.board.firstField || (place>>1)!==v.seat);
     const mind = value ? 'sure' : best>1.8 ? 'maybe' : 'guess';
     const bluff = !value && rand()<v.profile.bluff;
     return {place, value, recall, mind, bluff};
@@ -321,18 +352,19 @@ const Sim = (() => {
   }
   function dig(s, move) {
     const {place} = move;
+    const {firstField,places}=s.board;
     const id = slot(view(s),place);
-    if (s.phase!=='dig' || !Number.isInteger(place) || place<0 || place>=16 || id<0) throw Error('掘れない場所');
+    if (s.phase!=='dig' || !Number.isInteger(place) || place<0 || place>=places || id<0) throw Error('掘れない場所');
     const dens=s.dens.slice(), left=s.left.slice(), field=s.field.slice();
     let value;
-    if (place<8) {
+    if (place<firstField) {
       const seat=place>>1;
       const den=dens[seat]=dens[seat].slice();
       if (place%2) value=den.pop();
       else { value=den.shift(); left[seat]++; }
     } else {
-      value=field[place-8];
-      field[place-8]=null;
+      value=field[place-firstField];
+      field[place-firstField]=null;
     }
     const open=[...s.open,{place,id,value}];
     const phase = open[0].value!==value ? 'miss' : open.length===3 ? 'match' : 'dig';
@@ -348,6 +380,16 @@ const Sim = (() => {
     });
     return {...s,dens,left,field,open,phase,tells,records,memory};
   }
+  function adjacent(v,id,other) {
+    const {denSize,fieldOffset,columns}=v.board;
+    if (id>=fieldOffset) {
+      const row=n=>Math.floor((n-fieldOffset)/columns);
+      return row(id)===row(other) && v.field[other-fieldOffset];
+    }
+    const owner=Math.floor(id/denSize);
+    const start=owner*denSize+v.left[owner];
+    return other>=start && other<start+v.counts[owner];
+  }
   function remember(v, returned) {
     const {forget,swap}=v.profile;
     const rand=random(v.key);
@@ -358,26 +400,24 @@ const Sim = (() => {
       let id=Number(key);
       if (rand()<swap) {
         const other=id+(rand()<.5 ? -1 : 1);
-        const owner=Math.floor(id/7);
-        const adjacent = id>=28 ? Math.floor((other-28)/4)===Math.floor((id-28)/4) && v.field[other-28]
-          : other>=7*owner+v.left[owner] && other<7*owner+v.left[owner]+v.counts[owner];
-        if (adjacent) { id=other; mixed++; }
+        if (adjacent(v,id,other)) { id=other; mixed++; }
       }
       memory[id]=value;
     }
     if (forget<1) {
-      for (const {id,value} of returned) if (Math.floor(id/7)!==v.seat) memory[id]=value;
+      for (const {id,value} of returned) if (Math.floor(id/v.board.denSize)!==v.seat) memory[id]=value;
     }
     return {memory,mixed};
   }
   function settle(s) {
     if (!['miss','match'].includes(s.phase)) throw Error('手番の途中');
+    const {firstField,players}=s.board;
     const dens=s.dens.map(d=>d.slice()), left=s.left.slice(), field=s.field.slice();
     const groups=s.groups.map(g=>g.slice());
     const returned=s.phase==='miss' ? s.open : [];
     if (s.phase==='match') groups[s.turn].push(s.open[0].value);
     for (const {place,value} of returned.slice().reverse()) {
-      if (place>=8) field[place-8]=value;
+      if (place>=firstField) field[place-firstField]=value;
       else if (place%2) dens[place>>1].push(value);
       else { dens[place>>1].unshift(value); left[place>>1]--; }
     }
@@ -385,39 +425,39 @@ const Sim = (() => {
     const records=s.records.map((r,i)=>({...r,mixed:r.mixed+memories[i].mixed}));
     const won=wins(groups[s.turn]);
     return {...s,dens,left,field,groups,records,memory:memories.map(m=>m.memory),open:[],tells:[],
-      phase:won?'end':'dig',winner:won?s.turn:null,turn:won?s.turn:(s.turn+1)%4,turns:s.turns+Number(!won)};
+      phase:won?'end':'dig',winner:won?s.turn:null,turn:won?s.turn:(s.turn+1)%players,turns:s.turns+Number(!won)};
   }
-  return {create,view,slot,decide,dig,settle,wins,partners,perfect,novice,animals};
+  return {layout,create,view,slot,decide,dig,settle,wins,partners,perfect,novice,animals};
 })();
 </script>
 <script id="story">
 const Story = (() => {
-  const names=['あなた','リス','キツネ','ウサギ'];
-  const traits=['','記憶がいい。持っていると、ほぼ毎回びくっ。','うそつき。持っていないときほど驚く。自信ありげな声にも注意。','忘れっぽくて、隣とよく間違える。顔はわりと正直。'];
+  const names=['あなた','リス','キツネ','ウサギ','クマ'];
+  const traits=['','記憶がいい。持っていると、ほぼ毎回びくっ。','うそつき。持っていないときほど驚く。自信ありげな声にも注意。','忘れっぽくて、隣とよく間違える。顔はわりと正直。','のんびり屋。よく忘れるけど、隣とはめったに間違えない。持っていてもいなくても、ほぼ平気な顔。'];
   const signs=['あ','い','う','え','か','き','く','け'];
-  const where = p=>p>=8 ? '原っぱの「'+signs[p-8]+'」' : names[p>>1]+'の'+(p%2?'大きい実':'小さい実');
-  function digging(turn, place) {
-    const spot = place>=8 ? where(place) : (place>>1===turn ? '自分' : names[place>>1])+'の「'+(place%2?'大きい実':'小さい実')+'」';
+  const where = (p,board=Sim.layout())=>p>=board.firstField ? '原っぱの「'+signs[p-board.firstField]+'」' : names[p>>1]+'の'+(p%2?'大きい実':'小さい実');
+  function digging(turn, place, board) {
+    const spot = place>=board.firstField ? where(place,board) : (place>>1===turn ? '自分' : names[place>>1])+'の「'+(place%2?'大きい実':'小さい実')+'」';
     return names[turn]+'が '+spot+'を掘るよ';
   }
-  function plan(turn, move, count) {
+  function plan(turn, move, count, board=Sim.layout()) {
     const mood=move.bluff?'sure':move.mind;
     const voice={
-      sure:['','ここ、覚えてるよ！','ここで決まりさ','ここにあったよ！'],
-      maybe:['','たしか、このへん…','こっちかなあ','こっちだっけ？'],
-      guess:['','えいっ、ここだ！','運だめしだ','どこだっけ…']
+      sure:['','ここ、覚えてるよ！','ここで決まりさ','ここにあったよ！','ああ、ここだったねえ'],
+      maybe:['','たしか、このへん…','こっちかなあ','こっちだっけ？','んー、このへんかなあ'],
+      guess:['','えいっ、ここだ！','運だめしだ','どこだっけ…','はて、忘れちゃったなあ']
     };
     return [
       {step:'think',mood,line:voice[mood][turn],ms:{sure:650,maybe:1100,guess:1450}[mood],min:180},
-      {step:'point',place:move.place,line:digging(turn,move.place),ms:count===2?2600:1950,min:count===2?950:750}
+      {step:'point',place:move.place,line:digging(turn,move.place,board),ms:count===2?2600:1950,min:count===2?950:750}
     ];
   }
   function reveal(s) {
     const last=s.open.at(-1);
     const dramatic=s.turn===0 && s.open.length===3;
     const cues=[
-      {step:'lift',line:digging(s.turn,last.place),place:last.place,ms:dramatic?1080:600,min:dramatic?440:170},
-      {step:'number',line:where(last.place)+' は '+last.value+'！',place:last.place,ms:1500,min:650}
+      {step:'lift',line:digging(s.turn,last.place,s.board),place:last.place,ms:dramatic?1080:600,min:dramatic?440:170},
+      {step:'number',line:where(last.place,s.board)+' は '+last.value+'！',place:last.place,ms:1500,min:650}
     ];
     if (s.open.length===1) cues.push({step:'react',line:'誰がびっくりしたかな？',ms:1250,min:420});
     if (s.phase==='miss') cues.push({step:'miss',line:'ちがった！　元に戻そう',ms:1340,min:430});
@@ -488,14 +528,15 @@ function forest() {
 }
 
 function face(i,mood='calm') {
-  const fur=['','#bf582a','#f28c29','#fff2db'][i];
-  const soft=['','#843317','#843317','#f49589'][i];
+  const fur=['','#bf582a','#f28c29','#fff2db','#a35c39'][i];
+  const soft=['','#843317','#843317','#f49589','#edaf77'][i];
   const mirror=art=>art+group('translate(140 0) scale(-1 1)',art);
   const ears=[
     '',
     path('M22 52Q4 4 15 10L33 22L35 15Q53 32 47 54Z',fur,ink,4)+oval(30,37,8,12,soft),
     path('M18 61Q4 31 11 6Q45 18 53 45Z',fur,ink,4)+path('M19 46L16 20L38 38Z',soft),
-    path('M34 57C1 15 30 -22 54 44Z',fur,ink,4)+path('M34 45Q17 0 32 16Q41 24 42 41Z',soft)
+    path('M34 57C1 15 30 -22 54 44Z',fur,ink,4)+path('M34 45Q17 0 32 16Q41 24 42 41Z',soft),
+    path('M50 34a21 21 0 1 1-42 0a21 21 0 1 1 42 0',fur,ink,4)+oval(29,34,12,12,soft)
   ][i];
   const head=i===2?'M70 29Q108 27 121 56L136 62L127 70L134 76Q117 98 70 104Q21 98 6 76L13 70L4 62L19 56Q30 28 70 29Z':
     'M70 30Q116 26 122 63C148 116 -7 116 18 63Q24 29 70 30Z';
@@ -504,7 +545,8 @@ function face(i,mood='calm') {
     path('M20 78Q21 61 43 65L70 80L98 65Q119 61 120 78Q110 99 70 99Q30 99 20 78',cream)+
       mirror(path('M55 34L62 47L61 33',soft)),
     path('M10 75Q34 63 70 80Q106 63 130 75Q112 94 70 101Q28 94 10 75',cream)+mirror(path('M33 48L53 51L48 56',soft)),
-    ''
+    '',
+    oval(70,78,24,19,'#ffdfa6')
   ][i];
   const eye={
     calm:oval(46,64,5,7,ink)+oval(47,62,1.7,2,'white'),
@@ -519,10 +561,12 @@ function face(i,mood='calm') {
     mood==='miss'||mood==='maybe'?path('M64 86Q69 82 76 86','none',ink,3):
     path('M58 79Q64 85 70 78Q76 85 82 79','none',ink,2.5);
   const mark=mood==='jump'?path('M115 29L122 5L132 10ZM122 34L137 21L140 30Z','#ffdd42',ink,2):'';
+  const nose=i===4 ? path('M59 70Q59 63 70 64Q81 63 81 70Q70 84 59 70',ink,ink,2)+oval(66,68,3,1.5,cream)
+    : path('M64 73Q70 70 76 73Q70 81 64 73',ink,ink,2);
   return group(mood==='guess'?'rotate(-9 70 77)':'',
     mirror(ears)+path(head,fur,ink,4)+patch+mirror(eye+oval(34,77,9,4,'#fd817b9e'))+
-    path('M64 73Q70 70 76 73Q70 81 64 73',ink,ink,2)+mouth+mark)+
-    path('M29 94Q70 106 111 94L102 106Q70 115 38 106Z',['','#177560','#ab3320','#4582a3'][i],ink,3)+
+    nose+mouth+mark)+
+    path('M29 94Q70 106 111 94L102 106Q70 115 38 106Z',['','#177560','#ab3320','#4582a3','#edac24'][i],ink,3)+
     mirror(oval(25,102,13,9,ink)+oval(25,101,10,7,fur)+path('M24 108L23 103M30 107L29 103','none',ink,1.7));
 }
 function nut(n) {
@@ -549,45 +593,75 @@ function mound(i,empty) {
 }
 forest();
 window.addEventListener('resize',forest);
-$('friends').innerHTML=svg(480,204,
-  oval(240,157,218,27,'#8f481966')+
-  group('translate(20 28) rotate(-11 70 90) scale(1.09)',face(2,'guess'))+
-  group('translate(305 24) rotate(11 70 90) scale(1.09)',face(3,'jump'))+
-  group('translate(143 0) scale(1.39)',face(1,'sure'))+
-  group('translate(122 109) rotate(-18 46 48)',nut(4))+
-  group('translate(258 109) rotate(17 46 48)',nut(4))+
-  group('translate(194 108)',nut(4)));
+function friends(five) {
+  const animals=five ?
+    group('translate(0 42) rotate(-10 70 90) scale(.92)',face(2,'guess'))+
+    group('translate(352 43) rotate(10 70 90) scale(.92)',face(3,'jump'))+
+    group('translate(213 3) rotate(5 70 90) scale(1.21)',face(4))+
+    group('translate(91 13) rotate(-5 70 90) scale(1.1)',face(1,'sure')) :
+    group('translate(20 28) rotate(-11 70 90) scale(1.09)',face(2,'guess'))+
+    group('translate(305 24) rotate(11 70 90) scale(1.09)',face(3,'jump'))+
+    group('translate(143 0) scale(1.39)',face(1,'sure'));
+  return svg(480,204,oval(240,157,218,27,'#8f481966')+animals+
+    group('translate(122 109) rotate(-18 46 48)',nut(4))+
+    group('translate(258 109) rotate(17 46 48)',nut(4))+
+    group('translate(194 108)',nut(4)));
+}
 
+function read(key) { try { return localStorage.getItem('dokodakke.'+key)==='1'; } catch { return false; } }
+function save(key,value) { try { localStorage.setItem('dokodakke.'+key,value?'1':'0'); } catch {} }
 const {names,where,signs}=Story;
-const seats=[1,2,3];
+let board, seats;
 const buttons=[];
 function makeButton(parent,place,first=false) {
   const button=document.createElement('button');
-  button.className=place<8?'edge':'mound';
-  button.setAttribute('aria-label',where(place)+'を掘る');
-  button.addEventListener('click',()=>choose(place));
-  if (place<8) button.textContent=place%2?'大':'小';
+  button.className=place<board.firstField?'edge':'mound';
+  button.setAttribute('aria-label',where(place,board)+'を掘る');
+  if (place<board.firstField) button.textContent=place%2?'大':'小';
   if (first) parent.prepend(button);
   else parent.append(button);
   buttons[place]=button;
 }
-for (const i of seats) {
-  const den=document.createElement('section');
-  den.id='den'+i;
-  den.className='den';
-  den.innerHTML=`<div class="portrait"></div><div><h3>${names[i]}<small></small></h3><div class="score"></div></div><div class="edges"></div>`;
-  const edges=den.querySelector('.edges');
-  makeButton(edges,i*2);
-  makeButton(edges,i*2+1);
-  $('rivals').append(den);
-  $('profiles').insertAdjacentHTML('beforeend',`<div class="about">${svg(140,112,face(i))}<p><b>${names[i]}</b>　${Story.traits[i]}</p></div>`);
+$('board').addEventListener('click',event=>{
+  const place=buttons.indexOf(event.target.closest('button'));
+  if (place>=0) choose(place);
+});
+function selectPlayers(players) {
+  board=Sim.layout(players);
+  seats=Array.from({length:players-1},(_,i)=>i+1);
+  const five=players===5;
+  for (const button of $('players').children) button.setAttribute('aria-pressed',Number(button.value)===players);
+  $('friends').innerHTML=friends(five);
+  $('deal').textContent=`1〜12の木の実が3つずつ。${players}人の巣穴に${board.denSize}つずつと、原っぱの${board.fieldSize}か所に埋まっています。最初の人はくじで決まります。`;
+  $('board').classList.toggle('five',five);
+  $('board').style.setProperty('--rivals',seats.length);
+  $('board').style.setProperty('--columns',board.columns);
+  $('board').style.setProperty('--den-size',board.denSize);
+  buttons.length=0;
+  $('rivals').replaceChildren();
+  $('profiles').replaceChildren();
+  $('meadow').replaceChildren();
+  $('mine').replaceChildren($('hand'));
+  for (const i of seats) {
+    const den=document.createElement('section');
+    den.id='den'+i;
+    den.className='den';
+    den.innerHTML=`<div class="portrait"></div><div><h3>${names[i]}<small></small></h3><div class="score"></div></div><div class="edges"></div>`;
+    const edges=den.querySelector('.edges');
+    makeButton(edges,i*2);
+    makeButton(edges,i*2+1);
+    $('rivals').append(den);
+    $('profiles').insertAdjacentHTML('beforeend',`<div class="about">${svg(140,112,face(i))}<p><b>${names[i]}</b>　${Story.traits[i]}</p></div>`);
+  }
+  for (let i=0;i<board.fieldSize;i++) makeButton($('meadow'),board.firstField+i);
+  makeButton($('mine'),0,true);
+  makeButton($('mine'),1);
 }
-for (let i=0;i<8;i++) makeButton($('meadow'),8+i);
-makeButton($('mine'),0,true);
-makeButton($('mine'),1);
-
-function read(key) { try { return localStorage.getItem('dokodakke.'+key)==='1'; } catch { return false; } }
-function save(key,value) { try { localStorage.setItem('dokodakke.'+key,value?'1':'0'); } catch {} }
+selectPlayers(read('five')?5:4);
+for (const button of $('players').children) button.onclick=()=>{
+  selectPlayers(Number(button.value));
+  save('five',board.players===5);
+};
 let muted=read('mute'), coached=read('coached'), audio;
 function enableAudio() {
   if (muted || !window.AudioContext) return;
@@ -684,11 +758,11 @@ function showDigger(travel) {
   digger.hidden=!game.turn || !['point','lift','number'].includes(step);
   if (digger.hidden) return;
   digger.innerHTML=svg(140,112,face(game.turn));
-  const at=(node,edge)=>{
-    const r=node.getBoundingClientRect();
-    return `translate(${r.left+r.width/2-22}px,${edge?r.top-33:r.top+r.height/2-22}px)`;
-  };
-  const from=at($('den'+game.turn).querySelector('.portrait')), to=at(buttons[place],true);
+  const portrait=$('den'+game.turn).querySelector('.portrait').getBoundingClientRect();
+  const target=buttons[place].getBoundingClientRect();
+  const at=(x,y)=>`translate(${x}px,${y}px) translate(-50%,-50%)`;
+  const from=at(portrait.left+portrait.width/2,portrait.top+portrait.height/2);
+  const to=at(target.left+target.width/2,target.top-11);
   digger.getAnimations().forEach(a=>a.cancel());
   digger.style.transform=to;
   if (travel && step==='point' && !reducedMotion.matches) {
@@ -704,7 +778,8 @@ function render(next) {
   const spotlit=looking || step==='number';
   const showing=step==='match' || step==='miss';
   const reacting=step==='react' || (step==='input' && open.length===1);
-  const owner=place<8?place>>1:null;
+  const {firstField}=board;
+  const owner=place<firstField?place>>1:null;
   $('turn').textContent=names[turn]+'の番　'+game.turns+'手目';
   $('line').textContent=line;
   $('stage').className=step;
@@ -729,7 +804,7 @@ function render(next) {
   const human=step==='input';
   $('home').classList.toggle('active',turn===0);
   $('home').classList.toggle('dim',!human && !(spotlit && (owner===0 || turn===0)));
-  $('field').classList.toggle('dim',!human && !(spotlit && place>=8));
+  $('field').classList.toggle('dim',!human && !(spotlit && place>=firstField));
   $('count').textContent=dens[0].length+'個';
   $('hand').innerHTML=dens[0].map(n=>svg(92,96,nut(n),`role="img" aria-label="木の実 ${n}"`)).join('');
   score($('home'),groups[0],Sim.partners(groups,0));
@@ -739,11 +814,11 @@ function render(next) {
     button.disabled=empty && !(step==='lift' && p===place);
     button.setAttribute('aria-disabled',!human || empty);
     button.tabIndex=human?0:-1;
-    const litArea=p>=8 ? place>=8 : (p>>1)===owner || (p>>1)===turn;
-    button.classList.toggle('dim',(spotlit && litArea && p!==place) || (step==='react' && p>=2 && p<8));
+    const litArea=p>=firstField ? place>=firstField : (p>>1)===owner || (p>>1)===turn;
+    button.classList.toggle('dim',(spotlit && litArea && p!==place) || (step==='react' && p>=2 && p<firstField));
     button.classList.toggle('target',spotlit && p===place);
     button.classList.toggle('lift',step==='lift' && p===place);
-    if (p>=8) button.innerHTML=mound(p,empty)+(empty?'':`<span>${signs[p-8]}</span>`);
+    if (p>=firstField) button.innerHTML=mound(p,empty)+(empty?'':`<span>${signs[p-firstField]}</span>`);
     else button.textContent=button.disabled?'―':p%2?'大':'小';
   });
   showDigger(true);
@@ -775,7 +850,7 @@ function nextMove() {
     return;
   }
   const move=Sim.decide(Sim.view(game));
-  play(Story.plan(game.turn,move,game.open.length),()=>dig(move));
+  play(Story.plan(game.turn,move,game.open.length,board),()=>dig(move));
 }
 function dig(move) {
   game=Sim.dig(game,move);
@@ -786,10 +861,11 @@ function choose(place) {
   if (!coached) { coached=true; save('coached',true); }
   dig({place});
 }
+const createGame=seed=>Sim.create(seed,Sim.perfect,board.players);
 function newSeed() {
   let seed=crypto.getRandomValues(new Uint32Array(1))[0];
   // 初回は、動物の番を見て待つ前に掘り方の案内を出す。
-  while (!coached && Sim.create(seed).turn!==0) seed++;
+  while (!coached && createGame(seed).turn!==0) seed++;
   return seed;
 }
 function start(seed=newSeed()) {
@@ -797,7 +873,7 @@ function start(seed=newSeed()) {
   pending=null;
   frozen=false;
   unseenHints=new Set(coached?[]:[0,1,2]);
-  game=Sim.create(seed);
+  game=createGame(seed);
   screen('board');
   nextMove();
 }
@@ -808,13 +884,13 @@ if (new URLSearchParams(location.search).has('debug')) {
     pause();
     frozen=true;
     pending=null;
-    game=Sim.create(14);
+    game=createGame(14);
     screen('board');
     for (let i=0;i<500;i++) {
       const move=Sim.decide(Sim.view(game));
       if (name==='you' && !game.turn) { render({step:'input',line:Story.guide(game,true)}); return; }
       if (game.turn && (name==='cpu' || name==='point')) {
-        render(Story.plan(game.turn,move,game.open.length)[name==='cpu'?0:1]); return;
+        render(Story.plan(game.turn,move,game.open.length,board)[name==='cpu'?0:1]); return;
       }
       game=Sim.dig(game,move);
       const target=Story.reveal(game).find(c=>c.step===name);
