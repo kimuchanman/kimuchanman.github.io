@@ -38,7 +38,10 @@ header button, .light {
 }
 #brand { margin-right:auto; font-size:clamp(17px,5vw,24px); letter-spacing:-1px; paint-order:stroke fill; -webkit-text-stroke:4px var(--cream) }
 #speed[aria-pressed=true] { background:var(--green); color:white }
-#mute { padding:10px; width:48px; height:48px }
+#mute { padding:0; width:48px; height:48px; display:grid; align-content:center; justify-items:center; font-size:10px; line-height:1.1 }
+#mute svg { width:21px; height:21px }
+#credit { font-size:12px; text-align:center }
+#credit a { color:inherit }
 #title { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(12px,2.3vh,24px); padding-bottom:5vh }
 h1 { font-size:clamp(50px,15vw,88px); line-height:1.35; letter-spacing:-.07em; transform:rotate(-4deg); color:#622c18 }
 h1 span {
@@ -208,7 +211,7 @@ dialog button { margin:10px auto 3px }
     <div id="brand"></div>
     <button id="speed" aria-pressed="false" hidden>早送り</button>
     <button id="help">遊び方</button>
-    <button id="mute" aria-label="消音" aria-pressed="false"></button>
+    <button id="mute"></button>
   </header>
   <section id="title">
     <div class="ribbon">森の木の実さがし</div>
@@ -254,6 +257,7 @@ dialog button { margin:10px auto 3px }
   <h3>最初の実が出たら顔に注目！</h3>
   <div id="profiles"></div>
   <p>動物の番も実の場所を覚えておこう。早送りはもう一度押すと元の速さに戻ります。</p>
+  <p id="credit"><a href="dokodakke/LICENSES.txt" target="_blank" rel="noopener">曲の演奏: MuseScore_General (MIT)</a></p>
   <button id="close" class="light">とじる</button>
 </dialog>
 <script id="sim">
@@ -741,8 +745,19 @@ for (const button of $('players').children) button.onclick=()=>{
   selectPlayers(Number(button.value));
   save('five',board.players===5);
 };
-let muted=read('mute'), coached=read('coached'), audio;
+let muted=read('mute'), musicOff=read('musicOff'), coached=read('coached'), audio, music;
+function playMusic() {
+  if (muted || musicOff || document.hidden) { music?.pause(); return; }
+  if (!music) {
+    // iPhone の消音スイッチに従わせ、ほかのアプリで流している曲も止めない。
+    if (navigator.audioSession) navigator.audioSession.type='ambient';
+    music=new Audio('dokodakke/bgm.mp3');
+    music.loop=true;
+  }
+  music.play().catch(()=>{});
+}
 function enableAudio() {
+  playMusic();
   if (muted || !window.AudioContext) return;
   audio ??= new AudioContext();
   if (audio.state!=='running') audio.resume();
@@ -770,23 +785,31 @@ function sound(step) {
   source.frequency.setValueAtTime(start,t);
   source.frequency.exponentialRampToValueAtTime(end,t+length);
   amp.gain.setValueAtTime(0,t);
-  amp.gain.linearRampToValueAtTime(.075,t+.012);
+  amp.gain.linearRampToValueAtTime(musicOff?.075:.15,t+.012);
   amp.gain.exponentialRampToValueAtTime(.0001,t+length);
   source.connect(amp).connect(audio.destination);
   source.start(t);
   source.stop(t+length);
 }
-function muteIcon() {
-  $('mute').setAttribute('aria-pressed',muted);
-  $('mute').innerHTML=svg(24,24,path('M2 8H7L14 3V21L7 16H2Z',ink)+
-    path(muted?'M17 9L23 15M23 9L17 15':'M17 8Q21 12 17 16M20 5Q26 12 20 19','none',ink,2));
+function showSound() {
+  const [label,name]=muted ? ['消音','消音中'] : musicOff ? ['音だけ','効果音だけ'] : ['曲と音','曲と効果音'];
+  const next=muted ? '曲と効果音' : musicOff ? '消音' : '効果音だけ';
+  const speaker=path('M2 8H7L14 3V21L7 16H2Z',ink);
+  const art=muted ? speaker+path('M17 9L23 15M23 9L17 15','none',ink,2) :
+    musicOff ? speaker+path('M17 8Q21 12 17 16M20 5Q26 12 20 19','none',ink,2) :
+    path('M8 18V5L20 2V15','none',ink,2.5)+oval(5,18,4,3,ink)+oval(17,15,4,3,ink);
+  $('mute').setAttribute('aria-label','音: '+name+'。押すと'+next);
+  $('mute').innerHTML=svg(24,24,art)+label;
 }
-muteIcon();
+showSound();
 $('mute').onclick=()=>{
-  muted=!muted;
+  if (muted) muted=musicOff=false;
+  else if (musicOff) muted=true;
+  else musicOff=true;
   save('mute',muted);
-  muteIcon();
-  if (muted) audio?.suspend();
+  save('musicOff',musicOff);
+  showSound();
+  if (muted) { audio?.suspend(); playMusic(); }
   else { enableAudio(); sound('number'); }
 };
 let game, cue, unseenHints, fast=false, frozen=false, pending, timer;
@@ -824,6 +847,7 @@ $('rules').onclose=resume;
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) { pause(); audio?.suspend(); }
   else resume();
+  if (music) playMusic();
 });
 document.addEventListener('keydown',e=>{
   if (e.repeat && (e.key==='Enter' || e.key===' ')) e.preventDefault();
