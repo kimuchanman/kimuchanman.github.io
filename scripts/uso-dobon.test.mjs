@@ -90,19 +90,19 @@ test('8でまだ橋、9以上で上陸。得点は全員の上陸順で加算、
 function retire(p,landed=0,points=0) {
   Object.assign(p,{stock:0,pos:null,landed,points,fallen:7-landed});
 }
-test('駒切れは両方の番を飛ばし、残り1人で終了。渡った数を優先',()=>{
+test('駒切れは両方の番を飛ばし、残り1人で終了。渡った数より数字の合計を優先',()=>{
   const s=start();
   retire(s.players[1],2,3);
-  retire(s.players[3],1,5);
+  retire(s.players[3],1,4);
   const t=S.settle(trust(s,1),fixed);
   assert.equal(t.turn,2);
   assert.deepEqual([...t.queue],[0]);
-  Object.assign(t.players[0],{stock:0,fallen:5,landed:1,points:4});
+  Object.assign(t.players[0],{stock:0,fallen:5,landed:1,points:3});
   const end=S.settle(S.vote(S.declare(t,t.die,.9),true),fixed);
   assert.equal(end.phase,'end');
-  assert.deepEqual([...end.winners],[1]);
+  assert.deepEqual([...end.winners],[3]);
 });
-test('同時に最後の2個が上陸と落下。渡った数が同じなら合計点、同点は同時優勝',()=>{
+test('同時に最後の2個が上陸と落下。数字の合計で決め、同点は同時優勝',()=>{
   const s=start();
   retire(s.players[2],1,1);
   retire(s.players[3]);
