@@ -271,7 +271,7 @@ test('種明かしは実際に覚えて当てた回数、取り違え、顔が�
 });
 
 test('最後の全公開は配ったときの36個と残りの実に一致し、探していた実の場所を正しく示す',()=>{
-  const kinds={two:0,one:0,seven:0,none:0};
+  const kinds={two:0,one:0,none:0};
   for (const players of [4,5]) for (let seed=1;seed<=150;seed++) {
     const first=S.create(seed,S.animals[2],players);
     const {denSize,fieldOffset}=first.board;
@@ -295,7 +295,11 @@ test('最後の全公開は配ったときの36個と残りの実に一致し、
 
     const cues=story.finale(s), found=story.sought(s);
     assert.deepEqual(Array.from(cues.filter(c=>c.step==='unearth'),c=>c.area),Array.from({length:players},(_,i)=>i));
-    if (!found) { kinds.none++; continue; }
+    if (!found) {
+      assert.equal(cues.at(-1).step,'unearth');
+      kinds.none++;
+      continue;
+    }
     assert.equal(cues.at(-1).step,'sought');
     for (const id of found.ids) {
       assert.equal(all[id].value,found.value);
@@ -305,10 +309,8 @@ test('最後の全公開は配ったときの36個と残りの実に一致し、
       assert.ok(found.line.includes(place));
     }
     const chased=misses.filter(m=>m.value===found.value && !found.ids.some(id=>m.ids.includes(id)));
-    if (found.line.startsWith('あなたが探してた')) {
-      assert.ok(chased.length);
-      kinds[chased.some(m=>m.ids.length===2)?'two':'one']++;
-    } else { assert.equal(found.value,7); kinds.seven++; }
+    assert.ok(chased.length);
+    kinds[chased.some(m=>m.ids.length===2)?'two':'one']++;
   }
   console.log('最後に光らせる実',JSON.stringify(kinds));
   assert.ok(kinds.two>150);

@@ -515,13 +515,12 @@ const Story = (() => {
     const missing=({value,ids})=>hidden.filter(n=>n.value===value && !ids.includes(n.id)).map(n=>n.id);
     const chases=s.chases.slice().reverse().filter(c=>missing(c).length);
     const chase=chases.find(c=>c.ids.length===2) ?? chases[0];
-    const {value}=chase ?? {value:7};
-    const ids=missing(chase ?? {value,ids:[]});
-    if (!ids.length) return null;
+    if (!chase) return null;
+    const {value}=chase, ids=missing(chase);
     const {denSize,fieldOffset}=s.board;
     const places=[...new Set(ids.map(id=>id>=fieldOffset ? '原っぱの「'+signs[id-fieldOffset]+'」' : names[Math.floor(id/denSize)]+'の巣穴'))];
     const shown=(places.length>1?'\n':'')+places.join('と');
-    return {value,ids,line:chase ? 'あなたが探してた '+value+' は、'+shown+'にあった！' : value+' は、'+shown+'に埋まってた！'};
+    return {value,ids,line:'あなたが探してた '+value+' は、'+shown+'にあった！'};
   }
   function finale(s) {
     const cues=[{step:'unearth',area:0,line:ending(s).winner+'　埋まってた実をぜんぶ見せるよ',ms:2600,min:950}];
@@ -991,6 +990,7 @@ function finish() {
   score($('result'),game.groups[i]);
   $('reason').textContent=ending.reason;
   $('board').classList.remove('seeking');
+  for (const area of [$('field'),...seats.map(j=>$('den'+j))]) area.classList.remove('active');
   $('truths').innerHTML='<tr><th>種明かし</th>'+Story.secretLabels.map(label=>`<th>${label}</th>`).join('')+'</tr>'+
     seats.map(j=>`<tr><th>${svg(140,112,face(j,i===j?'sure':'calm'))}${names[j]}</th>`+Story.secret(game,j).map(n=>`<td>${n}回</td>`).join('')+'</tr>').join('');
   $('again').focus({preventScroll:true});
