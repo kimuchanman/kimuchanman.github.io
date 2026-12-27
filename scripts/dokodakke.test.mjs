@@ -50,21 +50,26 @@ test('同じ端は次の実を掘る。外れたら全ての位置と残数が�
   assert.deepEqual(t.field,S.create(10).field);
 });
 
-test('3組か、2組の合計の一の位が7で勝つ。7の1組だけでは勝たない',()=>{
+test('7の1組、2組の合計の一の位が7、3組のどれかで勝つ',()=>{
   const pairs=[];
-  for (let a=1;a<=12;a++) for (let b=a+1;b<=12;b++) if (S.wins([a,b])) {
+  for (let a=1;a<=12;a++) for (let b=a+1;b<=12;b++) if (a!==7 && b!==7 && S.wins([a,b])) {
     assert.equal(S.wins([b,a]),true);
     pairs.push(a+'+'+b);
   }
-  assert.deepEqual(pairs,['1+6','2+5','3+4','5+12','6+11','7+10','8+9']);
-  assert.equal(S.wins([7]),false);
+  assert.deepEqual(pairs,['1+6','2+5','3+4','5+12','6+11','8+9']);
+  for (let n=1;n<=12;n++) {
+    assert.equal(S.wins([n]),n===7);
+    if (n!==7) assert.equal(S.wins([n,7]),true);
+  }
+  assert.equal(S.wins([]),false);
   assert.equal(S.wins([1,12,3]),true);
-  assert.deepEqual([...S.partners([[5],[],[],[]],0)],[2,12]);
-  assert.deepEqual([...S.partners([[5],[2],[],[]],0)],[12]);
-  assert.deepEqual([...S.partners([[7],[10],[],[]],0)],[]);
+  assert.deepEqual([...S.partners([[5],[],[],[]],0)],[2,7,12]);
+  assert.deepEqual([...S.partners([[5],[2],[],[]],0)],[7,12]);
+  assert.deepEqual([...S.partners([[10],[],[],[]],0)],[7]);
+  assert.equal(story.ending({winner:0,groups:[[4,7]]}).reason,'7 の組をそろえた！');
   assert.deepEqual([...S.partners([[],[1,3],[],[]],1)],[]);
   assert.equal(story.ending({winner:0,groups:[[5,12]]}).reason,'5 と 12 を足して 17！');
-  for (const [groups,won] of [[[1],false],[[5],true],[[1,7],true]]) {
+  for (const [groups,won] of [[[1],false],[[5],true],[[1,8],true]]) {
     let s=S.create(17);
     s.groups[s.turn]=[...groups];
     s.field.splice(0,3,12,12,12);
