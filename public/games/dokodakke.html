@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffe4a1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23cf6c28' d='M4 10Q2 28 16 31Q30 28 28 10Z'/%3E%3Cpath fill='%23613221' d='M2 13Q2 4 14 4V0H18V4Q30 4 30 13Z'/%3E%3C/svg%3E">
+<title>どこだっけ？</title>
+<style>
+:root {
+  --ink:#482519; --cream:#fff5d8; --green:#175b4c; --rust:#af391b;
+  font:800 16px/1.35 "Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  background:#ffdf8e; color:var(--ink); text-align:center; -webkit-text-size-adjust:100%;
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body,h1,h2,h3,p { margin:0 }
+body { min-height:100vh; min-height:100dvh; display:grid; place-items:center; isolation:isolate }
+[hidden] { display:none!important }
+button {
+  border:0; font:inherit; cursor:pointer; color:inherit; padding:0; background:none;
+  min-width:48px; min-height:48px; touch-action:manipulation; user-select:none;
+}
+button[aria-disabled=true],button:disabled { cursor:default }
+button:focus-visible { outline:3px solid #075cac; outline-offset:1px; position:relative; z-index:3 }
+button:active:not(:disabled,[aria-disabled=true]) { transform:translateY(2px) }
+svg { display:block; width:100%; height:100%; overflow:visible; pointer-events:none }
+#forest { position:fixed; inset:0; z-index:-1; overflow:hidden }
+main {
+  width:min(100%,620px); height:min(100vh,920px); height:min(100dvh,920px);
+  min-height:610px; padding:3px clamp(5px,1.6vw,12px) 9px;
+  display:grid; grid-template-rows:48px 1fr; gap:4px;
+}
+header { display:flex; align-items:center; gap:6px; font-size:14px }
+header button, .light {
+  padding:0 12px; background:var(--cream); border:2px solid var(--ink);
+  border-radius:28px; box-shadow:0 2px var(--ink);
+}
+#brand { margin-right:auto; font-size:clamp(17px,5vw,24px); letter-spacing:-1px; paint-order:stroke fill; -webkit-text-stroke:4px var(--cream) }
+#speed[aria-pressed=true] { background:var(--green); color:white }
+#mute { padding:10px; width:48px; height:48px }
+#title { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(12px,2.3vh,24px); padding-bottom:5vh }
+h1 { font-size:clamp(50px,15vw,88px); line-height:1.35; letter-spacing:-.07em; transform:rotate(-4deg); color:#622c18 }
+h1 span {
+  display:inline-block; paint-order:stroke fill; -webkit-text-stroke:.13em #fff5cf;
+  text-shadow:0 .09em #fff5cf,0 .155em #833316,0 .19em .08em #78342066;
+}
+h1 span:nth-child(2n) { transform:translateY(-.09em) rotate(6deg); color:#ba3919 }
+h1 span:last-child { color:var(--green); transform:rotate(11deg) }
+.ribbon { background:var(--green); color:var(--cream); padding:6px 26px; font-size:14px; letter-spacing:.14em; clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%) }
+#friends { width:min(98%,56vh); height:min(25vh,230px) }
+#title p { background:#fff5dbe8; padding:8px 16px; border-radius:14px; line-height:1.65; font-size:clamp(14px,3.9vw,17px) }
+.play {
+  font-size:23px; padding:12px 48px; color:var(--cream); background:#b63617;
+  border-radius:60px; box-shadow:inset 0 0 0 3px #fff2c4,0 5px #642b19; border:3px solid #642b19;
+  letter-spacing:.12em;
+}
+#board { min-height:0; display:grid; grid-template-rows:1.35fr 1fr 1.12fr .82fr; gap:clamp(6px,1.2vh,12px) }
+#rivals { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; min-height:0 }
+.den,#home,#field {
+  border-radius:23px; border:2px solid #653416; background:#ffedb9;
+  box-shadow:inset 0 0 0 2px #fff6dd,0 3px #723818;
+}
+.den { display:grid; grid-template-rows:1fr auto auto; position:relative; padding:0 3px 4px; min-height:0; min-width:0; background:linear-gradient(#ffd789,#fff0ca) }
+.portrait { position:relative; min-height:0 }
+.portrait svg { position:absolute; inset:0; margin:auto; max-width:128px }
+.den h3,#home h3 { display:flex; align-items:center; justify-content:center; gap:5px; font-size:clamp(13px,3.6vw,17px); line-height:1.35 }
+.den h3 small { font-size:.88em; font-weight:700 }
+.score { display:flex; align-items:center; justify-content:center; gap:3px; padding:2px 0; min-height:23px }
+.score b {
+  background:#fff9e0; color:var(--rust); font:900 14px/19px system-ui; border-radius:50%; width:21px;
+  border:1px solid var(--rust);
+}
+.score b:empty { background:#c7853c33; width:13px; height:13px; border:1px dashed #976333 }
+.edges { display:grid; grid-template-columns:1fr 1fr; gap:3px }
+.edge {
+  position:relative; background:var(--green); border-radius:16px; color:#fffbe9; font-size:18px;
+  border:2px solid #123d32; box-shadow:inset 0 -3px #123d32;
+}
+.edge:last-child { background:var(--rust); border-color:#712617; box-shadow:inset 0 -3px #712617 }
+.edge:disabled { background:#725643; box-shadow:none; border-color:#725643 }
+.active { border-color:#8a320d!important; outline:3px solid #ffbd23 }
+.jump { animation:jump .4s ease-out }
+@keyframes jump { 40% { transform:translateY(-6px) rotate(-5deg) } }
+#stage { display:grid; grid-template-rows:auto auto 1fr; justify-items:center; min-height:0; color:var(--cream); background:#49281eeF; padding:5px; border:2px solid #ffdb88; border-radius:25px; box-shadow:0 2px #6b311c }
+#turn { color:#ffdc87; font-size:14px }
+#line { font-size:clamp(15px,4vw,20px); min-height:1.35em }
+#nuts { min-height:0; display:grid; grid-template-columns:repeat(3,1fr); width:min(86%,320px); gap:8px; padding-top:3px }
+.spot { position:relative; display:grid; place-items:center; min-height:0 }
+.spot:empty::before { content:""; height:67%; aspect-ratio:1; border-radius:48%; border:2px dashed #c09769 }
+.spot svg { position:absolute; inset:0 }
+.flip { animation:flip .36s ease-out }
+@keyframes flip { from { transform:scaleX(.05) translateY(12px) } }
+#stage.match { background:var(--green); border-color:#fff5b3 }
+#stage.miss { background:#82341e }
+.match #nuts { animation:jump .5s ease 2 }
+.miss #nuts { animation:shake .35s }
+@keyframes shake { 30% { transform:translateX(-7px) } 70% { transform:translateX(7px) } }
+#field { display:grid; grid-template-rows:auto 1fr; padding:3px 5%; min-height:0; background:#ced46e; box-shadow:inset 0 0 0 2px #ebed9d,0 3px #723818 }
+#field h3 { font-size:14px }
+#meadow { display:grid; grid-template-columns:repeat(4,1fr); gap:2px 6%; min-height:0 }
+.mound { position:relative; border-radius:50%; min-height:48px; color:white; display:grid; place-items:center }
+.mound svg { position:absolute; inset:0; width:100%; height:100% }
+.mound span { z-index:1; font-size:18px; text-shadow:0 2px #642b16 }
+.mound:disabled { opacity:.55 }
+#home { padding:3px 5px 5px; display:grid; grid-template-rows:auto 1fr; min-height:0 }
+#home h3 { gap:10px }
+#mine { display:grid; grid-template-columns:14% 1fr 14%; align-items:center; gap:2px; min-height:0 }
+#mine .edge { height:min(95%,62px) }
+#hand { display:flex; justify-content:center; align-items:center; height:100%; min-height:0 }
+#hand svg { width:14.28%; flex-shrink:0 }
+.dim { position:relative }
+.dim::after { content:""; position:absolute; inset:-2px; background:#29150866; pointer-events:none; border-radius:inherit; z-index:2 }
+.mound.dim { opacity:.48 }
+.mound.dim::after { content:none }
+.target { outline:4px solid #ffdf37; outline-offset:0; box-shadow:0 0 0 6px #692813!important; z-index:2 }
+.lift { animation:shake .36s }
+@media (hover:hover) {
+  button:not(:disabled,[aria-disabled=true]):hover { outline:3px solid #ffad0b; outline-offset:0 }
+}
+dialog { padding:16px; width:min(94vw,458px); max-height:94dvh; border:3px solid #643114; border-radius:24px; color:inherit; background:var(--cream); text-align:center }
+dialog::backdrop { background:#321705a8 }
+dialog h2 { margin-bottom:8px; color:var(--rust) }
+dialog p { margin:9px 0; font-size:15px; text-align:left; font-weight:600; line-height:1.52 }
+dialog button { margin:10px auto 3px }
+.about { display:grid; grid-template-columns:56px 1fr; gap:8px; align-items:center }
+.about svg { height:52px }
+.about p { font-size:14px; margin:3px 0 }
+#result { align-self:center; justify-self:center; width:min(100%,470px); padding:16px 6px 22px; border:3px solid var(--ink); border-radius:28px; background:var(--cream) }
+#result h2 { font-size:26px; color:var(--rust) }
+#result h3 { margin:10px auto 4px }
+#result p { font-size:13px }
+#result .score { margin:6px }
+.truth { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; padding:7px 0; font-size:13px; gap:3px; border-top:1px dashed #b0815d }
+.truth svg { width:40px; height:36px }
+.truth span { width:100%; font-size:clamp(11px,3.15vw,14px); letter-spacing:-.03em }
+#again { margin-top:16px }
+@media (max-height:705px) {
+  #board { grid-template-rows:1.35fr 1fr 1.14fr .8fr; gap:7px }
+  .den h3,#home h3,#field h3,#turn { font-size:13px }
+  #line { font-size:15px }
+  #field { padding:1px 5% 3px }
+  #stage { padding:3px }
+  .den .score { padding:1px 0 }
+  main { padding-top:1px }
+}
+@media (max-width:380px) {
+  #brand { font-size:16px }
+  header { gap:4px }
+  header button { padding:0 9px }
+  .den { padding-inline:2px }
+  #mine { grid-template-columns:48px 1fr 48px }
+}
+@media (prefers-reduced-motion:reduce) { * { animation:none!important } }
+</style>
+</head>
+<body>
+<div id="forest" aria-hidden="true"></div>
+<main>
+  <header>
+    <div id="brand"></div>
+    <button id="speed" aria-pressed="false" hidden>早送り</button>
+    <button id="help">遊び方</button>
+    <button id="mute" aria-label="消音" aria-pressed="false"></button>
+  </header>
+  <section id="title">
+    <div class="ribbon">森の木の実さがし</div>
+    <h1 aria-label="どこだっけ？"><span>ど</span><span>こ</span><span>だ</span><span>っ</span><span>け</span><span>？</span></h1>
+    <div id="friends" aria-hidden="true"></div>
+    <p>冬にそなえて埋めた木の実、どこだっけ？<br>動物の顔を見て、同じ数字を3つ掘ろう。</p>
+    <button id="start" class="play">あそぶ</button>
+  </section>
+  <section id="board" aria-label="森の広場" hidden>
+    <div id="rivals"></div>
+    <section id="stage" aria-live="polite" aria-atomic="true">
+      <div id="turn"></div>
+      <h2 id="line"></h2>
+      <div id="nuts"></div>
+    </section>
+    <section id="field">
+      <h3>原っぱ</h3>
+      <div id="meadow"></div>
+    </section>
+    <section id="home">
+      <h3>あなたの巣穴 <span id="count"></span><span class="score"></span></h3>
+      <div id="mine"><div id="hand"></div></div>
+    </section>
+  </section>
+  <section id="result" hidden>
+    <h2 id="winner"></h2>
+    <div class="score"></div>
+    <p id="reason"></p>
+    <h3>動物たちの種明かし</h3>
+    <div id="truths"></div>
+    <button id="again" class="play">もう一度</button>
+  </section>
+</main>
+<dialog id="rules" aria-labelledby="how">
+  <h2 id="how">遊び方</h2>
+  <p>1〜12の木の実が3つずつ。4人の巣穴に7つずつと、原っぱの8か所に埋まっています。最初の人はくじで決まります。</p>
+  <p><b>① 1つ掘る</b>　誰の巣穴でも「小」で一番小さい実、「大」で一番大きい実を掘れます。原っぱは好きな土を選んでね。</p>
+  <p><b>② 同じ数字を探す</b>　同じ端を続けて掘ると、次の実が出ます。違う数字が出たら全部戻して交代。3つそろえばその組をもらって交代です。</p>
+  <p><b>③ 勝つには</b>　3組集めるか、4と5のように隣り合う2組を集めよう。12と1はつながりません。</p>
+  <h3>最初の実が出たら顔に注目！</h3>
+  <div id="profiles"></div>
+  <p>動物の番も実の場所を覚えておこう。早送りはもう一度押すと元の速さに戻ります。</p>
+  <button id="close" class="light">とじる</button>
+</dialog>
+<script id="sim">
+const Sim = (() => {
+  const perfect = {forget:0, swap:0};
+  const novice = {forget:1, swap:0};
+  const animals = [
+    null,
+    {forget:.018, swap:.009, trueTell:.95, falseTell:.04, bluff:0},
+    {forget:.075, swap:.035, trueTell:.32, falseTell:.67, bluff:.54},
+    {forget:.17, swap:.09, trueTell:.79, falseTell:.18, bluff:.05}
+  ];
+  const range = n => Array.from({length:n}, (_,i) => i);
+  function random(seed) {
+    return () => {
+      seed = seed + 0x6d2b79f5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function create(seed, human = perfect) {
+    const rand = random(seed);
+    const deck = range(36).map(i => i % 12 + 1);
+    for (let i=35; i>0; i--) {
+      const j = Math.floor(rand()*(i+1));
+      [deck[i],deck[j]] = [deck[j],deck[i]];
+    }
+    const dens = range(4).map(i => deck.slice(7*i,7*i+7).sort((a,b)=>a-b));
+    return {
+      seed, turn:Math.floor(rand()*4), turns:1, winner:null, phase:'dig',
+      dens, left:[0,0,0,0], field:deck.slice(28), open:[], groups:range(4).map(()=>[]),
+      profiles:[human,...animals.slice(1)], memory:range(4).map(()=>({})),
+      records:range(4).map(()=>({recall:0, mixed:0, lies:0, bluff:0})), tells:[]
+    };
+  }
+  function wins(groups) {
+    return groups.length >= 3 || groups.some(n=>groups.includes(n+1));
+  }
+  // 巣穴の左端が動いても、覚えた位置は配ったときの番号で追う。
+  function view(s, seat=s.turn) {
+    return {
+      seat, own:s.dens[seat].slice(), counts:s.dens.map(d=>d.length), left:s.left.slice(),
+      field:s.field.map(Boolean), target:s.open[0]?.value, groups:s.groups.map(g=>g.slice()),
+      memory:s.memory[seat], profile:s.profiles[seat],
+      key:s.seed + 101*s.turns + 17*s.open.length + seat
+    };
+  }
+  function slot(v, place) {
+    if (place >= 8) return v.field[place-8] ? 28+place-8 : -1;
+    const seat = place >> 1, size = v.counts[seat];
+    return size ? 7*seat + v.left[seat] + (place%2 ? size-1 : 0) : -1;
+  }
+  function known(v, id) {
+    const i = id - v.seat*7 - v.left[v.seat];
+    return v.own[i] ?? v.memory[id];
+  }
+  function choices(v) {
+    const options = [];
+    for (let place=0; place<16; place++) {
+      const id = slot(v,place);
+      if (id<0 || options.at(-1)?.id===id) continue;
+      const value = known(v,id);
+      let copies = 1;
+      if (value && place<8) {
+        const step = place%2 ? -1 : 1;
+        while (copies < v.counts[place>>1] && known(v,id+copies*step)===value) copies++;
+      }
+      options.push({id,place,value,copies});
+    }
+    return options;
+  }
+  function decide(v) {
+    const rand = random(v.key);
+    const options = choices(v);
+    function rank({place,value}) {
+      if (v.target && value===v.target) return 20;
+      if (v.target && value) return -10;
+      if (value) {
+        const total = options.reduce((n,o)=>n+(o.value===value ? o.copies : 0),0);
+        if (total>=3) return wins([...v.groups[v.seat],value]) ? 30 : 20;
+        if (total===2) return 4;
+      }
+      if (place>=8) return value ? 0 : .6;
+      const low = place%2===0;
+      if (v.target) return (v.target<=6)===low ? 1 : -.7;
+      return value ? Math.abs(value-6.5)*.19 : 1;
+    }
+    let best = -Infinity, pick;
+    for (const o of options) {
+      const score = rank(o)+rand()*1.5;
+      if (score>best) { best=score; pick=o; }
+    }
+    const {place,value} = pick;
+    const recall = value!=null && (place>=8 || (place>>1)!==v.seat);
+    const mind = value ? 'sure' : best>1.8 ? 'maybe' : 'guess';
+    const bluff = !value && rand()<v.profile.bluff;
+    return {place, value, recall, mind, bluff};
+  }
+  function react(s, target) {
+    return s.dens.map((den,i)=>{
+      if (!i) return null;
+      const has = den.includes(target);
+      const profile = s.profiles[i];
+      const jump = random(s.seed + 53*s.turns + i)() < (has ? profile.trueTell : profile.falseTell);
+      return {jump,lie:jump!==has};
+    });
+  }
+  function dig(s, move) {
+    const {place} = move;
+    const id = slot(view(s),place);
+    if (s.phase!=='dig' || !Number.isInteger(place) || place<0 || place>=16 || id<0) throw Error('掘れない場所');
+    const dens=s.dens.slice(), left=s.left.slice(), field=s.field.slice();
+    let value;
+    if (place<8) {
+      const seat=place>>1;
+      const den=dens[seat]=dens[seat].slice();
+      if (place%2) value=den.pop();
+      else { value=den.shift(); left[seat]++; }
+    } else {
+      value=field[place-8];
+      field[place-8]=null;
+    }
+    const open=[...s.open,{place,id,value}];
+    const phase = open[0].value!==value ? 'miss' : open.length===3 ? 'match' : 'dig';
+    const tells = open.length===1 ? react({...s,dens},value) : s.tells;
+    const records=s.records.map((r,i)=>({
+      ...r, lies:r.lies + Number(open.length===1 && !!tells[i]?.lie),
+      recall:r.recall + Number(s.turn===i && !!move.recall && move.value===value),
+      bluff:r.bluff + Number(s.turn===i && !!move.bluff)
+    }));
+    const memory=s.memory.map(m=>{
+      const next={...m};
+      delete next[id];
+      return next;
+    });
+    return {...s,dens,left,field,open,phase,tells,records,memory};
+  }
+  function remember(v, returned) {
+    const {forget,swap}=v.profile;
+    const rand=random(v.key);
+    const memory={};
+    let mixed=0;
+    for (const [key,value] of Object.entries(v.memory)) {
+      if (rand()<forget) continue;
+      let id=Number(key);
+      if (rand()<swap) {
+        const other=id+(rand()<.5 ? -1 : 1);
+        const owner=Math.floor(id/7);
+        const adjacent = id>=28 ? Math.floor((other-28)/4)===Math.floor((id-28)/4) && v.field[other-28]
+          : other>=7*owner+v.left[owner] && other<7*owner+v.left[owner]+v.counts[owner];
+        if (adjacent) { id=other; mixed++; }
+      }
+      memory[id]=value;
+    }
+    if (forget<1) {
+      for (const {id,value} of returned) if (Math.floor(id/7)!==v.seat) memory[id]=value;
+    }
+    return {memory,mixed};
+  }
+  function settle(s) {
+    if (!['miss','match'].includes(s.phase)) throw Error('手番の途中');
+    const dens=s.dens.map(d=>d.slice()), left=s.left.slice(), field=s.field.slice();
+    const groups=s.groups.map(g=>g.slice());
+    const returned=s.phase==='miss' ? s.open : [];
+    if (s.phase==='match') groups[s.turn].push(s.open[0].value);
+    for (const {place,value} of returned.slice().reverse()) {
+      if (place>=8) field[place-8]=value;
+      else if (place%2) dens[place>>1].push(value);
+      else { dens[place>>1].unshift(value); left[place>>1]--; }
+    }
+    const memories=s.memory.map((_,i)=>remember(view(s,i),returned));
+    const records=s.records.map((r,i)=>({...r,mixed:r.mixed+memories[i].mixed}));
+    const won=wins(groups[s.turn]);
+    return {...s,dens,left,field,groups,records,memory:memories.map(m=>m.memory),open:[],tells:[],
+      phase:won?'end':'dig',winner:won?s.turn:null,turn:won?s.turn:(s.turn+1)%4,turns:s.turns+Number(!won)};
+  }
+  return {create,view,slot,decide,dig,settle,wins,perfect,novice,animals};
+})();
+</script>
+<script id="story">
+const Story = (() => {
+  const names=['あなた','リス','キツネ','ウサギ'];
+  const traits=['','記憶がいい。持っていると、ほぼ毎回びくっ。','うそつき。持っていないときほど驚く。自信ありげな声にも注意。','忘れっぽくて、隣とよく間違える。顔はわりと正直。'];
+  const signs=['あ','い','う','え','か','き','く','け'];
+  const where = p=>p>=8 ? '原っぱの「'+signs[p-8]+'」' : names[p>>1]+'の'+(p%2?'大きい実':'小さい実');
+  function plan(turn, move, count) {
+    const mood=move.bluff?'sure':move.mind;
+    const voice={
+      sure:['','ここ、覚えてるよ！','ここで決まりさ','ここにあったよ！'],
+      maybe:['','たしか、このへん…','こっちかなあ','こっちだっけ？'],
+      guess:['','えいっ、ここだ！','運だめしだ','どこだっけ…']
+    };
+    return [
+      {step:'think',mood,line:voice[mood][turn],ms:{sure:650,maybe:1100,guess:1450}[mood],min:180},
+      {step:'point',place:move.place,line:names[turn]+' → '+where(move.place),ms:count===2?1560:940,min:count===2?450:260}
+    ];
+  }
+  function reveal(s) {
+    const last=s.open.at(-1);
+    const dramatic=s.turn===0 && s.open.length===3;
+    const cues=[
+      {step:'lift',line:names[s.turn]+' → '+where(last.place),place:last.place,ms:dramatic?1080:490,min:dramatic?440:170},
+      {step:'number',line:where(last.place)+' は '+last.value+'！',ms:1350,min:650}
+    ];
+    if (s.open.length===1) cues.push({step:'react',line:'誰がびっくりしたかな？',ms:1250,min:420});
+    if (s.phase==='miss') cues.push({step:'miss',line:'ちがった！　元に戻そう',ms:1340,min:430});
+    if (s.phase==='match') cues.push({step:'match',line:names[s.turn]+'が '+last.value+' の組を手に入れた！',ms:1700,min:620});
+    return cues;
+  }
+  function secret(s,i) {
+    const {recall,mixed,lies,bluff}=s.records[i];
+    return '覚えて正解 '+recall+'回・隣と混同 '+mixed+'回・顔のうそ '+lies+'回・はったり '+bluff+'回';
+  }
+  function ending(s) {
+    const groups=s.groups[s.winner];
+    return {winner:names[s.winner]+'の勝ち！',reason:groups.length===3?'3組そろった！':'隣り合う2組がそろった！'};
+  }
+  function guide(s,first) {
+    const count=s.open.length;
+    if (first) return ['小・大か、原っぱの土を押して掘ろう','動物の顔を見て、同じ数字をもう1つ','あと1つ！　同じ端も続けて掘れるよ'][count];
+    return count ? s.open[0].value+' をあと'+(3-count)+'つ探そう' : 'どこを掘る？';
+  }
+  return {names,traits,signs,where,plan,reveal,secret,guide,ending};
+})();
+</script>
+<script>
+(() => {
+'use strict';
+const $ = id=>document.getElementById(id);
+const each = (n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const ink='#49271e', cream='#fff2cb';
+const path=(d,fill,stroke='none',width=0)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const oval=(x,y,w,h,fill)=>`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${fill}"/>`;
+const group=(t,art)=>`<g transform="${t}">${art}</g>`;
+const svg=(w,h,art,attrs='aria-hidden="true"')=>`<svg viewBox="0 0 ${w} ${h}" ${attrs}>${art}</svg>`;
+function forest() {
+  const w=Math.max(410,Math.round(innerWidth/innerHeight*900));
+  let seed=13;
+  const rand=n=>((seed=seed*16807%2147483647)/2147483647)*n;
+  const both=art=>art+group(`translate(${w} 0) scale(-1 1)`,art);
+  const leaf=(x,y,size,angle,color)=>group(`translate(${x} ${y}) rotate(${angle}) scale(${size})`,
+    path('M0 0Q-19 -22 1 -39Q23 -13 0 0',color)+path('M-3 6L1 -28L0 0','#81371799'));
+  const crown=(x,y,size,color)=>group(`translate(${x} ${y}) scale(${size})`,
+    oval(0,0,75,57,color)+each(11,i=>oval(68*Math.cos(i*.57),50*Math.sin(i*.57),18+rand(17),19+rand(14),color))+
+    each(20,()=>leaf(rand(130)-65,rand(90)-43,.17+rand(.32),rand(160)-80,'#ffe4836b')));
+  const hill=(y,color)=>path(`M0 ${y} Q${w*.28} ${y-123} ${w*.56} ${y-18} T${w} ${y-45} V900H0Z`,color);
+  const trees=each(Math.floor(w/60),i=>{
+    const x=i*60, y=140+rand(210);
+    return path(`M${x} 600l10 -400h6l12 400Z`,'#aa653c88')+
+      crown(x+12,y,1+rand(.6),['#f3b84d','#f49543','#ec7841','#efc95d'][i%4]);
+  });
+  const side=group(`scale(${Math.min(1,w/1240)} 1)`,
+    path('M0 0H185Q117 267 206 183L342 85L296 149L153 303Q126 566 267 632L105 612L71 680L0 666Z','#8e4626')+
+    path('M0 0H102Q74 149 100 347Q116 564 58 608Q84 497 28 418L0 480Z','#673523')+
+    path('M133 396Q173 560 222 583L180 581Q148 532 133 396M97 282Q73 147 134 46Q100 119 97 282','#bd6934')+
+    crown(30,492,1.6,'#ac722c')+crown(128,536,1.1,'#d99529')+crown(0,578,1.5,'#8b872f'));
+  const edging=each(Math.ceil(w/143),i=>crown(140*i,-26+rand(42),1.35+rand(.6),['#df5b25','#c5421c','#f8821e'][i%3]));
+  const grass=each(120,()=>leaf(rand(w),545+rand(357),.18+rand(.4),60+rand(120),['#da5429','#f89929','#e98019','#fff08a'][Math.floor(rand(4))]));
+  const cap=path('M-11 0L-6 -34H9L16 0Q0 8 -11 0',cream,ink,2)+path('M-35 -24C-31 -62 27 -74 36 -27Q22 -16 -35 -24','#cf4421',ink,3)+oval(-17,-39,5,6,cream)+oval(7,-48,7,4,cream)+oval(23,-33,3,4,cream);
+  $('forest').innerHTML=svg(w,900,`<defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#77cace"/><stop offset=".5" stop-color="#fff3c4"/></linearGradient>
+    <linearGradient id="dirt" x2=".12" y2="1"><stop stop-color="#ffdf72"/><stop offset="1" stop-color="#cc6226"/></linearGradient>
+    </defs><rect width="100%" height="100%" fill="url(#sky)"/>`+
+    oval(w*.67,235,100,100,'#fff8ce')+hill(422,'#e2b952')+trees+hill(552,'#c2b042')+
+    hill(606,'url(#dirt)')+grass+both(side)+edging+
+    path(`M${w*.64} 0l-360 752h102L${w*.68} 0M${w*.76} 0l-252 642h33L${w*.79} 0`,'#fff8c933')+
+    each(26,()=>leaf(rand(w),rand(530),.3+rand(.6),rand(360),'#d34922'))+
+    both(crown(26,914,1.46,'#676f2d')+group('translate(82 862) rotate(10)',cap)+group('translate(36 871) rotate(-15) scale(.72)',cap)+
+      each(12,i=>leaf(i*17,912+rand(17),1+rand(1.5),rand(100)-50,i%2?'#274f38':'#436437'))),
+    'preserveAspectRatio="none" aria-hidden="true"');
+}
+
+function face(i,mood='calm') {
+  const fur=['','#bf582a','#f28c29','#fff2db'][i];
+  const soft=['','#843317','#843317','#f49589'][i];
+  const mirror=art=>art+group('translate(140 0) scale(-1 1)',art);
+  const ears=[
+    '',
+    path('M22 52Q4 4 15 10L33 22L35 15Q53 32 47 54Z',fur,ink,4)+oval(30,37,8,12,soft),
+    path('M18 61Q4 31 11 6Q45 18 53 45Z',fur,ink,4)+path('M19 46L16 20L38 38Z',soft),
+    path('M34 57C1 15 30 -22 54 44Z',fur,ink,4)+path('M34 45Q17 0 32 16Q41 24 42 41Z',soft)
+  ][i];
+  const head=i===2?'M70 29Q108 27 121 56L136 62L127 70L134 76Q117 98 70 104Q21 98 6 76L13 70L4 62L19 56Q30 28 70 29Z':
+    'M70 30Q116 26 122 63C148 116 -7 116 18 63Q24 29 70 30Z';
+  const patch=[
+    '',
+    path('M20 78Q21 61 43 65L70 80L98 65Q119 61 120 78Q110 99 70 99Q30 99 20 78',cream)+
+      mirror(path('M55 34L62 47L61 33',soft)),
+    path('M10 75Q34 63 70 80Q106 63 130 75Q112 94 70 101Q28 94 10 75',cream)+mirror(path('M33 48L53 51L48 56',soft)),
+    ''
+  ][i];
+  const eye={
+    calm:oval(46,64,5,7,ink)+oval(47,62,1.7,2,'white'),
+    jump:oval(46,62,11,13,ink)+oval(46,62,8.5,10,'white')+oval(48,63,4,6,ink)+path('M36 44L45 41','none',ink,3),
+    sure:path('M36 67Q46 51 56 67','none',ink,4),
+    maybe:path('M36 63Q47 69 56 62M40 50L51 53','none',ink,3),
+    guess:oval(42,61,4,6,ink)+path('M36 49L47 45','none',ink,3),
+    miss:path('M37 57L54 64L37 70','none',ink,4)
+  }[mood];
+  const mouth=mood==='jump'||mood==='guess'?oval(70,86,5,6,ink):
+    mood==='sure'?path('M59 79H81Q70 98 59 79','#d94831',ink,3):
+    mood==='miss'||mood==='maybe'?path('M64 86Q69 82 76 86','none',ink,3):
+    path('M58 79Q64 85 70 78Q76 85 82 79','none',ink,2.5);
+  const mark=mood==='jump'?path('M115 29L122 5L132 10ZM122 34L137 21L140 30Z','#ffdd42',ink,2):'';
+  return group(mood==='guess'?'rotate(-9 70 77)':'',
+    mirror(ears)+path(head,fur,ink,4)+patch+mirror(eye+oval(34,77,9,4,'#fd817b9e'))+
+    path('M64 73Q70 70 76 73Q70 81 64 73',ink,ink,2)+mouth+mark)+
+    path('M29 94Q70 106 111 94L102 106Q70 115 38 106Z',['','#177560','#ab3320','#4582a3'][i],ink,3)+
+    mirror(oval(25,102,13,9,ink)+oval(25,101,10,7,fur)+path('M24 108L23 103M30 107L29 103','none',ink,1.7));
+}
+function nut(n) {
+  const scale=.64+.029*n;
+  const width=30+((n-1)%4)*3;
+  const shell=n<=4?'#d8792a':n<=8?'#b65023':'#913c22';
+  const top=n<=4?path('M17 35Q13 13 46 15Q79 13 75 35Q46 28 17 35','#75411e',ink,3)+
+    path('M26 24L31 27L36 23L41 26L46 22L52 26L58 23L64 26','none','#d5984e',3):
+    n<=8?path('M27 23L19 9L37 16L43 2L51 17L71 10L62 26Z','#8a8c35',ink,3):
+    path('M19 74Q45 65 73 74Q52 96 19 74','#f8bf63',ink,3);
+  return group(`translate(46 48) scale(${scale*width/36} ${scale}) translate(-46 -48)`,
+    path('M47 22L43 6L49 4L53 22','#78482c',ink,3)+
+    path(n<=4?'M18 28Q12 78 46 89Q80 78 74 28Z':n<=8?'M46 12C-3 19 -1 85 46 85C93 85 95 19 46 12':'M46 10C21 34 3 33 8 65Q14 88 46 86Q78 88 84 65C89 33 71 34 46 10',shell,ink,4)+
+    top+path('M24 43Q24 36 30 36','none','#ffc373',4))+
+    `<text x="46" y="68" text-anchor="middle" font-family="system-ui,sans-serif" font-size="43" font-weight="900" stroke="#57270f" stroke-width="6" paint-order="stroke" fill="white">${n}</text>`;
+}
+function mound(i,empty) {
+  return svg(76,49,oval(38,36,36,10,'#81602788')+
+    (empty?oval(38,33,30,10,'#472217'):
+    path('M4 36Q4 23 14 22Q20 8 32 11Q42 4 51 12Q62 11 64 23Q73 26 72 36Q43 50 4 36','#964822','#632e19',3)+
+    path('M12 27Q26 3 55 17Q34 13 12 27','#db883e')+
+    oval(19,32,3,2,'#6b2f16')+oval(57,28,4,3,'#6b2f16')+
+    group(i%2?'translate(76 0) scale(-1 1)':'',path('M17 20Q18 3 2 5Q5 18 17 20M17 20Q34 8 27 1Q16 3 17 20',i%3?'#ffbb24':'#e66424','#763715',1.7))));
+}
+forest();
+window.addEventListener('resize',forest);
+$('friends').innerHTML=svg(480,204,
+  oval(240,157,218,27,'#8f481966')+
+  group('translate(20 28) rotate(-11 70 90) scale(1.09)',face(2,'guess'))+
+  group('translate(305 24) rotate(11 70 90) scale(1.09)',face(3,'jump'))+
+  group('translate(143 0) scale(1.39)',face(1,'sure'))+
+  group('translate(122 109) rotate(-18 46 48)',nut(4))+
+  group('translate(258 109) rotate(17 46 48)',nut(4))+
+  group('translate(194 108)',nut(4)));
+
+const {names,where,signs}=Story;
+const seats=[1,2,3];
+const buttons=[];
+function makeButton(parent,place,first=false) {
+  const button=document.createElement('button');
+  button.className=place<8?'edge':'mound';
+  button.setAttribute('aria-label',where(place)+'を掘る');
+  button.addEventListener('click',()=>choose(place));
+  if (place<8) button.textContent=place%2?'大':'小';
+  if (first) parent.prepend(button);
+  else parent.append(button);
+  buttons[place]=button;
+}
+for (const i of seats) {
+  const den=document.createElement('section');
+  den.id='den'+i;
+  den.className='den';
+  den.innerHTML=`<div class="portrait"></div><div><h3>${names[i]}<small></small></h3><div class="score"></div></div><div class="edges"></div>`;
+  const edges=den.querySelector('.edges');
+  makeButton(edges,i*2);
+  makeButton(edges,i*2+1);
+  $('rivals').append(den);
+  $('profiles').insertAdjacentHTML('beforeend',`<div class="about">${svg(140,112,face(i))}<p><b>${names[i]}</b>　${Story.traits[i]}</p></div>`);
+}
+for (let i=0;i<8;i++) makeButton($('meadow'),8+i);
+makeButton($('mine'),0,true);
+makeButton($('mine'),1);
+
+function read(key) { try { return localStorage.getItem('dokodakke.'+key)==='1'; } catch { return false; } }
+function save(key,value) { try { localStorage.setItem('dokodakke.'+key,value?'1':'0'); } catch {} }
+let muted=read('mute'), coached=read('coached'), audio;
+function enableAudio() {
+  if (muted || !window.AudioContext) return;
+  audio ??= new AudioContext();
+  if (audio.state==='suspended') audio.resume();
+}
+function sound(step) {
+  if (muted || !audio || audio.state!=='running') return;
+  const sounds={
+    lift:[225,70,.16], number:[450,750,.13], react:[900,1220,.1],
+    miss:[300,65,.46], match:[490,1750,.5]
+  };
+  if (!sounds[step]) return;
+  const [start,end,length]=sounds[step];
+  const source=audio.createOscillator(), amp=audio.createGain(), t=audio.currentTime;
+  source.type=step==='miss'?'triangle':'sine';
+  source.frequency.setValueAtTime(start,t);
+  source.frequency.exponentialRampToValueAtTime(end,t+length);
+  amp.gain.setValueAtTime(0,t);
+  amp.gain.linearRampToValueAtTime(.075,t+.012);
+  amp.gain.exponentialRampToValueAtTime(.0001,t+length);
+  source.connect(amp).connect(audio.destination);
+  source.start(t);
+  source.stop(t+length);
+}
+function muteIcon() {
+  $('mute').setAttribute('aria-pressed',muted);
+  $('mute').innerHTML=svg(24,24,path('M2 8H7L14 3V21L7 16H2Z',ink)+
+    path(muted?'M17 9L23 15M23 9L17 15':'M17 8Q21 12 17 16M20 5Q26 12 20 19','none',ink,2));
+}
+muteIcon();
+$('mute').onclick=()=>{
+  muted=!muted;
+  save('mute',muted);
+  muteIcon();
+  if (muted) audio?.suspend();
+  else { enableAudio(); sound('number'); }
+};
+let game, cue, unseenHints, fast=false, frozen=false, pending, timer;
+const paused=()=>$('rules').open || document.hidden || frozen;
+function pause() {
+  clearTimeout(timer);
+  if (pending?.since!=null) {
+    pending.elapsed+=performance.now()-pending.since;
+    pending.since=null;
+  }
+}
+function resume() {
+  if (!pending || paused() || pending.since!=null) return;
+  pending.since=performance.now();
+  timer=setTimeout(()=>{
+    const done=pending.done;
+    pending=null;
+    done();
+  },(fast?cue.min:cue.ms)-pending.elapsed);
+}
+function speed(value) {
+  pause();
+  fast=value;
+  $('speed').setAttribute('aria-pressed',fast);
+  resume();
+}
+$('speed').onclick=()=>speed(!fast);
+$('help').onclick=()=>{
+  pause();
+  $('rules').showModal();
+  $('rules').scrollTop=0;
+};
+$('close').onclick=()=>$('rules').close();
+$('rules').onclose=resume;
+document.addEventListener('visibilitychange',()=>document.hidden?pause():resume());
+document.addEventListener('keydown',e=>{
+  if (e.repeat && (e.key==='Enter' || e.key===' ')) e.preventDefault();
+});
+
+function score(node,groups) {
+  node.querySelector('.score').innerHTML=each(3,i=>`<b>${groups[i]??''}</b>`);
+  node.querySelector('.score').setAttribute('aria-label','集めた組 '+(groups.join('、')||'なし'));
+}
+function screen(name) {
+  for (const id of ['title','board','result']) $(id).hidden=id!==name;
+  $('speed').hidden=name!=='board';
+  $('brand').textContent=name==='title'?'':'どこだっけ？';
+}
+function canAct() {
+  return game?.turn===0 && game.phase==='dig' && cue.step==='input' && !paused();
+}
+function render(next) {
+  cue=next;
+  const {step,place,line}=cue;
+  const {turn,dens,groups,open,tells}=game;
+  const looking=step==='point' || step==='lift';
+  const showing=step==='number' || step==='match' || step==='miss';
+  const reacting=step==='react' || (step==='input' && open.length===1);
+  const owner=place<8?place>>1:null;
+  $('turn').textContent=names[turn]+'の番　'+game.turns+'手目';
+  $('line').textContent=line;
+  $('stage').className=step;
+  $('nuts').innerHTML=each(3,i=>{
+    const value=open[i]?.value;
+    const newest=i===open.length-1;
+    const content=value && !(step==='lift' && newest) ? svg(92,96,nut(value),`role="img" aria-label="木の実 ${value}"`):'';
+    return `<div class="spot ${newest&&step==='number'?'flip':''}">${content}</div>`;
+  });
+  for (const i of seats) {
+    const den=$('den'+i);
+    const active=turn===i, jump=reacting && tells[i]?.jump;
+    const mood=jump?'jump':active && step==='think'?cue.mood:active && step==='match'?'sure':active && step==='miss'?'miss':'calm';
+    const portrait=den.querySelector('.portrait');
+    portrait.innerHTML=svg(140,112,face(i,mood),`role="img" aria-label="${names[i]}${jump?'がびっくり':reacting?'は平気':''}"`);
+    portrait.classList.toggle('jump',Boolean(jump));
+    den.querySelector('small').textContent=dens[i].length+'個';
+    den.classList.toggle('active',active);
+    den.classList.toggle('dim',showing || (looking && owner!==i) || (step==='think' && !active));
+    score(den,groups[i]);
+  }
+  const human=step==='input';
+  $('home').classList.toggle('active',turn===0);
+  $('home').classList.toggle('dim',!human && !(looking && owner===0));
+  $('field').classList.toggle('dim',!human && !(looking && place>=8));
+  $('count').textContent=dens[0].length+'個';
+  $('hand').innerHTML=dens[0].map(n=>svg(92,96,nut(n),`role="img" aria-label="木の実 ${n}"`)).join('');
+  score($('home'),groups[0]);
+  const v=Sim.view(game);
+  buttons.forEach((button,p)=>{
+    const empty=Sim.slot(v,p)<0;
+    button.disabled=empty && !(step==='lift' && p===place);
+    button.setAttribute('aria-disabled',!human || empty);
+    button.tabIndex=human?0:-1;
+    const sameArea=p>=8 ? place>=8 : (p>>1)===owner;
+    button.classList.toggle('dim',(looking && sameArea && p!==place) || (step==='react' && p>=2 && p<8));
+    button.classList.toggle('target',looking && p===place);
+    button.classList.toggle('lift',step==='lift' && p===place);
+    if (p>=8) button.innerHTML=mound(p,empty)+(empty?'':`<span>${signs[p-8]}</span>`);
+    else button.textContent=button.disabled?'―':p%2?'大':'小';
+  });
+}
+function play(cues,done) {
+  if (!cues.length) { done(); return; }
+  render(cues[0]);
+  sound(cue.step);
+  pending={elapsed:0,done:()=>play(cues.slice(1),done)};
+  resume();
+}
+function finish() {
+  const i=game.winner;
+  screen('result');
+  cue={step:'end'};
+  const ending=Story.ending(game);
+  $('winner').textContent=ending.winner;
+  score($('result'),game.groups[i]);
+  $('reason').textContent=ending.reason;
+  $('truths').innerHTML=seats.map(j=>`<div class="truth">${svg(140,112,face(j,i===j?'sure':'calm'))}${names[j]}<span>${Story.secret(game,j)}</span></div>`).join('');
+  $('again').focus({preventScroll:true});
+}
+function nextMove() {
+  if (game.phase!=='dig') game=Sim.settle(game);
+  if (game.phase==='end') { finish(); return; }
+  if (game.turn===0) {
+    const hint=unseenHints.delete(game.open.length);
+    render({step:'input',line:Story.guide(game,hint)});
+    return;
+  }
+  const move=Sim.decide(Sim.view(game));
+  play(Story.plan(game.turn,move,game.open.length),()=>dig(move));
+}
+function dig(move) {
+  game=Sim.dig(game,move);
+  play(Story.reveal(game),nextMove);
+}
+function choose(place) {
+  if (!canAct() || buttons[place].disabled) return;
+  if (!coached) { coached=true; save('coached',true); }
+  dig({place});
+}
+function start(seed=crypto.getRandomValues(new Uint32Array(1))[0]) {
+  pause();
+  pending=null;
+  frozen=false;
+  unseenHints=new Set(coached?[]:[0,1,2]);
+  game=Sim.create(seed);
+  screen('board');
+  nextMove();
+}
+$('start').onclick=$('again').onclick=()=>{ enableAudio(); start(); };
+
+if (new URLSearchParams(location.search).has('debug')) {
+  function show(name) {
+    pause();
+    frozen=true;
+    pending=null;
+    game=Sim.create(14);
+    screen('board');
+    for (let i=0;i<500;i++) {
+      const move=Sim.decide(Sim.view(game));
+      if (name==='you' && !game.turn) { render({step:'input',line:Story.guide(game,true)}); return; }
+      if (game.turn && (name==='cpu' || name==='point')) {
+        render(Story.plan(game.turn,move,game.open.length)[name==='cpu'?0:1]); return;
+      }
+      game=Sim.dig(game,move);
+      const target=Story.reveal(game).find(c=>c.step===name);
+      if (target) { render(target); return; }
+      if (game.phase!=='dig') game=Sim.settle(game);
+      if (game.phase==='end') { finish(); return; }
+    }
+  }
+  window.__dbg={
+    snapshot:()=>structuredClone({game,cue,fast,canAct:canAct()}),
+    start:options=>start(options?.seed??options),show,fast:(value=true)=>speed(value)
+  };
+}
+})();
+</script>
+</body>
+</html>
