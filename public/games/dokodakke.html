@@ -71,6 +71,7 @@ h1 span:last-child { color:var(--green); transform:rotate(11deg) }
   border:1px solid var(--rust);
 }
 .score b:empty { background:#c7853c33; width:13px; height:13px; border:1px dashed #976333 }
+.score i { font:800 12px/19px system-ui; color:var(--rust); white-space:nowrap }
 .edges { display:grid; grid-template-columns:1fr 1fr; gap:3px }
 .edge {
   position:relative; background:var(--green); border-radius:16px; color:#fffbe9; font-size:18px;
@@ -113,7 +114,7 @@ h1 span:last-child { color:var(--green); transform:rotate(11deg) }
 .mound.dim { opacity:.48 }
 .mound.dim::after { content:none }
 .target { outline:4px solid #ffdf37; outline-offset:0; box-shadow:0 0 0 6px #692813!important; z-index:2 }
-.lift { animation:shake .36s }
+button.lift { animation:shake .36s }
 @media (hover:hover) {
   button:not(:disabled,[aria-disabled=true]):hover { outline:3px solid #ffad0b; outline-offset:0 }
 }
@@ -201,7 +202,7 @@ dialog button { margin:10px auto 3px }
   <p>1〜12の木の実が3つずつ。4人の巣穴に7つずつと、原っぱの8か所に埋まっています。最初の人はくじで決まります。</p>
   <p><b>① 1つ掘る</b>　誰の巣穴でも「小」で一番小さい実、「大」で一番大きい実を掘れます。原っぱは好きな土を選んでね。</p>
   <p><b>② 同じ数字を探す</b>　同じ端を続けて掘ると、次の実が出ます。違う数字が出たら全部戻して交代。3つそろえばその組をもらって交代です。</p>
-  <p><b>③ 勝つには</b>　3組集めるか、4と5のように隣り合う2組を集めよう。12と1はつながりません。</p>
+  <p><b>③ 勝つには</b>　3組集めるか、2組の数字を足して一の位を7にしよう。3と4なら7、5と12なら17で勝ちです。7だけの1組では勝ちになりません。</p>
   <h3>最初の実が出たら顔に注目！</h3>
   <div id="profiles"></div>
   <p>動物の番も実の場所を覚えておこう。早送りはもう一度押すと元の速さに戻ります。</p>
@@ -242,7 +243,12 @@ const Sim = (() => {
     };
   }
   function wins(groups) {
-    return groups.length >= 3 || groups.some(n=>groups.includes(n+1));
+    return groups.length >= 3 || (groups.length===2 && (groups[0]+groups[1])%10===7);
+  }
+  function partners(groups, seat) {
+    const mine=groups[seat], taken=groups.flat();
+    if (mine.length!==1) return [];
+    return range(12).map(i=>i+1).filter(n=>!taken.includes(n) && wins([...mine,n]));
   }
   // 巣穴の左端が動いても、覚えた位置は配ったときの番号で追う。
   function view(s, seat=s.turn) {
@@ -381,7 +387,7 @@ const Sim = (() => {
     return {...s,dens,left,field,groups,records,memory:memories.map(m=>m.memory),open:[],tells:[],
       phase:won?'end':'dig',winner:won?s.turn:null,turn:won?s.turn:(s.turn+1)%4,turns:s.turns+Number(!won)};
   }
-  return {create,view,slot,decide,dig,settle,wins,perfect,novice,animals};
+  return {create,view,slot,decide,dig,settle,wins,partners,perfect,novice,animals};
 })();
 </script>
 <script id="story">
@@ -424,7 +430,7 @@ const Story = (() => {
   }
   function ending(s) {
     const groups=s.groups[s.winner];
-    return {winner:names[s.winner]+'の勝ち！',reason:groups.length===3?'3組そろった！':'隣り合う2組がそろった！'};
+    return {winner:names[s.winner]+'の勝ち！',reason:groups.length===3?'3組そろった！':groups[0]+' と '+groups[1]+' を足して '+(groups[0]+groups[1])+'！'};
   }
   function guide(s,first) {
     const count=s.open.length;
@@ -657,9 +663,10 @@ document.addEventListener('keydown',e=>{
   if (e.repeat && (e.key==='Enter' || e.key===' ')) e.preventDefault();
 });
 
-function score(node,groups) {
-  node.querySelector('.score').innerHTML=each(3,i=>`<b>${groups[i]??''}</b>`);
-  node.querySelector('.score').setAttribute('aria-label','集めた組 '+(groups.join('、')||'なし'));
+function score(node,groups,partners=[]) {
+  const goal=partners.length?partners.join('か')+'で勝ち':'';
+  node.querySelector('.score').innerHTML=goal?`<b>${groups[0]}</b><i>${goal}</i>`:each(3,i=>`<b>${groups[i]??''}</b>`);
+  node.querySelector('.score').setAttribute('aria-label','集めた組 '+(groups.join('、')||'なし')+(goal?'。あと'+goal:''));
 }
 function screen(name) {
   for (const id of ['title','board','result']) $(id).hidden=id!==name;
@@ -717,7 +724,7 @@ function render(next) {
     den.querySelector('small').textContent=dens[i].length+'個';
     den.classList.toggle('active',active);
     den.classList.toggle('dim',showing || (spotlit && owner!==i && !active) || (step==='think' && !active));
-    score(den,groups[i]);
+    score(den,groups[i],Sim.partners(groups,i));
   }
   const human=step==='input';
   $('home').classList.toggle('active',turn===0);
@@ -725,7 +732,7 @@ function render(next) {
   $('field').classList.toggle('dim',!human && !(spotlit && place>=8));
   $('count').textContent=dens[0].length+'個';
   $('hand').innerHTML=dens[0].map(n=>svg(92,96,nut(n),`role="img" aria-label="木の実 ${n}"`)).join('');
-  score($('home'),groups[0]);
+  score($('home'),groups[0],Sim.partners(groups,0));
   const v=Sim.view(game);
   buttons.forEach((button,p)=>{
     const empty=Sim.slot(v,p)<0;
