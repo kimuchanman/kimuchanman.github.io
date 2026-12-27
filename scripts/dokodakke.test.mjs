@@ -121,6 +121,9 @@ test('3つ目の予告は長く、早送りでも数字を600ms以上見せる',
   const plan=n=>story.plan(2,move,n).at(-1);
   assert.ok(plan(2).ms>plan(1).ms && plan(2).min>plan(1).min);
   assert.equal(story.plan(2,move,0)[0].mood,'sure');
+  assert.equal(plan(0).line,'キツネが 自分の「小さい実」を掘るよ');
+  assert.equal(story.plan(1,{...move,place:7},0).at(-1).line,'リスが ウサギの「大きい実」を掘るよ');
+  assert.equal(story.plan(3,{...move,place:12},0).at(-1).line,'ウサギが 原っぱの「か」を掘るよ');
   const s=S.dig(S.create(7),move);
   const cues=story.reveal(s);
   assert.deepEqual(Array.from(cues,c=>c.step),['lift','number','react']);
@@ -163,15 +166,14 @@ test('1000試合ずつ全手で36個を維持。記憶がいいほど勝率が�
   assert.ok(all>none+150);
 });
 
-test('種明かしは実際に覚えて当てた回数、取り違え、顔のうそ、はったりだけを伝える',()=>{
+test('種明かしは実際に覚えて当てた回数、取り違え、顔が逆だった回数だけを伝える',()=>{
   let s=S.create(27);
-  const facts=s.records.map(()=>[0,0,0,0]);
+  const facts=s.records.map(()=>[0,0,0]);
   while (s.winner===null) {
     if (s.phase==='dig') {
       const move=S.decide(S.view(s));
       const t=S.dig(s,move);
       if (move.recall && t.open.at(-1).value===move.value) facts[s.turn][0]++;
-      if (move.bluff) facts[s.turn][3]++;
       if (!s.open.length) for (let i=1;i<=3;i++) {
         if (t.tells[i].jump!==t.dens[i].includes(t.open[0].value)) facts[i][2]++;
       }
@@ -179,8 +181,8 @@ test('種明かしは実際に覚えて当てた回数、取り違え、顔の�
     } else s=S.settle(s);
   }
   for (let i=1;i<=3;i++) {
-    const [hits,,lies,bluffs]=facts[i];
+    const [hits,,lies]=facts[i];
     const swaps=s.records[i].mixed;
-    assert.equal(story.secret(s,i),`覚えて正解 ${hits}回・隣と混同 ${swaps}回・顔が逆 ${lies}回・はったり ${bluffs}回`);
+    assert.equal(story.secret(s,i),`覚えて正解 ${hits}回・隣と混同 ${swaps}回・顔が逆 ${lies}回`);
   }
 });

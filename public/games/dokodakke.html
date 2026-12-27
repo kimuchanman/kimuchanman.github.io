@@ -150,6 +150,7 @@ dialog button { margin:10px auto 3px }
   .den { padding-inline:2px }
   #mine { grid-template-columns:48px 1fr 48px }
 }
+#digger { position:fixed; left:0; top:0; z-index:5; width:44px; height:44px; padding:3px; border-radius:50%; background:#fff5d8; border:3px solid #ffbd23; box-shadow:0 0 0 2px #692813,0 4px 6px #29150866; pointer-events:none }
 @media (prefers-reduced-motion:reduce) { * { animation:none!important } }
 </style>
 </head>
@@ -194,6 +195,7 @@ dialog button { margin:10px auto 3px }
     <button id="again" class="play">もう一度</button>
   </section>
 </main>
+<div id="digger" aria-hidden="true" hidden></div>
 <dialog id="rules" aria-labelledby="how">
   <h2 id="how">遊び方</h2>
   <p>1〜12の木の実が3つずつ。4人の巣穴に7つずつと、原っぱの8か所に埋まっています。最初の人はくじで決まります。</p>
@@ -236,7 +238,7 @@ const Sim = (() => {
       seed, turn:Math.floor(rand()*4), turns:1, winner:null, phase:'dig',
       dens, left:[0,0,0,0], field:deck.slice(28), open:[], groups:range(4).map(()=>[]),
       profiles:[human,...animals.slice(1)], memory:range(4).map(()=>({})),
-      records:range(4).map(()=>({recall:0, mixed:0, lies:0, bluff:0})), tells:[]
+      records:range(4).map(()=>({recall:0, mixed:0, lies:0})), tells:[]
     };
   }
   function wins(groups) {
@@ -331,8 +333,7 @@ const Sim = (() => {
     const tells = open.length===1 ? react({...s,dens},value) : s.tells;
     const records=s.records.map((r,i)=>({
       ...r, lies:r.lies + Number(open.length===1 && !!tells[i]?.lie),
-      recall:r.recall + Number(s.turn===i && !!move.recall && move.value===value),
-      bluff:r.bluff + Number(s.turn===i && !!move.bluff)
+      recall:r.recall + Number(s.turn===i && !!move.recall && move.value===value)
     }));
     const memory=s.memory.map(m=>{
       const next={...m};
@@ -389,6 +390,10 @@ const Story = (() => {
   const traits=['','記憶がいい。持っていると、ほぼ毎回びくっ。','うそつき。持っていないときほど驚く。自信ありげな声にも注意。','忘れっぽくて、隣とよく間違える。顔はわりと正直。'];
   const signs=['あ','い','う','え','か','き','く','け'];
   const where = p=>p>=8 ? '原っぱの「'+signs[p-8]+'」' : names[p>>1]+'の'+(p%2?'大きい実':'小さい実');
+  function digging(turn, place) {
+    const spot = place>=8 ? where(place) : (place>>1===turn ? '自分' : names[place>>1])+'の「'+(place%2?'大きい実':'小さい実')+'」';
+    return names[turn]+'が '+spot+'を掘るよ';
+  }
   function plan(turn, move, count) {
     const mood=move.bluff?'sure':move.mind;
     const voice={
@@ -398,15 +403,15 @@ const Story = (() => {
     };
     return [
       {step:'think',mood,line:voice[mood][turn],ms:{sure:650,maybe:1100,guess:1450}[mood],min:180},
-      {step:'point',place:move.place,line:names[turn]+' → '+where(move.place),ms:count===2?1560:940,min:count===2?450:260}
+      {step:'point',place:move.place,line:digging(turn,move.place),ms:count===2?2600:1950,min:count===2?950:750}
     ];
   }
   function reveal(s) {
     const last=s.open.at(-1);
     const dramatic=s.turn===0 && s.open.length===3;
     const cues=[
-      {step:'lift',line:names[s.turn]+' → '+where(last.place),place:last.place,ms:dramatic?1080:490,min:dramatic?440:170},
-      {step:'number',line:where(last.place)+' は '+last.value+'！',ms:1350,min:650}
+      {step:'lift',line:digging(s.turn,last.place),place:last.place,ms:dramatic?1080:600,min:dramatic?440:170},
+      {step:'number',line:where(last.place)+' は '+last.value+'！',place:last.place,ms:1500,min:650}
     ];
     if (s.open.length===1) cues.push({step:'react',line:'誰がびっくりしたかな？',ms:1250,min:420});
     if (s.phase==='miss') cues.push({step:'miss',line:'ちがった！　元に戻そう',ms:1340,min:430});
@@ -414,8 +419,8 @@ const Story = (() => {
     return cues;
   }
   function secret(s,i) {
-    const {recall,mixed,lies,bluff}=s.records[i];
-    return '覚えて正解 '+recall+'回・隣と混同 '+mixed+'回・顔が逆 '+lies+'回・はったり '+bluff+'回';
+    const {recall,mixed,lies}=s.records[i];
+    return '覚えて正解 '+recall+'回・隣と混同 '+mixed+'回・顔が逆 '+lies+'回';
   }
   function ending(s) {
     const groups=s.groups[s.winner];
@@ -658,18 +663,39 @@ function score(node,groups) {
 }
 function screen(name) {
   for (const id of ['title','board','result']) $(id).hidden=id!==name;
+  $('digger').hidden=true;
   $('speed').hidden=name!=='board';
   $('brand').textContent=name==='title'?'':'どこだっけ？';
 }
 function canAct() {
   return game?.turn===0 && game.phase==='dig' && cue.step==='input' && !paused();
 }
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function showDigger(travel) {
+  const {step,place}=cue;
+  const digger=$('digger');
+  digger.hidden=!game.turn || !['point','lift','number'].includes(step);
+  if (digger.hidden) return;
+  digger.innerHTML=svg(140,112,face(game.turn));
+  const at=(node,edge)=>{
+    const r=node.getBoundingClientRect();
+    return `translate(${r.left+r.width/2-22}px,${edge?r.top-33:r.top+r.height/2-22}px)`;
+  };
+  const from=at($('den'+game.turn).querySelector('.portrait')), to=at(buttons[place],true);
+  digger.getAnimations().forEach(a=>a.cancel());
+  digger.style.transform=to;
+  if (travel && step==='point' && !reducedMotion.matches) {
+    digger.animate([{transform:from+' scale(1.5)'},{transform:to}],{duration:fast?300:750,easing:'ease-in-out'});
+  }
+}
+window.addEventListener('resize',()=>{ if (!$('board').hidden) showDigger(false); });
 function render(next) {
   cue=next;
   const {step,place,line}=cue;
   const {turn,dens,groups,open,tells}=game;
   const looking=step==='point' || step==='lift';
-  const showing=step==='number' || step==='match' || step==='miss';
+  const spotlit=looking || step==='number';
+  const showing=step==='match' || step==='miss';
   const reacting=step==='react' || (step==='input' && open.length===1);
   const owner=place<8?place>>1:null;
   $('turn').textContent=names[turn]+'の番　'+game.turns+'手目';
@@ -690,13 +716,13 @@ function render(next) {
     portrait.classList.toggle('jump',Boolean(jump));
     den.querySelector('small').textContent=dens[i].length+'個';
     den.classList.toggle('active',active);
-    den.classList.toggle('dim',showing || (looking && owner!==i) || (step==='think' && !active));
+    den.classList.toggle('dim',showing || (spotlit && owner!==i && !active) || (step==='think' && !active));
     score(den,groups[i]);
   }
   const human=step==='input';
   $('home').classList.toggle('active',turn===0);
-  $('home').classList.toggle('dim',!human && !(looking && owner===0));
-  $('field').classList.toggle('dim',!human && !(looking && place>=8));
+  $('home').classList.toggle('dim',!human && !(spotlit && (owner===0 || turn===0)));
+  $('field').classList.toggle('dim',!human && !(spotlit && place>=8));
   $('count').textContent=dens[0].length+'個';
   $('hand').innerHTML=dens[0].map(n=>svg(92,96,nut(n),`role="img" aria-label="木の実 ${n}"`)).join('');
   score($('home'),groups[0]);
@@ -706,13 +732,14 @@ function render(next) {
     button.disabled=empty && !(step==='lift' && p===place);
     button.setAttribute('aria-disabled',!human || empty);
     button.tabIndex=human?0:-1;
-    const sameArea=p>=8 ? place>=8 : (p>>1)===owner;
-    button.classList.toggle('dim',(looking && sameArea && p!==place) || (step==='react' && p>=2 && p<8));
-    button.classList.toggle('target',looking && p===place);
+    const litArea=p>=8 ? place>=8 : (p>>1)===owner || (p>>1)===turn;
+    button.classList.toggle('dim',(spotlit && litArea && p!==place) || (step==='react' && p>=2 && p<8));
+    button.classList.toggle('target',spotlit && p===place);
     button.classList.toggle('lift',step==='lift' && p===place);
     if (p>=8) button.innerHTML=mound(p,empty)+(empty?'':`<span>${signs[p-8]}</span>`);
     else button.textContent=button.disabled?'―':p%2?'大':'小';
   });
+  showDigger(true);
 }
 function play(cues,done) {
   if (!cues.length) { done(); return; }
