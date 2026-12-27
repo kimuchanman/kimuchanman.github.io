@@ -22,7 +22,8 @@ header{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-heig
 header button,#close{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;border:1px solid #93dcff78;border-radius:23px;background:#132957d6}
 header button svg{width:19px;height:19px}
 header button[aria-pressed=true]{background:var(--mint);color:var(--deep)}
-#sound{padding:0}
+#sound{padding:0;width:48px;height:48px;flex-direction:column;gap:0;font-size:10px;line-height:1.1}
+#credit{font-size:12px;text-align:center}
 .logo{font-weight:1000;letter-spacing:-.055em;transform:rotate(-4deg);margin:0 auto 0 0;color:white;text-shadow:0 3px 0 #167ea5,0 5px 0 #0b244e;font-size:clamp(19px,4vw,28px);white-space:nowrap}
 .logo b{color:var(--lemon)}
 section{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center}
@@ -147,7 +148,7 @@ dialog p{margin:6px 0}
 <div id="mini" class="logo" hidden>うそ<b>ドボン！</b></div>
 <button id="speed" aria-label="早送り" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 4 12 12 2 20ZM12 4 22 12 12 20Z"/></svg>早送り</button>
 <button id="help">遊び方</button>
-<button id="sound" aria-label="効果音" aria-pressed="false"></button>
+<button id="sound"></button>
 </header>
 <section id="home">
 <div class="tag">氷の橋で、うそくらべ</div>
@@ -190,6 +191,7 @@ dialog p{margin:6px 0}
 <h3>駒がなくなったら</h3>
 <p>落ちた駒は海で遊ぶよ。落ちても上陸しても、手持ちから次の駒を手前に置こう。「残り」は橋の駒も含むよ。駒切れの人は番を飛ばして観戦。あなたの駒がなくなると全員の目が見えるよ。</p>
 <p>上陸は全員を通して早い順に１点、２点、３点…。動ける人が１人以下になったら、そこで試合終了。駒切れの人も含めて上陸数が多い人が勝ち。同じ数なら合計点で決め、点も同じなら同時優勝だよ。</p>
+<p id="credit"><a href="uso-dobon/LICENSES.txt" target="_blank" rel="noopener" style="color:inherit">曲の演奏: MuseScore_General (MIT)</a></p>
 </dialog>
 <script id="sim">
 const Sim = (() => {
@@ -513,9 +515,19 @@ function read(key,fallback=false) {
 function save(key,value) {
   try { localStorage.setItem('uso-dobon.'+key,value?'1':'0'); } catch {}
 }
-let audio,restTimer,enabled=read('sound',true),fast=read('fast'),coached=read('played'),first;
+let audio,music,restTimer,enabled=read('sound',true),musicOn=read('music',true),fast=read('fast'),coached=read('played'),first;
 let game,cue,rand,pending,timer,frozen=false;
 const paused=()=>document.hidden || $('rules').open || frozen;
+function playMusic() {
+  if(!enabled || !musicOn || document.hidden) {music?.pause();return;}
+  if(!music) {
+    // iPhone の消音スイッチに従わせ、ほかのアプリで流している曲も止めない。
+    if(navigator.audioSession) navigator.audioSession.type='ambient';
+    music=new Audio('uso-dobon/bgm.mp3');
+    music.loop=true;
+  }
+  music.play().catch(()=>{});
+}
 function quiet() {
   clearTimeout(restTimer);
   if(audio?.state==='running') audio.suspend().catch(()=>{});
@@ -544,14 +556,22 @@ function sound(step) {
   } catch {}
 }
 function soundButton() {
-  $('sound').setAttribute('aria-pressed',enabled);
-  $('sound').innerHTML=svg('0 0 24 24',path('M2 9H6L12 4V20L6 15H2Z','currentColor')+
-    path(enabled?'M15 8Q19 12 15 16M18 5Q25 12 18 19':'M16 9L22 15M16 15L22 9','none','currentColor',2));
+  const [label,name,next]=!enabled?['消音','消音中','曲と効果音']:musicOn?['曲と音','曲と効果音','効果音だけ']:['音だけ','効果音だけ','消音'];
+  const speaker=path('M2 9H6L12 4V20L6 15H2Z','currentColor');
+  const art=!enabled?speaker+path('M16 9L22 15M16 15L22 9','none','currentColor',2):
+    musicOn?path('M8 18V5L20 2V15','none','currentColor',2.5)+oval(5,18,4,3,'currentColor')+oval(17,15,4,3,'currentColor'):
+    speaker+path('M15 8Q19 12 15 16M18 5Q25 12 18 19','none','currentColor',2);
+  $('sound').setAttribute('aria-label','音: '+name+'。押すと'+next);
+  $('sound').innerHTML=svg('0 0 24 24',art)+label;
 }
 $('sound').onclick=()=>{
-  enabled=!enabled;
+  if(!enabled) enabled=musicOn=true;
+  else if(musicOn) musicOn=false;
+  else enabled=false;
   save('sound',enabled);
+  save('music',musicOn);
   soundButton();
+  playMusic();
   if(enabled) sound('tap'); else quiet();
 };
 soundButton();
@@ -591,7 +611,7 @@ $('help').onclick=()=>{
 };
 $('close').onclick=()=>$('rules').close();
 $('rules').onclose=syncPause;
-document.addEventListener('visibilitychange',syncPause);
+document.addEventListener('visibilitychange',()=>{syncPause();if(music) playMusic();});
 document.addEventListener('keydown',e=>{
   if(e.repeat && (e.key==='Enter'||e.key===' ')) e.preventDefault();
 });
@@ -768,7 +788,7 @@ function start(seed) {
   reset(seed,false);
   turn();
 }
-$('start').onclick=$('again').onclick=()=>start();
+$('start').onclick=$('again').onclick=()=>{playMusic();start();};
 $('actions').onclick=e=>{
   const choice=e.target.closest('button')?.dataset.choice;
   if(!choice || !action() || paused()) return;
