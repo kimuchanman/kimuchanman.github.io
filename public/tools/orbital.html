@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBITAL — 次元の楽器</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#030712;color:#f2f6ff;font:14px system-ui;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
+header,footer,aside,nav{position:fixed}
+header{top:5%;left:5%;pointer-events:none}
+small{color:#93eadd;letter-spacing:.24em;font:12px monospace;letter-spacing:.2em}
+h1{font:normal clamp(32px,4vw,66px) Georgia;margin:10px 0;letter-spacing:-.04em}
+p{color:#acb8ce;margin:6px 0;line-height:1.7}
+nav{right:4%;top:5%;display:flex;gap:6px}
+button,select{font:inherit;color:inherit;background:#091024bd;border:1px solid #adcbff40;border-radius:22px;padding:9px 16px;cursor:pointer}
+button:hover,select:hover{border-color:#a9ece1}
+button[aria-pressed=true],#play{color:#051423;background:#abe9e2}
+aside{bottom:21%;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:95%}
+#play{font-weight:600;padding:14px 30px}
+footer{bottom:4%;left:0;width:100%;display:grid;gap:12px;justify-items:center}
+.row{display:flex;align-items:center;gap:7px;justify-content:center;flex-wrap:wrap}
+label{color:#b2c1da;font-size:12px}
+input{accent-color:#96e4de;width:96px;vertical-align:middle}
+#status{font:12px monospace;color:#b2c1da;letter-spacing:.06em}
+#notes{position:fixed;top:15%;right:4%;padding:20px;background:#091327f5;border:1px solid #40506c;border-radius:15px;width:min(92%,340px)}
+.clean header,.clean footer,.clean nav,.clean #notes{display:none}
+.clean canvas{cursor:none}
+@media(max-width:680px){
+header{top:3%}nav{top:3%}button,select{font-size:12px;padding:8px 10px}
+header p{font-size:12px}h1{margin:20px 0 6px}footer{bottom:3%}.row{gap:4px}
+aside{bottom:26%}input{width:60px}#notes{top:12%}
+}
+@media(max-height:540px){footer{bottom:2%;gap:3px}header p,#status{display:none}aside{bottom:26%}button,select{padding:5px 10px}}
+#cut{border-color:#ffbc78;color:#ffd9a6}
+#cut[aria-pressed=true]{background:#ffcc96;color:#131425}
+#depth{width:min(25vw,220px);accent-color:#ffca93}
+#sectionControls{display:flex;align-items:center;gap:8px}
+[hidden]{display:none!important}
+body.slicing #plane{display:none}
+@media(max-width:540px){#dims button{padding:7px 8px}body.slicing footer{gap:6px}body.slicing header{top:2%}}
+#notes{max-height:52dvh;overflow:auto;width:clamp(255px,24vw,350px);font-size:13px}
+#notes strong{font-size:17px}
+#notes p{color:#d1dbed;margin:10px 0}
+#notes summary{cursor:pointer;color:#91ded6;margin-top:14px}
+#info[aria-expanded=true]{color:#051423;background:#abe9e2}
+#why{border-left:2px solid #ffca93;padding-left:12px}
+@media(max-width:700px){#notes{top:10%;width:92%;max-height:28dvh;padding:14px}}
+@media(max-height:540px){#notes{top:20%;max-height:42dvh}}
+#close{float:right;padding:1px 8px;font-size:16px;margin-left:5px}
+@media(max-width:700px){body:has(#notes:not([hidden])) header :is(h1,p){visibility:hidden}}
+</style>
+<canvas aria-label="高次元の図形。ドラッグで回転"></canvas>
+<header><small>ORBITAL　/　<span id="number"></span></small><h1></h1><p id="count"></p></header>
+<nav><button id="info" aria-controls="notes" aria-expanded="false">解説</button><button id="full">全画面</button></nav>
+<aside><button id="play">音を出して始める</button><p>1次元から24次元まで、約2分の演奏</p></aside>
+<footer>
+<div id="status">ドラッグで回転　·　次元を選んで試聴</div>
+<div class="row" id="dims"><button id="auto">自動</button><button id="cut">4D 断面</button></div>
+<div id="sectionControls" hidden>
+<button id="sweep">往復</button>
+<label>切る位置 <input id="depth" type="range" min="-95" max="95" value="0"></label>
+<button id="center">中央</button><button id="pluck">和音を鳴らす</button>
+</div>
+<div class="row">
+<select id="plane" aria-label="回転面"></select>
+<select id="proj" aria-label="投影"><option>透視投影</option><option>平行投影</option></select>
+<label>速度 <input id="speed" type="range" min="0" max="220" value="100"></label>
+<label>音量 <input id="vol" type="range" min="0" max="100" value="48"></label>
+<button id="hide">表示を隠す</button>
+</div></footer>
+<div id="notes" hidden>
+<button id="close" aria-label="解説を閉じる">×</button><strong id="topic"></strong>
+<p id="scene"></p>
+<p id="why"></p>
+<p id="try"></p>
+<details><summary>音の読み方と操作</summary>
+<strong>光る点が今の音です</strong>
+<p>「4D 断面」は超立方体を対角線に垂直に切ります。断面の辺を音が伝い、頂点数が変わると低音が変わります。切る位置を動かすと往復が止まり、中央では正八面体になります。</p>
+<p>左右の位置で音の方向、上下で音の高さが変わります。奥行きは音量、第4軸 W は倍音の強さと色に対応します。</p>
+<p>点を押すと、その点を繰り返し演奏します。余白を押すと解除します。4D で XW を選び、速度をゼロにして左右にドラッグすると、第4軸に沿って音色が変化します。</p>
+<p>自動演奏は24次元まで進み、そこで続きます。画面をタップすると隠した操作欄が戻ります。</p>
+</details></div>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas').getContext('2d')
+const {sin,cos,sqrt,PI,abs,min,max,floor}=Math, tau=2*PI
+const dims=[1,2,3,4,5,8,24],names=['線分','正方形','立方体','超立方体','五次元超立方体','E₈ 格子','リーチ格子']
+function bits(x){let n=0;while(x){n++;x&=x-1}return n}
+function geometry(n){
+ const points=[],edges=[]
+ const add=f=>points.push(Int8Array.from({length:n},(_,j)=>f(j)))
+ const sign=(x,j)=>x>>j&1?-1:1
+ if(n<=5){
+  for(let i=0;i<2**n;i++){
+   add(j=>sign(i,j))
+   for(let j=0;j<n;j++)if(i>>j&1)edges.push([i,i^(1<<j)])
+  }
+ }else{
+  for(let a=0;a<n;a++)for(let b=0;b<a;b++)for(let k=0;k<4;k++)
+   add(j=>(n===8?2:4)*(j===a?sign(k,0):j===b?sign(k,1):0))
+  if(n===8){
+   for(let k=0;k<256;k++)if(!(bits(k)%2))add(j=>sign(k,j))
+   for(let i=0;i<240;i++)for(let j=0;j<i;j++)
+    if(points[i].reduce((s,x,k)=>s+x*points[j][k],0)===4)edges.push([i,j])
+  }else{
+   // Extend the binary Golay code with a parity coordinate.
+   for(let m=0;m<4096;m++){
+    let word=0
+    for(let j=0;j<12;j++)if(m>>j&1)word^=0xAE3<<j
+    word|=(bits(word)&1)<<23
+    for(let a=0;a<24;a++)add(j=>sign(word,j)*(j===a?-3:1))
+    if(bits(word)===8){
+     const indices=Array.from({length:24},(_,i)=>i).filter(j=>word>>j&1)
+     for(let k=0;k<256;k++)if(!(bits(k)%2)){
+      const v=new Int8Array(24)
+      indices.forEach((j,i)=>v[j]=2*sign(k,i));points.push(v)
+     }
+    }
+   }
+  }
+ }
+ return {points,edges}
+}
+const cache=new Map()
+let n,points,edges,angle=0,tilt=0,phase=0,width,height,R,active=[],automatic=true,chosen=false
+let ac,master,meter,next,beat=0,start=0,last=performance.now(),drag,solo=-1
+let slicing=false,sweeping=true,depth=0,faces=[],walk=0,previous=-1,trail=[],lastSize=0,chordUntil=0
+function choose(d,cut=false){
+ slicing=cut
+ chordUntil=0
+ document.body.classList.toggle('slicing',cut)
+ $('#sectionControls').hidden=!cut
+ $('#cut').setAttribute('aria-pressed',cut)
+ n=d;phase=angle=tilt=beat=0;active=[];solo=-1
+ if(ac)next=ac.currentTime
+ if(!cache.has(n))cache.set(n,geometry(n))
+ const model=cache.get(n)
+ points=n===24?Array.from({length:4096},(_,i)=>model.points[i*7919%model.points.length]):model.points
+ edges=model.edges
+ $('h1').textContent=names[dims.indexOf(n)]
+ $('#number').textContent=n+'D'
+ $('#count').textContent=n===24?'最短ベクトル 196,560 本から 4,096 本を表示':n===8?'最短ベクトル 240 本　·　近接関係 6,720 組':points.length+' 頂点　·　'+edges.length+' 辺'
+ const planes=n===1?['回転なし']:n===2?['XY']:n===3?['複合','XZ','YZ','XY']:['複合','XW','YW','ZW','XY','XZ','YZ']
+ $('#plane').replaceChildren(...planes.map(p=>new Option(p,p)))
+ document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',!cut&&+b.dataset.d===n))
+ $('#auto').setAttribute('aria-pressed',automatic)
+}
+for(const d of dims){
+ const b=document.createElement('button');b.textContent=d+'D';b.dataset.d=d
+ b.onclick=()=>{chosen=true;automatic=false;choose(d);play()}
+ $('#dims').append(b)
+}
+$('#auto').onclick=()=>{automatic=true;chosen=true;choose(1);play();start=ac.currentTime}
+function setSweep(on){
+ sweeping=on;$('#sweep').setAttribute('aria-pressed',on)
+}
+function position(value){
+ depth=value;$('#depth').value=value*100
+}
+$('#cut').onclick=()=>{
+ automatic=false;choose(4,true);play();setSweep(true);position(.25)
+ $('h1').textContent='超立方体の断面'
+ walk=0;lastSize=0;sweepAngle=Math.asin(.325/.95)
+}
+$('#depth').oninput=e=>{setSweep(false);position(+e.target.value/100)}
+$('#center').onclick=()=>{setSweep(false);position(0)}
+$('#sweep').onclick=()=>{
+ if(!sweeping)sweepAngle=Math.asin(Math.sign(depth)*min(1,(abs(depth)*.9+.1)/.95))
+ setSweep(!sweeping)
+}
+let sweepAngle=Math.asin(.25/.92)
+function section(w){
+ const vertices=[],seen=new Set()
+ for(const [i,j] of cache.get(4).edges){
+  const a=points[i],b=points[j],k=a.findIndex((x,l)=>x!==b[l])
+  const v=Array.from(a)
+  v[k]=4*w-v.reduce((s,x)=>s+x,0)+v[k]
+  if(abs(v[k])>1+1e-9)continue
+  if(abs(abs(v[k])-1)<1e-9)v[k]=Math.sign(v[k])
+  const key=v.join()
+  if(!seen.has(key)){seen.add(key);vertices.push(v)}
+ }
+ // The fourth row of the normalized Hadamard basis is the cutting normal.
+ const A=phase*.55+angle+.54,B=phase*.22+tilt+.37
+ const room=Math.max(70,height*.545-$('footer').offsetHeight-height*.04-22)
+ const P=vertices.map(([a,b,d,e])=>{
+  const u=(a+b-d-e)/4,v=(a-b+d-e)/4,r=(a-b-d+e)/4
+  const x=u*cos(A)-r*sin(A),z0=u*sin(A)+r*cos(A)
+  const y=v*cos(B)-z0*sin(B),z=v*sin(B)+z0*cos(B)
+  const scale=min(R*1.07,room*.93)/($('#proj').selectedIndex?1:1-.32*z)
+  return {x,y,z,w,X:x*scale,Y:-y*scale}
+ })
+ const links=[],polygons=[]
+ for(let i=0;i<P.length;i++)for(let j=0;j<i;j++){
+  const shared=vertices[i].filter((x,k)=>abs(x)===1&&vertices[j][k]===x)
+  if(shared.length===2)links.push([i,j])
+ }
+ for(let k=0;k<4;k++)for(const sign of [-1,1]){
+  const ids=vertices.map((v,i)=>v[k]===sign?i:-1).filter(i=>i>=0)
+  if(ids.length<3)continue
+  const path=[ids[0]]
+  while(path.length<ids.length){
+   const i=path.at(-1)
+   const j=ids.find(j=>!path.includes(j)&&links.some(pair=>pair.includes(i)&&pair.includes(j)))
+   if(j===undefined)break
+   path.push(j)
+  }
+  polygons.push(path)
+ }
+ return {P,links,polygons}
+}
+function sliceProjection(){
+ const {P,links,polygons}=section(depth)
+ edges=links;faces=polygons
+ if(lastSize!==P.length){
+  $('#status').textContent='断面 '+depth.toFixed(2)
+  active=[];trail=[];previous=solo=-1;walk=0;lastSize=P.length
+  $('#count').textContent=({4:'正四面体',6:'正八面体',12:'角を切った四面体'})[lastSize]+'　·　'+P.length+' 頂点　'+edges.length+' 辺　'+faces.length+' 面'
+ }
+ return P
+}
+function project(){
+ if(slicing)return sliceProjection()
+ const basis=Array.from({length:4},(_,i)=>Float64Array.from({length:n},(_,j)=>+(i===j)))
+ function rotate(i,j,a){
+  const s=sin(a),q=cos(a)
+  for(const v of basis){const x=v[i],y=v[j];v[i]=q*x-y*s;v[j]=s*x+q*y}
+ }
+ const p=$('#plane').value
+ if(n>1){
+  if(n>4)for(let j=4;j<n;j++)rotate(j%4,j,.67+j*1.42+(p==='複合'?phase*(.23+j*.031):0))
+  if(n>4)for(let j=4;j<n;j++)rotate((j+1)%4,j,.37*sin(j*7+(p==='複合'?phase*.5:0)))
+  if(p==='複合'){
+   rotate(0,n-1,phase+angle+.54);rotate(1,2,phase*.69+.32)
+   rotate(0,1,phase*.19)
+  }else rotate('XYZW'.indexOf(p[0]),'XYZW'.indexOf(p[1]),phase+angle)
+  rotate(0,1,tilt)
+ }
+ const scale=1/sqrt(n===24?32:n===8?8:n)
+ const dot=(v,b)=>{let s=0;for(let j=0;j<n;j++)s+=v[j]*b[j];return s*scale}
+ const parallel=$('#proj').selectedIndex
+ return points.map(v=>{
+  const [x,y,z,w]=basis.map(b=>dot(v,b))
+  const zoom=parallel?1:1/(1-.37*z-.32*w)
+  return {x,y,z,w,X:R*x*zoom,Y:-R*y*zoom}
+ })
+}
+function play(){
+ if(!ac){
+  ac=new AudioContext()
+  master=ac.createGain();meter=ac.createAnalyser()
+  const limit=ac.createDynamicsCompressor(),echo=ac.createDelay(),feedback=ac.createGain()
+  echo.delayTime.value=.46875;feedback.gain.value=.32
+  master.connect(limit).connect(meter).connect(ac.destination)
+  master.connect(echo).connect(feedback);feedback.connect(echo);feedback.connect(limit)
+  next=start=ac.currentTime
+ }
+ ac.resume();$('aside').hidden=true
+}
+$('#play').onclick=()=>{if(!chosen)choose(1);play()}
+function voice(v,hz,at,length,gain){
+ const env=ac.createGain(),pan=ac.createStereoPanner()
+ pan.pan.value=v.x;env.connect(pan).connect(master)
+ const peak=gain*(.72+v.z*.26)
+ env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(peak,at+.023)
+ env.gain.exponentialRampToValueAtTime(.0001,at+length)
+ for(const [ratio,level] of [[1,1],[2,.26+.24*v.w],[3,.19+.18*v.w],[5,.09*(1+v.w)]]){
+  const osc=ac.createOscillator(),g=ac.createGain()
+  osc.frequency.value=hz*ratio;g.gain.value=level
+  osc.connect(g).connect(env);osc.start(at);osc.stop(at+length+.01)
+ }
+}
+function pitch(v){
+ const k=Math.round((1+v.y)*7)
+ return 146.832*2**((12*floor(k/5)+[0,3,5,7,10][k%5])/12)
+}
+$('#pluck').onclick=()=>{
+ const P=sliceProjection(),now=ac.currentTime
+ chordUntil=now+1.2
+ setSweep(false)
+ $('#status').textContent='断面 '+depth.toFixed(2)+'　·　'+P.length+' 頂点の和音'
+ P.forEach((v,i)=>{
+  const at=now+i*.023
+  voice(v,pitch(v),at,3,.34/sqrt(P.length))
+  active.push({i,at})
+ })
+ next=now+1.2
+}
+function trace(P){
+ const options=edges.filter(pair=>pair.includes(walk)).map(([i,j])=>i+j-walk).filter(i=>i!==previous)
+ const target=solo>=0?solo:options[beat%options.length]
+ previous=walk;walk=target
+ const v=P[target],hz=pitch(v)
+ voice(v,hz,next,1.55,.22)
+ if(solo<0){
+  trail.push([previous,walk,next])
+  if(beat%4===0)voice(v,({4:73.416,6:110,12:87.307})[P.length],next,2.8,.26)
+ }
+ active.push({i:target,at:next})
+ $('#status').textContent='断面 '+depth.toFixed(2)+'　·　点 '+(target+1)+'　·　'+Math.round(hz)+' Hz'
+ next+=solo>=0?.6:({4:.5,6:.375,12:.25})[P.length]
+ beat++
+}
+function sound(P){
+ const now=ac.currentTime
+ master.gain.setTargetAtTime(+$('#vol').value*.005,now,.04)
+ if(next<now-.1)next=now
+ if(next>now+.032)return
+ if(slicing){trace(P);return}
+ const index=solo>=0?solo:(beat*37+floor(beat/8)*2)%P.length
+ const chord=[index]
+ if(solo<0&&n>=3&&beat%4===0){
+  if(n<=5)chord.push(index^(1<<(floor(beat/4)%n)))
+  else{
+   const a=points[index]
+   const j=points.findIndex(b=>b.reduce((s,x,k)=>s+x*a[k],0)===(n===8?4:16))
+   if(j>=0)chord.push(j)
+  }
+ }
+ const scale=[0,2,4,7,9],roots=[0,-5,-3,-5],root=solo>=0?0:roots[floor(beat/16)%4]
+ for(const i of chord){
+  const v=P[i],step=Math.round((1+v.y)*6)
+  const note=n===1?57:45+root+12*floor(step/5)+scale[step%5]
+  voice(v,440*2**((note-69)/12),next,1.8,.19)
+  active.push({i,at:next})
+  if(solo<0&&n>=3&&beat%8===0&&i===index)voice(v,110*2**(root/12),next,3.6,.25)
+ }
+ $('#status').textContent=(solo>=0?'点 '+(solo+1)+'　':'')+'X '+P[index].x.toFixed(2)+'　Y '+P[index].y.toFixed(2)+'　Z '+P[index].z.toFixed(2)+'　W '+P[index].w.toFixed(2)
+ next+=solo>=0?.625:n===1?.9375:n<4?.46875:.234375
+ beat++
+}
+function resize(){
+ const d=min(devicePixelRatio,2)
+ width=innerWidth;height=innerHeight
+ c.canvas.width=width*d;c.canvas.height=height*d
+ c.setTransform(d,0,0,d,width/2,height*.455)
+ R=min(width*.38,height*.277)
+}
+function halo(x,y,r,color){
+ const g=c.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,color);g.addColorStop(1,'transparent')
+ c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+}
+function circle(x,y,r,color,fill=false){
+ c.beginPath();c.arc(x,y,r,0,tau)
+ if(fill){c.fillStyle=color;c.fill()}else{c.strokeStyle=color;c.stroke()}
+}
+function paint(P){
+ c.fillStyle='#040812';c.fillRect(-width,-height,2*width,2*height)
+ c.globalCompositeOperation='lighter'
+ halo(-R*.6,0,R*2,'#083046');halo(R*.7,0,R*1.85,'#240f43')
+ c.lineWidth=.7
+ for(const r of [1.22,1.27,1.53])circle(0,0,R*r,'#81c5e62a')
+ for(let i=0;i<120;i++){
+  const a=tau*i/120
+  circle(R*1.245*cos(a),R*1.245*sin(a),i%10?.65:1.7,'#90dee688',true)
+ }
+ for(let i=0;i<850;i++){
+  c.fillStyle=i%7?'#a6e7ff39':'#fff4dc90'
+  c.fillRect(width*sin(i*716.7),height*cos(i*27.37),1,1)
+ }
+ if(slicing){
+  faces.forEach((ids,i)=>{
+   c.beginPath()
+   for(const id of ids)c.lineTo(P[id].X,P[id].Y)
+   c.closePath()
+   c.fillStyle='hsla('+(180+i*26+depth*55)+',90%,58%,.115)';c.fill()
+  })
+  trail=trail.filter(([a,b,t])=>ac.currentTime-t<1.6)
+  for(const [a,b,t] of trail){
+   const f=max(0,ac.currentTime-t)
+   c.globalAlpha=(1-f/1.6)**2
+   c.strokeStyle='#ffbf65';c.lineWidth=5
+   c.beginPath();c.moveTo(P[a].X,P[a].Y);c.lineTo(P[b].X,P[b].Y);c.stroke()
+  }
+  c.globalAlpha=1
+ }
+ if(n<=5){
+  for(const [a,b] of edges){
+   const p=P[a],q=P[b]
+   const grad=c.createLinearGradient(p.X,p.Y,q.X,q.Y)
+   for(const [v,i] of [[p,0],[q,1]])grad.addColorStop(i,'hsla('+(192+v.w*110)+',85%,67%,.75)')
+   c.strokeStyle=grad;c.beginPath();c.moveTo(p.X,p.Y);c.lineTo(q.X,q.Y)
+   c.lineWidth=1.4;c.stroke()
+   c.globalAlpha=.08;c.lineWidth=8;c.stroke();c.globalAlpha=1
+  }
+ }else if(n===8){
+  c.strokeStyle='#6da8ff0b';c.lineWidth=.7;c.beginPath()
+  for(const [a,b] of edges){c.moveTo(P[a].X,P[a].Y);c.lineTo(P[b].X,P[b].Y)}
+  c.stroke()
+ }
+ for(const v of P){
+  const r=(n===24?1:n===8?2.1:4.7)*(1+.52*v.z)
+  if(n<8)halo(v.X,v.Y,8*r,v.w<0?'#21caffb0':'#9351ffbd')
+  circle(v.X,v.Y,r,n<8?'#efffff':v.w<0?'#49d9ff95':'#cd93ffac',true)
+ }
+ if(ac){
+  if(solo>=0)circle(P[solo].X,P[solo].Y,13,'#ffd280')
+  active=active.filter(a=>ac.currentTime-a.at<1)
+  for(const a of active){
+   if(a.at>ac.currentTime)continue
+   const v=P[a.i],age=max(0,ac.currentTime-a.at)
+   c.globalAlpha=(1-age)**2
+   halo(v.X,v.Y,64,'#ff9b35');circle(v.X,v.Y,7,'#ffdaa9',true)
+   c.lineWidth=1.5;circle(v.X,v.Y,9+age*64,'#ffd692')
+   c.globalAlpha=1
+  }
+ }
+ c.globalCompositeOperation='source-over'
+}
+function frame(now){
+ const dt=min(.1,(now-last)/1000);last=now
+ if(ac&&automatic){
+  const d=dims[min(6,floor((ac.currentTime-start)/18.75))]
+  if(d!==n)choose(d)
+ }
+ if(!drag)phase+=dt*.62*$('#speed').value/100
+ if(slicing&&sweeping&&!drag){
+  sweepAngle+=dt*.29*$('#speed').value/100
+  const u=.95*sin(sweepAngle)
+  position(Math.sign(u)*max(0,abs(u)-.1)/.9)
+ }
+ const P=project()
+ if(ac)sound(P)
+ if(!$('#notes').hidden)explain()
+ paint(P);requestAnimationFrame(frame)
+}
+const descriptions={
+ 1:['線の両端は同じ高さにあります。','同じ音が左右の耳を行き来します。','2D にすると、音の高さも変わります。'],
+ 2:['線分をもう一本並べ、対応する端を結ぶと正方形になります。','順に光る四隅のうち、上にある点ほど高い音が鳴ります。','速度をゼロにして、左右の点の音を比べてください。'],
+ 3:['二つの正方形を奥行き方向に結んだ立方体です。','奥行きが音量に加わります。ときどき辺でつながった二点を一緒に鳴らします。','一つの頂点を押すと、その点だけを追えます。'],
+ 4:['二つの立方体を第4の方向 W にずらし、対応する頂点を結んだ図形です。画面にはその投影を描いています。','W が変わると、点の色と音に含まれる高い倍音の強さが変わります。','「4D 断面」では、同じ図形を切った形を聴けます。'],
+ 5:['超立方体を第5の方向にもう一つ並べ、対応する頂点を結ぶと32頂点になります。','第5軸の成分も回転を通じて左右の位置や音の高さに反映されます。','平行投影にすると、遠近による拡大が消えます。'],
+ 8:['8次元に規則正しく並ぶ点のうち、原点に最も近い240点を映しています。細い線は互いに最も近い点を結びます。','画面上で離れて見えても、8次元で隣り合う二点が同時に鳴ることがあります。','光が二つに分かれた瞬間に注目してください。'],
+ 24:['24次元のリーチ格子で原点に最も近い196,560点から、4,096点を選んで映しています。','表示中の点から音を選びます。24次元での距離を使って、一緒に鳴らす点を決めます。','点を押すと、密集した光の中から一つの音を追えます。']
+}
+function explain(){
+ const chord=slicing&&ac.currentTime<chordUntil
+ let title=names[dims.indexOf(n)], [scene,why,hint]=descriptions[n]
+ if(slicing){
+  title='断面の演奏　'+lastSize+'頂点'
+  const shape={4:'端に近い部分では、4本の辺を横切るので正四面体になります。',12:'12本の辺を横切り、四面体の角を切った形になります。',6:'中央では交点が二つずつ重なり、6頂点の正八面体になります。'}
+  scene='超立方体を対角線に垂直に切っています。'+shape[lastSize]
+  why=chord?'全頂点の音を少しずつずらして重ねています。上の点ほど高い音です。':'光が辺を伝って、毎秒約'+({4:'2',6:'2.7',12:'4'})[lastSize]+'音で進みます。頂点数で低音と速さが決まります。'
+  hint=sweeping?'切る位置が自動で往復します。「中央」で正八面体に固定できます。':'切る位置を固定中です。「往復」で形の変化を再開できます。'
+ }else if(!ac){
+  why='今は無音のプレビューです。'+why
+  hint='「音を出して始める」で1次元から演奏します。「4D」で今の形から始められます。'
+ }else if(n>1){
+  const plane=$('#plane').value
+  scene+=' '+(+$('#speed').value===0?'自動回転は停止中です。':plane==='複合'?'複数の平面で回転させています。':plane[0]+' 軸と '+plane[1]+' 軸の平面で回転させています。')
+ }
+ if(solo>=0&&!chord){
+  title='点 '+(solo+1)+' の独奏'
+  why='選んだ点だけを繰り返し鳴らしています。'+(n===1?'左右の位置で音の方向が決まります。':'上下の位置で音の高さが、左右の位置で音の方向が変わります。')
+  hint='余白を押すと全体の演奏に戻ります。'
+ }
+ for(const [id,value] of [['topic',title],['scene',scene],['why',why],['try',hint]]){
+  const el=$('#'+id)
+  if(el.textContent!==value)el.textContent=value
+ }
+}
+function guide(open){
+ $('#notes').hidden=!open
+ $('#info').setAttribute('aria-expanded',open)
+ if(open){explain();$('#notes').scrollTop=0}
+}
+$('#info').onclick=()=>guide($('#notes').hidden)
+$('#close').onclick=()=>guide(false)
+$('#hide').onclick=()=>document.body.classList.add('clean')
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+document.onkeydown=e=>{if(e.key==='f')$('#full').click();if(e.key==='Escape')document.body.classList.remove('clean')}
+c.canvas.onpointerdown=e=>{
+ if(document.body.classList.contains('clean')){document.body.classList.remove('clean');return}
+ drag=[e.clientX,e.clientY,0];c.canvas.setPointerCapture(e.pointerId)
+}
+c.canvas.onpointermove=e=>{
+ if(!drag)return
+ const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+ angle+=dx*.01;tilt+=dy*.01;drag=[e.clientX,e.clientY,drag[2]+abs(dx)+abs(dy)]
+}
+c.canvas.onpointerup=e=>{
+ if(!drag||drag[2]>6)return
+ let nearest=22
+ solo=-1
+ project().forEach((v,i)=>{
+  const r=Math.hypot(v.X+width/2-e.clientX,v.Y+height*.455-e.clientY)
+  if(r<nearest){nearest=r;solo=i}
+ })
+ if(solo>=0){
+  if(slicing)setSweep(false)
+  automatic=false;$('#auto').setAttribute('aria-pressed',false)
+  play();active=[];next=ac.currentTime
+ }
+}
+c.canvas.onlostpointercapture=()=>drag=null
+onresize=resize;resize();choose(4);requestAnimationFrame(frame)
+</script>
+</html>
