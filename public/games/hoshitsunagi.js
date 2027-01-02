@@ -28,7 +28,7 @@ const cells=Array.from({length:225},(_,n)=>{
 const seats=names.map((name,i)=>{
   const label=document.createElement('label')
   label.style.color=colors[i]
-  label.innerHTML=name+'<select><option>人間</option><option>CPU（ふつう）</option><option>CPU（つよい）</option></select>'
+  label.innerHTML=name+'<select><option>人間</option><option>CPU（ふつう）</option><option>CPU（つよい）</option><option>CPU（さいきょう）</option></select>'
   $('seats').append(label)
   return label.lastChild
 })
@@ -50,13 +50,31 @@ function legal(points){
   }
   return current().used.size?linked:points.includes(homes[turn])
 }
-function options(){
+const placements=variants.map((forms,id)=>{
+  const list=[]
+  for(const form of forms)for(let n=0;n<225;n++){
+    const points=position(form,n)
+    if(!points.includes(-1))list.push({id,form,n,points})
+  }
+  return list
+})
+function options(player=turn){
+  const used=players[player].used
+  const state=new Uint8Array(225)
+  for(let n=0;n<225;n++){
+    if(board[n]!==-1||neighbors[n].edges.some(i=>board[i]===player))state[n]=2
+    else if(used.size?neighbors[n].corners.some(i=>board[i]===player):n===homes[player])state[n]=1
+  }
   const possible=[]
-  variants.forEach((forms,id)=>{
-    if(current().used.has(id))return
-    for(const form of forms)for(let n=0;n<225;n++){
-      const points=position(form,n)
-      if(legal(points))possible.push({id,form,n,points})
+  placements.forEach((list,id)=>{
+    if(used.has(id))return
+    for(const move of list){
+      let mask=0
+      for(const n of move.points){
+        mask|=state[n]
+        if(mask>=2)break
+      }
+      if(mask===1)possible.push(move)
     }
   })
   return possible
@@ -92,7 +110,58 @@ function strategicValue(move){
   for(const n of move.points)board[n]=-1
   return value(move)+gain*.18+blocked*.55
 }
+function packingScore(depth,limit){
+  if(!depth)return 0
+  let best=0
+  const candidates=options().sort((a,b)=>b.points.length-a.points.length)
+  for(const m of candidates.slice(0,limit)){
+    for(const n of m.points)board[n]=turn
+    current().used.add(m.id)
+    const score=m.points.length+packingScore(depth-1,4)
+    current().used.delete(m.id)
+    for(const n of m.points)board[n]=-1
+    best=Math.max(best,score)
+    if(best===depth*5)break
+  }
+  return best
+}
+function strongestMove(){
+  const pressure=new Float64Array(225)
+  for(let i=0;i<4;i++){
+    if(i===turn||players[i].out)continue
+    const replies=options(i)
+    const counts=new Uint16Array(shapes.length)
+    for(const m of replies)counts[m.id]++
+    for(const m of replies){
+      const weight=1/counts[m.id]
+      for(const n of m.points)pressure[n]+=weight
+    }
+  }
+  let best,high=-Infinity
+  for(const move of moves){
+    const {points,id}=move
+    const denial=points.reduce((sum,n)=>sum+Math.min(2,pressure[n]),0)
+    for(const n of points)board[n]=turn
+    current().used.add(id)
+    const follow=options()
+    const pack=current().used.size>=8?packingScore(3,7):0
+    current().used.delete(id)
+    for(const n of points)board[n]=-1
+    const counts=new Uint16Array(shapes.length)
+    for(const m of follow)counts[m.id]++
+    let potential=0
+    counts.forEach((count,i)=>{
+      if(count)potential+=shapes[i].length*(.4+.18*Math.log1p(count))
+    })
+    const distance=points.reduce((s,n)=>s+Math.abs(n%15-7)+Math.abs(Math.floor(n/15)-7),0)
+    const area=new Set(follow.flatMap(m=>m.points)).size
+    const rating=potential*.45+points.length*5+denial*.45-distance*.12+area*.32+pack*3+Math.random()*.08
+    if(rating>high){best=move;high=rating}
+  }
+  return best
+}
 function chooseMove(){
+  if(current().cpu===3)return strongestMove()
   if(current().cpu===2){
     const ranked=moves.map(move=>({move,v:strategicValue(move)})).sort((a,b)=>b.v-a.v)
     let best=ranked[0]
@@ -254,10 +323,20 @@ function schedule(){
     schedule()
   },(anchor===null?850:650)/speed)
 }
+let turnOrder,turnIndex
+function shuffleSeats(){
+  const order=players.map((_,i)=>i)
+  for(let i=order.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    ;[order[i],order[j]]=[order[j],order[i]]
+  }
+  return order
+}
 function next(){
   do{
-    turn=(turn+1)%4
-    if(!turn)round++
+    turnIndex=(turnIndex+1)%turnOrder.length
+    turn=turnOrder[turnIndex]
+    if(turnIndex===0)round++
     if(!current().out){
       moves=options()
       current().out=!moves.length
@@ -265,8 +344,11 @@ function next(){
     ended=players.every(p=>p.out)
   }while(!ended&&current().out)
   document.body.style.setProperty('--turn',colors[turn])
-  $('scores').innerHTML=players.map((p,i)=>'<div class="score '+(!ended&&i===turn?'active':'')+'" style="--c:'+colors[i]+'">'+
-    '<b>'+names[i]+' '+(['人間','ふつう','つよい'][p.cpu])+'</b><div class="row"><strong>'+p.score+'点</strong><small>'+(p.out?'終了 · ':'')+'残'+(shapes.length-p.used.size)+'</small></div></div>').join('')
+  $('scores').innerHTML=turnOrder.map(i=>{
+    const p=players[i]
+    return '<div class="score '+(!ended&&i===turn?'active':'')+'" style="--c:'+colors[i]+'">'+
+    '<b>'+names[i]+' '+(['人間','ふつう','つよい','さいきょう'][p.cpu])+'</b><div class="row"><strong>'+p.score+'点</strong><small>'+(p.out?'終了 · ':'')+'残'+(shapes.length-p.used.size)+'</small></div></div>'
+  }).join('')
   $('count').textContent=ended?'':'第 '+round+' 巡'
   $('controls').hidden=!human()
   $('watch').hidden=human()||ended
@@ -282,7 +364,7 @@ function next(){
     $('result').showModal()
     return
   }
-  $('who').textContent=names[turn]+(['',' CPU（ふつう）',' CPU（つよい）'][current().cpu])+' の番'
+  $('who').textContent=names[turn]+(['',' CPU（ふつう）',' CPU（つよい）',' CPU（さいきょう）'][current().cpu])+' の番'
   hintIndex=0
   selected=moves[0].id
   shape=moves[0].form
@@ -299,7 +381,8 @@ function start(){
   board=Array(225).fill(-1)
   highlight=null
   last=[]
-  turn=-1
+  turnOrder=shuffleSeats()
+  turnIndex=-1
   round=0
   speed=1
   $('speed').textContent='速度 ×1'
