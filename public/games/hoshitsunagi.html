@@ -17,7 +17,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 324px;gap:22px}
 #scores,#tray{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #scores{margin-bottom:14px}
 .score,aside,dialog{border:1px solid #344563;background:#131e35;border-radius:16px;padding:16px;color:inherit}
-.score{padding:9px 14px;color:var(--c)}
+.score{padding:9px 14px;color:var(--c);text-align:left;font-weight:normal}
+.score small::after{content:' ›';color:var(--c)}
+#hand h2{margin:0;color:var(--turn)}
+#remaining{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}
+#remaining .shape{place-self:center}
+#remaining>div{display:grid;background:#202e49;border-radius:10px;height:64px}
+#remaining i{width:min(3vw,13px);height:min(3vw,13px)}
+#remaining:empty::before{content:'残りのピースはありません';grid-column:1/-1}
+#hand button{width:100%}
 .active{border-color:var(--c);box-shadow:inset 0 -3px var(--c);background:color-mix(in srgb,var(--c) 10%,#131e35)}
 strong{font-size:22px}
 small{color:#aabbd6}
@@ -74,11 +82,15 @@ h1{font-size:19px;margin:6px 0}header,#scores{margin-bottom:7px}
 <footer>手持ちからドラッグ、またはタップで配置。<br>1マス 1点。<br>自分の色は角でつなぎ、辺は離す。<br>白枠は直前に置いたピース。</footer>
 </aside>
 </main>
+<dialog id="hand" aria-labelledby="handTitle">
+<h2 id="handTitle"></h2><div id="remaining"></div>
+<form method="dialog"><button>閉じる</button></form></dialog>
 <dialog id="settings"><h2>4人の対戦設定</h2>
 <nav><button id="local">全員人間</button><button id="solo">1人＋CPU</button><button id="auto">観戦</button></nav>
 <div id="seats"></div><p>開始すると今の対局は終了します。</p>
 <nav><button onclick="this.closest('dialog').close()">戻る</button><button id="start">対戦開始</button></nav></dialog>
 <dialog id="help"><h2>星つなぎの遊び方</h2>
+<p>上の得点欄か盤面の相手のピースをタップすると、その人の残りのピースを確認できます。</p>
 <p>対戦ごとに4人の順番を抽選します。得点欄の左から順に、手持ちから1個ずつ置きます。初手は自分の色の◆を覆ってください。</p>
 <p>次からは自分のピースと角で1か所以上つなぎます。同じ色の辺同士は接触禁止。相手とは自由に接してもOKです。</p>
 <p>手持ちのピースを盤面までドラッグし、置きたい場所で離すと確定します。赤枠の位置や盤外で離すとキャンセルできます。</p>

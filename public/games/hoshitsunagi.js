@@ -21,7 +21,10 @@ const variants=shapes.map(shape=>{
 })
 const cells=Array.from({length:225},(_,n)=>{
   const cell=document.createElement('div')
-  cell.onclick=()=>{if(human()){anchor=n;preview()}}
+  cell.onclick=()=>{
+    if(board[n]>=0&&board[n]!==turn){showHand(board[n]);return}
+    if(human()){anchor=n;preview()}
+  }
   $('board').append(cell)
   return cell
 })
@@ -195,6 +198,24 @@ function draw(){
     cell.textContent=home>=0&&owner<0?'◆':''
   })
 }
+function pieceMarkup(piece,markAnchor=false){
+  return '<span class="shape">'+piece.map(([x,y],j)=>
+    '<i style="grid-area:'+(y+1)+'/'+(x+1)+';'+(markAnchor&&j===0?'outline:2px solid white':'')+'"></i>').join('')+'</span>'
+}
+function showHand(i){
+  if(drag)return
+  const remaining=shapes.filter((_,id)=>!players[i].used.has(id))
+  $('handTitle').textContent=names[i]+'の持ち駒　残り'+remaining.length+'個'
+  $('hand').style.setProperty('--turn',colors[i])
+  $('remaining').innerHTML=remaining.map(piece=>'<div>'+pieceMarkup(piece)+'</div>').join('')
+  $('hand').showModal()
+  schedule()
+}
+$('scores').onclick=e=>{
+  const card=e.target.closest('[data-player]')
+  if(card)showHand(Number(card.dataset.player))
+}
+$('hand').onclose=schedule
 function tray(){
   $('tray').innerHTML=''
   shapes.forEach((base,id)=>{
@@ -203,8 +224,7 @@ function tray(){
     button.className=id===selected?'selected':''
     button.setAttribute('aria-label','ピース '+(id+1))
     const piece=id===selected?shape:base
-    button.innerHTML='<span class="shape">'+piece.map(([x,y],j)=>
-      '<i style="grid-area:'+(y+1)+'/'+(x+1)+';'+(j===0?'outline:2px solid white':'')+'"></i>').join('')+'</span>'
+    button.innerHTML=pieceMarkup(piece,true)
     button.onpointerdown=e=>beginDrag(e,id,piece)
     button.onclick=()=>{selected=id;shape=piece;anchor=null;preview()}
     $('tray').append(button)
@@ -346,8 +366,8 @@ function next(){
   document.body.style.setProperty('--turn',colors[turn])
   $('scores').innerHTML=turnOrder.map(i=>{
     const p=players[i]
-    return '<div class="score '+(!ended&&i===turn?'active':'')+'" style="--c:'+colors[i]+'">'+
-    '<b>'+names[i]+' '+(['人間','ふつう','つよい','さいきょう'][p.cpu])+'</b><div class="row"><strong>'+p.score+'点</strong><small>'+(p.out?'終了 · ':'')+'残'+(shapes.length-p.used.size)+'</small></div></div>'
+    return '<button data-player="'+i+'" aria-haspopup="dialog" class="score '+(!ended&&i===turn?'active':'')+'" style="--c:'+colors[i]+'">'+
+    '<b>'+names[i]+' '+(['人間','ふつう','つよい','さいきょう'][p.cpu])+'</b><span class="row"><strong>'+p.score+'点</strong><small>'+(p.out?'終了 · ':'')+'残'+(shapes.length-p.used.size)+'</small></span></button>'
   }).join('')
   $('count').textContent=ended?'':'第 '+round+' 巡'
   $('controls').hidden=!human()
